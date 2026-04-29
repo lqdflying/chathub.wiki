@@ -1,0 +1,93 @@
+# Authentication
+
+LobeHub requires `DATABASE_URL` + `DATABASE_DRIVER` (PostgreSQL). Auth is **required** for Docker deployments — the container refuses to start without at least one of `NEXT_PUBLIC_ENABLE_NEXT_AUTH`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, or `AUTH_TOKEN` set.
+
+## 1. Credentials Login (browser — single-user, no OAuth needed)
+
+A built-in username/password or token login page, powered by NextAuth's Credentials provider. No external OAuth service is required.
+
+> **IMPORTANT:** This mode is env-backed, not DB-backed. The username/password or token is validated directly from environment variables and is **not** stored or managed in PostgreSQL.
+>
+> It is acceptable for testing, bootstrap access, or simple single-admin setups, but it is **not recommended** as the primary auth mode for formal production or multi-user deployments. For those cases, prefer OAuth / OIDC providers via NextAuth.
+
+NextAuth browser sessions persist in a cookie. Use `AUTH_SESSION_MAX_AGE_DAYS` to control how long that login cookie remains valid. Default is `30` days.
+
+### Option A — Username & Password
+
+```env
+NEXT_PUBLIC_ENABLE_NEXT_AUTH=1
+NEXT_AUTH_SECRET=<your-secret>
+NEXT_AUTH_SSO_PROVIDERS=credentials
+AUTH_SESSION_MAX_AGE_DAYS=7
+AUTH_CREDENTIALS_USERNAME=admin
+AUTH_CREDENTIALS_PASSWORD=your-strong-password
+AUTH_USER_ID=default_user           # optional — defaults to "credentials_user"
+```
+
+### Option B — Token only
+
+```env
+NEXT_PUBLIC_ENABLE_NEXT_AUTH=1
+NEXT_AUTH_SECRET=<your-secret>
+NEXT_AUTH_SSO_PROVIDERS=credentials
+AUTH_SESSION_MAX_AGE_DAYS=7
+AUTH_TOKEN=your-secret-token
+AUTH_USER_ID=default_user           # optional — defaults to "credentials_user"
+```
+
+### Option C — Both methods enabled
+
+```env
+NEXT_PUBLIC_ENABLE_NEXT_AUTH=1
+NEXT_AUTH_SECRET=<your-secret>
+NEXT_AUTH_SSO_PROVIDERS=credentials
+AUTH_SESSION_MAX_AGE_DAYS=7
+AUTH_CREDENTIALS_USERNAME=admin
+AUTH_CREDENTIALS_PASSWORD=your-strong-password
+AUTH_TOKEN=your-secret-token
+AUTH_USER_ID=default_user
+```
+
+> **NOTE:** `AUTH_TOKEN` can also be used for machine-to-machine API access. Send `Authorization: Bearer <token>` in API requests. The same token works for both browser login and API calls.
+
+> **IMPORTANT:** The credentials login form only appears when `NEXT_AUTH_SSO_PROVIDERS` explicitly includes `credentials`. If you set `AUTH_CREDENTIALS_USERNAME` / `AUTH_CREDENTIALS_PASSWORD` but leave `NEXT_AUTH_SSO_PROVIDERS=github`, the sign-in page will only show GitHub.
+
+### Session age
+
+`AUTH_SESSION_MAX_AGE_DAYS` applies to NextAuth browser sessions, including credentials login and OAuth login:
+
+- `AUTH_SESSION_MAX_AGE_DAYS=1` → expire after 1 day
+- `AUTH_SESSION_MAX_AGE_DAYS=7` → expire after 7 days
+- `AUTH_SESSION_MAX_AGE_DAYS=30` → default
+
+## 2. Credentials + OAuth (combine both on one login page)
+
+You can enable credentials alongside OAuth providers. The login page will show both the username/password form and the OAuth buttons:
+
+```env
+NEXT_PUBLIC_ENABLE_NEXT_AUTH=1
+NEXT_AUTH_SECRET=<your-secret>
+NEXT_AUTH_SSO_PROVIDERS=credentials,github
+AUTH_SESSION_MAX_AGE_DAYS=7
+AUTH_CREDENTIALS_USERNAME=admin
+AUTH_CREDENTIALS_PASSWORD=your-strong-password
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+```
+
+> **TIP:** Use `NEXT_AUTH_SSO_PROVIDERS=credentials,github` when you want both the credentials form and GitHub on the same sign-in page.
+
+## 3. NextAuth / OAuth only (single or multi-user)
+
+Configure an OAuth provider (Auth0, GitHub, Authentik, Zitadel, etc.) via NextAuth:
+
+```env
+NEXT_PUBLIC_ENABLE_NEXT_AUTH=1
+NEXT_AUTH_SECRET=<your-secret>
+NEXT_AUTH_SSO_PROVIDERS=auth0        # or github, authentik, zitadel, ...
+AUTH_SESSION_MAX_AGE_DAYS=7          # optional, default 30
+# Provider-specific vars (example: Auth0)
+AUTH_AUTH0_ID=...
+AUTH_AUTH0_SECRET=...
+AUTH_AUTH0_ISSUER=https://your-domain.auth0.com
+```

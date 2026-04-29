@@ -1,0 +1,37 @@
+# Database
+
+## Migration System
+
+- Migrations live in `packages/database/migrations/` and are baked into the Docker image
+- Drizzle ORM tracks applied migrations via the `drizzle_migrations` table in PostgreSQL
+- On a fresh empty DB, all migrations (0000 → latest) run automatically on first container start
+- **Never use `bun run db:push` against production** — it bypasses migration tracking
+
+## Migration Safety Net
+
+Every migration that adds a table or column also includes an idempotent `ensure*` helper (`CREATE TABLE IF NOT EXISTS` / `ALTER TABLE ADD COLUMN IF NOT EXISTS`) that runs on every container startup, protecting against journal drift.
+
+## `assistant_memory` Column Fix
+
+If the UI shows repeated **Request failed** errors and logs contain `column ... assistant_memory does not exist` (PostgreSQL `42703`), the database never received migration `0043_add_agent_assistant_memory.sql`.
+
+**Fix:**
+
+1. Use a current image tag that includes `0043_add_agent_assistant_memory`, set `DATABASE_URL`, then `docker compose pull` and `docker compose up -d` (add `--force-recreate` for a new container). Check logs for `database migration pass`.
+2. Or apply the SQL manually:
+
+```sql
+ALTER TABLE agents ADD COLUMN IF NOT EXISTS assistant_memory text;
+```
+
+## Migration Troubleshooting
+
+If the database was created or altered outside Drizzle's migration chain, fixing `drizzle_migrations` by hand is error-prone. Prefer: restore from a known-good backup and run the official image entrypoint against it, or export data you need, wipe the Postgres volume, and let a fresh container apply 0000 → latest automatically.
+
+## Development Commands
+
+```bash
+bun run db:generate  # generate migration SQL from schema changes
+bun run db:migrate   # apply migrations locally
+bun run db:studio    # open Drizzle Studio
+```
