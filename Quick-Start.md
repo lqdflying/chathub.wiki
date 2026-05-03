@@ -2,13 +2,13 @@
 
 ```yaml
 services:
-  lobe-chat:
+  chathub:
     image: docker.io/lqdflying/chathub:latest
     depends_on:
-      lobe-db:
+      chathub-db:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgres://user:password@lobe-db:5432/postgres
+      - DATABASE_URL=postgres://user:password@chathub-db:5432/postgres
       - DATABASE_DRIVER=node
       - KEY_VAULTS_SECRET=<your-secret>
       - NEXTAUTH_SECRET=<your-secret>
@@ -26,7 +26,7 @@ services:
     ports:
       - '3210:3210'
 
-  lobe-db:
+  chathub-db:
     image: postgres:16
     environment:
       POSTGRES_USER: user
@@ -46,7 +46,7 @@ Database migrations run automatically on container startup when `DATABASE_URL` i
 ## Redeploys and `--force-recreate`
 
 - **Routine image upgrade:** `docker compose pull` then `docker compose up -d`. The default image command runs `/app/startServer.js`, which applies migrations before the server listens.
-- **`docker compose up -d --force-recreate`** — Recreates containers from the compose file. It **does not** remove Postgres volumes. Use it when you want a clean `lobe-chat` process after changing the image or env, so startup (including migrations) runs again.
+- **`docker compose up -d --force-recreate`** — Recreates containers from the compose file. It **does not** remove Postgres volumes. Use it when you want a clean `chathub` process after changing the image or env, so startup (including migrations) runs again.
 - **Wiping database files (destructive):** `docker compose down`, delete the bind-mounted Postgres data directory, then `docker compose up -d`. This is a **full data loss** reset; only do it when you intentionally discard all users and chats.
 
-If you saw schema errors after an upgrade, the usual fix is **pull newer image + restart/recreate `lobe-chat`** so migrations run against the same `DATABASE_URL`.
+If you saw schema errors after an upgrade, the usual fix is **pull newer image + restart/recreate `chathub`** so migrations run against the same `DATABASE_URL`.

@@ -8,13 +8,13 @@ ChatHub ships as a single Docker image targeting PostgreSQL deployments.
 
 ```yaml
 services:
-  lobe-chat:
+  chathub:
     image: docker.io/lqdflying/chathub:latest
     depends_on:
-      lobe-db:
+      chathub-db:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgres://user:password@lobe-db:5432/postgres
+      - DATABASE_URL=postgres://user:password@chathub-db:5432/postgres
       - DATABASE_DRIVER=node
       - KEY_VAULTS_SECRET=<your-secret>
       - NEXTAUTH_SECRET=<your-secret>
@@ -31,7 +31,7 @@ services:
     ports:
       - '3210:3210'
 
-  lobe-db:
+  chathub-db:
     image: postgres:16
     environment:
       POSTGRES_USER: user
@@ -143,7 +143,7 @@ These helpers are safe to run on every startup regardless of migration journal s
 2. Pull the new image: `docker pull docker.io/lqdflying/chathub:latest`
 3. Update your `docker-compose.yml` if needed (check release notes for env var changes).
 4. Restart: `docker compose up -d`
-5. Check logs: `docker compose logs lobe-chat` -- verify migrations ran without errors.
+5. Check logs: `docker compose logs chathub` -- verify migrations ran without errors.
 
 Migrations run on every container start, so schema changes are applied automatically.
 
@@ -164,7 +164,7 @@ Then upgrade by changing the tag and restarting. This avoids surprises from `:la
 ### Migration failed / partial state
 
 If migrations fail mid-way:
-1. Check `docker compose logs lobe-chat` for the Drizzle error.
+1. Check `docker compose logs chathub` for the Drizzle error.
 2. The `ensure*` helpers run after migrations and will create any missing tables/columns regardless of journal state.
 3. Restart the container -- the safety-net queries are idempotent.
 

@@ -11,7 +11,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 | Area | Upstream LobeChat | ChatHub |
 | ---- | ----------------- | ------- |
 | Deployment target | Vercel / Docker / Desktop | Docker + PostgreSQL only |
-| Versioning | v1.x | v4.x (independent) |
+| Versioning | v1.x | v1.x |
 | Browser login (no OAuth) | ❌ Not supported | ✅ Username/password or token login page built-in |
 | Model bank | Upstream releases | Extended: Claude 4.x, GPT-5.x, Gemini 3.x, Kimi K2.x, MiniMax, DeepSeek |
 | Tools Hub | ❌ Not present | ✅ Built-in (Picbed, API Tester + extensible sidebar) |
