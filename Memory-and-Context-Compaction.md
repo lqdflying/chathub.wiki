@@ -1,6 +1,6 @@
 # Memory & Context Compaction
 
-LobeHub separates **topic-level compaction** from **assistant-level memory**.
+ChatHub separates **topic-level compaction** from **assistant-level memory**.
 
 ## Assistant → Context
 

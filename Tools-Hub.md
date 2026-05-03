@@ -1,6 +1,6 @@
 # Tools Hub
 
-LobeHub includes a dedicated left-sidebar section (Wrench icon) for utility tools, with its own sub-navigation panel.
+ChatHub includes a dedicated left-sidebar section (Wrench icon) for utility tools, with its own sub-navigation panel.
 
 ## Built-in Tools
 

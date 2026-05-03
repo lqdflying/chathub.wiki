@@ -1,14 +1,14 @@
-# LobeHub
+# ChatHub
 
 A self-hosted, production-ready AI chat platform — built on [LobeChat](https://github.com/lobehub/lobe-chat), significantly extended for real-world self-hosted deployments.
 
-LobeHub diverged from LobeChat at v3.0.0 and is maintained independently. It ships as a single Docker image targeting PostgreSQL deployments, adds built-in authentication that requires no external OAuth service, ships a broader model bank, and includes utility tools not present upstream.
+ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It ships as a single Docker image targeting PostgreSQL deployments, adds built-in authentication that requires no external OAuth service, ships a broader model bank, and includes utility tools not present upstream.
 
 ---
 
 ## What's Different from Upstream LobeChat
 
-| Area | Upstream LobeChat | LobeHub |
+| Area | Upstream LobeChat | ChatHub |
 | ---- | ----------------- | ------- |
 | Deployment target | Vercel / Docker / Desktop | Docker + PostgreSQL only |
 | Versioning | v1.x | v4.x (independent) |
@@ -37,7 +37,7 @@ LobeHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 - TTS / STT voice conversation
 - Real-time search integration
 
-### LobeHub Additions
+### ChatHub Additions
 
 - **Built-in credentials login** — username/password or token login page, no external OAuth service needed
 - **Tools Hub** — dedicated sidebar section for utility tools

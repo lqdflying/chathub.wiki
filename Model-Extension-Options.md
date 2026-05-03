@@ -1,6 +1,6 @@
 # Model Extension Options (Gear Menu)
 
-The gear icon appears when the current model lists `settings.extendParams` in the model bank (`packages/model-bank/src/aiModels/*.ts`). LobeHub routes the popover by **runtime provider id** so only API-backed toggles appear for that vendor.
+The gear icon appears when the current model lists `settings.extendParams` in the model bank (`packages/model-bank/src/aiModels/*.ts`). ChatHub routes the popover by **runtime provider id** so only API-backed toggles appear for that vendor.
 
 ## Provider Panels
 

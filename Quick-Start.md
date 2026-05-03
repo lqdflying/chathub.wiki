@@ -3,7 +3,7 @@
 ```yaml
 services:
   lobe-chat:
-    image: docker.io/lqdflying/lobehub:latest
+    image: docker.io/lqdflying/chathub:latest
     depends_on:
       lobe-db:
         condition: service_healthy

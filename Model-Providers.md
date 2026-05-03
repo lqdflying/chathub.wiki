@@ -1,8 +1,8 @@
 # Model Providers
 
-LobeHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
+ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
 
-For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/lobehub/blob/main/src/envs/llm.ts).
+For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/chathub/blob/main/src/envs/llm.ts).
 
 ## Conventions
 

@@ -1,4 +1,4 @@
-# LobeHub Wiki
+# ChatHub Wiki
 
 - [Home](Home)
 - [Quick Start](Quick-Start)

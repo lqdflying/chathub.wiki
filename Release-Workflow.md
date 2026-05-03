@@ -1,14 +1,14 @@
 # Release Workflow
 
-LobeHub uses a canary → GA promotion workflow. Docker images are built on tag pushes only.
+ChatHub uses a canary → GA promotion workflow. Docker images are built on tag pushes only.
 
 ---
 
 ## Versioning
 
-- Version scheme: `v4.x.x` (LobeHub independent versioning, unrelated to upstream v1.x)
-- GA tags: `v*.*.*` → pushes `lqdflying/lobehub:X.Y.Z` and `:latest`
-- Canary tags: `v*.*.*-canary.*` → pushes `lqdflying/lobehub:X.Y.Z-canary.N` (does not touch `:latest`)
+- Version scheme: `v1.x.x` (ChatHub independent versioning, unrelated to upstream v1.x)
+- GA tags: `v*.*.*` → pushes `lqdflying/chathub:X.Y.Z` and `:latest`
+- Canary tags: `v*.*.*-canary.*` → pushes `lqdflying/chathub:X.Y.Z-canary.N` (does not touch `:latest`)
 
 ---
 
@@ -40,7 +40,7 @@ For every fix or feature:
    ```
 3. Verify the build:
    ```bash
-   gh run list -R lqdflying/lobehub --workflow=docker-release.yml --limit 3
+   gh run list -R lqdflying/chathub --workflow=docker-release.yml --limit 3
    ```
 4. Do not merge to `main` until the canary image has been tested.
 
@@ -67,7 +67,7 @@ For every fix or feature:
    ```
 4. Create a GitHub Release:
    ```bash
-   gh release create vX.Y.Z -R lqdflying/lobehub \
+   gh release create vX.Y.Z -R lqdflying/chathub \
      --title "vX.Y.Z — <short summary>" \
      --notes "$(cat <<'EOF'
    ## Highlights
@@ -77,7 +77,7 @@ For every fix or feature:
    (details...)
 
    ---
-   Full diff: https://github.com/lqdflying/lobehub/compare/vPREV...vNEW
+   Full diff: https://github.com/lqdflying/chathub/compare/vPREV...vNEW
    EOF
    )"
    ```
@@ -100,7 +100,7 @@ The workflow frees unused runner disk (`docker system prune`) before building to
 ## Recover from a Wrong Tag
 
 ```bash
-gh run cancel <run-id> -R lqdflying/lobehub
+gh run cancel <run-id> -R lqdflying/chathub
 git push --delete origin vBAD && git tag -d vBAD
 git tag vGOOD && git push origin vGOOD
 ```

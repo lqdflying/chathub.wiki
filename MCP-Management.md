@@ -1,6 +1,6 @@
 # MCP Management
 
-LobeHub provides a settings page for managing MCP plugins at Settings → MCP library. It uses a two-panel layout (list + detail) for browsing installed plugins.
+ChatHub provides a settings page for managing MCP plugins at Settings → MCP library. It uses a two-panel layout (list + detail) for browsing installed plugins.
 
 ---
 
@@ -91,7 +91,7 @@ OAuth tokens are stored server-side in the `mcp_oauth_tokens` PostgreSQL table. 
 - Refreshes expired tokens proactively
 - Retries on 401 with a fresh token
 
-See the [MCP OAuth wiki](https://github.com/lqdflying/lobehub/wiki/MCP-OAuth) for full details.
+See the [MCP OAuth wiki](https://github.com/lqdflying/chathub/wiki/MCP-OAuth) for full details.
 
 ---
 

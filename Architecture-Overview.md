@@ -1,6 +1,6 @@
 # Architecture Overview
 
-LobeHub is a Next.js 15 + React 19 application using a hybrid App Router + SPA approach. It targets self-hosted Docker + PostgreSQL only.
+ChatHub is a Next.js 15 + React 19 application using a hybrid App Router + SPA approach. It targets self-hosted Docker + PostgreSQL only.
 
 ---
 

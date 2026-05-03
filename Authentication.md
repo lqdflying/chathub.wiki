@@ -1,6 +1,6 @@
 # Authentication
 
-LobeHub requires `DATABASE_URL` + `DATABASE_DRIVER` (PostgreSQL). Auth is required for Docker deployments -- the container refuses to start without at least one of `NEXT_PUBLIC_ENABLE_NEXT_AUTH`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, or `AUTH_TOKEN` set.
+ChatHub requires `DATABASE_URL` + `DATABASE_DRIVER` (PostgreSQL). Auth is required for Docker deployments -- the container refuses to start without at least one of `NEXT_PUBLIC_ENABLE_NEXT_AUTH`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, or `AUTH_TOKEN` set.
 
 ---
 
@@ -14,7 +14,7 @@ It is acceptable for testing, bootstrap access, or simple single-admin setups, b
 
 NextAuth browser sessions persist in a cookie. Use `AUTH_SESSION_MAX_AGE_DAYS` to control how long that login cookie remains valid. Default is `30` days.
 
-For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/lobehub/blob/main/doc/credentials-login-flow.md).
+For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
 ### Option A -- Username and Password
 
@@ -104,4 +104,4 @@ AUTH_AUTH0_ISSUER=https://your-domain.auth0.com
 
 ## 4. Credentials Login Flow
 
-For a detailed technical explanation and mermaid diagram of the credentials login flow, see [`doc/credentials-login-flow.md`](https://github.com/lqdflying/lobehub/blob/main/doc/credentials-login-flow.md) in the repository.
+For a detailed technical explanation and mermaid diagram of the credentials login flow, see [`doc/credentials-login-flow.md`](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md) in the repository.

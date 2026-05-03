@@ -1,6 +1,6 @@
 # Docker Deployment and Upgrades
 
-LobeHub ships as a single Docker image targeting PostgreSQL deployments.
+ChatHub ships as a single Docker image targeting PostgreSQL deployments.
 
 ---
 
@@ -9,7 +9,7 @@ LobeHub ships as a single Docker image targeting PostgreSQL deployments.
 ```yaml
 services:
   lobe-chat:
-    image: docker.io/lqdflying/lobehub:latest
+    image: docker.io/lqdflying/chathub:latest
     depends_on:
       lobe-db:
         condition: service_healthy
@@ -140,7 +140,7 @@ These helpers are safe to run on every startup regardless of migration journal s
 ## Upgrade Procedure
 
 1. **Back up your PostgreSQL volume** before upgrading.
-2. Pull the new image: `docker pull docker.io/lqdflying/lobehub:latest`
+2. Pull the new image: `docker pull docker.io/lqdflying/chathub:latest`
 3. Update your `docker-compose.yml` if needed (check release notes for env var changes).
 4. Restart: `docker compose up -d`
 5. Check logs: `docker compose logs lobe-chat` -- verify migrations ran without errors.
@@ -152,7 +152,7 @@ Migrations run on every container start, so schema changes are applied automatic
 Pin to a specific version for production:
 
 ```yaml
-image: docker.io/lqdflying/lobehub:v4.0.3
+image: docker.io/lqdflying/chathub:v1.0.0
 ```
 
 Then upgrade by changing the tag and restarting. This avoids surprises from `:latest`.
@@ -201,7 +201,7 @@ healthcheck:
 
 Docker images are built by `.github/workflows/docker-release.yml` on tag pushes:
 
-- `v*.*.*` → pushes `lqdflying/lobehub:X.Y.Z` and `:latest` (GA only)
-- `v*.*.*-canary.*` → pushes `lqdflying/lobehub:X.Y.Z-canary.N` (does not touch `:latest`)
+- `v*.*.*` → pushes `lqdflying/chathub:X.Y.Z` and `:latest` (GA only)
+- `v*.*.*-canary.*` → pushes `lqdflying/chathub:X.Y.Z-canary.N` (does not touch `:latest`)
 
 The workflow frees unused runner disk before building to avoid space issues.
