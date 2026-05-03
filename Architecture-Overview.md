@@ -1,0 +1,137 @@
+# Architecture Overview
+
+LobeHub is a Next.js 15 + React 19 application using a hybrid App Router + SPA approach. It targets self-hosted Docker + PostgreSQL only.
+
+---
+
+## Tech Stack
+
+- **Frontend**: Next.js 15, React 19, TypeScript -- hybrid Next.js App Router + SPA (`react-router-dom`)
+- **UI**: `@lobehub/ui`, Ant Design, `antd-style` (CSS-in-JS via `createStyles`)
+- **State**: Zustand stores + SWR for server data
+- **Backend**: tRPC + Next.js API routes
+- **Database**: PostgreSQL only (server mode), Drizzle ORM
+- **Testing**: Vitest + Testing Library (unit), Playwright + Cucumber (e2e)
+- **Monorepo**: pnpm workspaces; use `bun` for scripts, `bunx` for executables
+
+---
+
+## Repo Layout
+
+```
+src/
+├── app/                  # Next.js App Router
+│   ├── (backend)/        # Server-only routes (API, tRPC endpoints)
+│   └── [variants]/       # Client SPA entry points
+│       └── (main)/
+│           ├── tools/    # Tools Hub (Picbed, API Tester, etc.)
+│           └── ...       # chat, discover, image, settings, etc.
+├── features/             # Large self-contained UI feature areas (e.g. Conversation/)
+├── store/                # Zustand stores (one per domain)
+├── services/             # Client-side service layer (calls tRPC/API)
+├── server/
+│   ├── routers/          # tRPC routers
+│   └── services/         # Server-side service implementations
+├── locales/default/      # i18n source of truth (TypeScript)
+└── libs/                 # Shared utilities and abstractions
+
+packages/
+├── database/             # Drizzle schemas, models, repositories (@lobechat/database)
+├── agent-runtime/        # LLM provider adapters
+├── model-bank/           # Model definitions and capabilities
+└── ...
+```
+
+---
+
+## Data Flow
+
+```
+Component → useChatStore action → service (src/services/) → tRPC router → server service → DB
+```
+
+### Chat completion
+
+`src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`).
+
+### MiniMax context trimming
+
+Heavy tool/plugin payloads can exceed MiniMax's effective input budget. `trimMinimaxChatContext` (`src/services/chat/trimMinimaxContext.ts`) estimates size for `messages` + `tools`, derives a safe input budget from the model card, and drops oldest user/assistant turns until the estimate fits. This reduces `bad_request_error / "context window exceeds limit (2013)"`.
+
+---
+
+## Store Pattern
+
+Every Zustand store follows this layout:
+
+```
+store/<domain>/
+├── store.ts          # createWithEqualityFn, merges slices
+├── initialState.ts   # Full state type + default values
+├── selectors.ts      # Derived state selectors
+└── slices/           # Action groups (each slice = one concern)
+```
+
+Prefer `vi.spyOn` over `vi.mock` when testing stores.
+
+---
+
+## tRPC Router Locations
+
+| Directory | Purpose |
+|---|---|
+| `src/server/routers/lambda/` | Standard request/response |
+| `src/server/routers/async/` | Long-running / streaming operations |
+| `src/server/routers/tools/` | Agent tool calls |
+
+---
+
+## Path Alias
+
+`@/` → `src/`. In tests: `@/database` → `packages/database/src`.
+
+---
+
+## CSS-in-JS
+
+Use `createStyles` from `antd-style`. Avoid inline styles or plain CSS modules.
+
+---
+
+## Settings Page Integration
+
+To add a new settings tab:
+
+| Layer | File |
+|---|---|
+| Enum | `src/store/global/initialState.ts` -- add to `SettingsTabs` enum |
+| Sidebar | `src/app/[variants]/(main)/settings/hooks/useCategory.tsx` -- add menu item |
+| Component map | `src/app/[variants]/(main)/settings/_layout/SettingsContent.tsx` -- add `dynamic(() => import('...'))` entry |
+| Page | `src/app/[variants]/(main)/settings/<tab>/index.tsx` |
+| i18n | `src/locales/default/setting.ts` + `locales/en-US|zh-CN/setting.json` |
+
+---
+
+## Provider Model Options Pipeline
+
+When adding per-model extension toggles (gear menu), follow this pipeline:
+
+| Layer | Location (typical) |
+|---|---|
+| Catalogue | `packages/model-bank/src/aiModels/<provider>.ts` -- `settings.extendParams?: ExtendParamsType[]` per model id |
+| ExtendParams union | `packages/model-bank/src/types/aiModel.ts` -- add a new union member only when wiring is real |
+| Agent config | `packages/types/src/agent/chatConfig.ts` -- field + `AgentChatConfigSchema` when persisted |
+| Request assembly | `src/services/chat/index.ts` -- map `chatConfig` → `ChatStreamPayload` / `extendParams` |
+| Provider runtime | `packages/model-runtime/src/providers/<provider>/` -- exact JSON body; unit tests for payload shape |
+| UI | Provider-specific panel (see below) + i18n (`src/locales/default/chat.ts` + locale JSON) |
+
+### Provider panels
+
+| Provider id | Component |
+|---|---|
+| `moonshot` | `providers/MoonshotOptions.tsx` |
+| `minimax` | `providers/MinimaxOptions.tsx` |
+| `anthropic` | `providers/AnthropicOptions.tsx` |
+| `openai` | `providers/OpenAIOptions.tsx` |
+| `deepseek` | `providers/DeepSeekOptions.tsx` |
+| *everything else* | `ControlsForm.tsx` |

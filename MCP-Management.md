@@ -1,0 +1,129 @@
+# MCP Management
+
+LobeHub provides a settings page for managing MCP plugins at Settings → MCP library. It uses a two-panel layout (list + detail) for browsing installed plugins.
+
+---
+
+## Access
+
+Navigate to Settings (gear icon) → MCP library. This page lists all installed MCP plugins and lets you add, edit, or remove them.
+
+---
+
+## Two-Panel Layout
+
+The MCP library uses a split layout:
+
+- **Left panel**: Scrollable list of installed MCP plugins with a search bar and action buttons (Add MCP Plugin, MCP Library).
+- **Right panel**: Detail view for the selected plugin showing metadata, configuration, and action buttons (Edit, Uninstall).
+
+When no plugin is selected, the right panel shows an empty state prompting you to select a plugin.
+
+---
+
+## Installing MCP Plugins
+
+### From the MCP Library
+
+1. Click **Add MCP Plugin**
+2. Enter the plugin name, description, and MCP server URL
+3. Configure authentication:
+   - **OAuth 2.1**: If the server supports auto-discovery, click **Authorize** to complete the OAuth flow. If not, enter the Client ID manually.
+   - **API Key**: Enter the API key directly.
+   - **None**: No authentication required.
+4. Save
+
+### From the Plugin Store
+
+Click **MCP Library** to browse available plugins from the marketplace. Install with one click.
+
+---
+
+## Editing MCP Plugins
+
+Click a plugin in the left panel, then click **Edit** in the detail panel. This opens `PluginDevModal` with the plugin's current configuration pre-filled.
+
+### Key Prop (Critical for Edit Mode)
+
+`PluginDevModal` populates its form in a `useEffect` that runs only on mount. Without a `key` prop, switching between plugins leaves stale form data.
+
+**Always pass `key={identifier || 'create'}` to `PluginDevModal`** to force React to unmount and remount the component when switching plugins.
+
+---
+
+## PluginDevModal Props Reference
+
+| Prop | Type | Notes |
+|---|---|---|
+| `mode` | `'create'` or `'edit'` | Controls drawer title and footer |
+| `open` | `boolean` | |
+| `onOpenChange` | `(open: boolean) => void` | |
+| `value` | `LobeToolCustomPlugin` | Plugin data to pre-fill (edit mode) |
+| `onSave` | `(value: LobeToolCustomPlugin) => Promise<void>` | Call `installCustomPlugin` (create) or `updateCustomPlugin` (edit) |
+| `onDelete` | `() => void` | Edit mode only -- call `uninstallCustomPlugin` |
+| `onValueChange` | `(value: Partial<LobeToolCustomPlugin>) => void` | Always pass `updateNewCustomPlugin` from store |
+| `key` | `string` | **CRITICAL** -- `identifier` for edit, `'create'` for add |
+
+---
+
+## Uninstalling MCP Plugins
+
+Select a plugin, then click **Uninstall** in the detail panel. This removes the plugin from the database and the installed list.
+
+---
+
+## OAuth Authorization Flow
+
+When adding an MCP plugin with OAuth 2.1 authentication:
+
+1. Paste the MCP server URL and click **Discover**
+2. The server's OAuth metadata is auto-discovered via RFC 9728 + RFC 8414
+3. If dynamic client registration succeeds, fill in Client ID automatically
+4. If registration fails, enter the Client ID manually
+5. Click **Authorize** -- a popup window opens to the OAuth provider's authorization page
+6. Complete authorization in the popup
+7. The popup closes and the form is pre-filled with the result
+
+### Post-Connection Token Management
+
+OAuth tokens are stored server-side in the `mcp_oauth_tokens` PostgreSQL table. The MCP client automatically:
+- Injects the access token into MCP requests
+- Refreshes expired tokens proactively
+- Retries on 401 with a fresh token
+
+See the [MCP OAuth 2.1 wiki](https://github.com/lqdflying/lobehub/wiki/MCP-OAuth-2.1) for full details.
+
+---
+
+## Filtering MCP Plugins
+
+In the codebase, installed plugins live in `useToolStore(pluginSelectors.installedPlugins)`. MCP plugins are those with `customParams?.mcp`:
+
+```typescript
+const installedPlugins = useToolStore(pluginSelectors.installedPlugins, isEqual);
+const mcpPlugins = installedPlugins.filter(p => !!p.customParams?.mcp);
+```
+
+For the list display (with metadata like title, description, avatar), use `pluginSelectors.installedPluginMetaList`.
+
+---
+
+## Store Operations
+
+```typescript
+const [installCustomPlugin, updateCustomPlugin, uninstallCustomPlugin, updateNewDevPlugin] =
+  useToolStore((s) => [
+    s.installCustomPlugin,   // create new plugin
+    s.updateCustomPlugin,    // update existing (id, value)
+    s.uninstallCustomPlugin, // remove by identifier
+    s.updateNewCustomPlugin, // update draft state for DevModal
+  ]);
+```
+
+Always call `useFetchInstalledPlugins()` to load the installed plugin list from the database on mount.
+
+---
+
+## Empty State
+
+When no MCP plugins are installed, the page shows an empty state with buttons to add a plugin or open the MCP library.
