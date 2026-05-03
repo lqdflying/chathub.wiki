@@ -91,7 +91,7 @@ OAuth tokens are stored server-side in the `mcp_oauth_tokens` PostgreSQL table. 
 - Refreshes expired tokens proactively
 - Retries on 401 with a fresh token
 
-See the [MCP OAuth 2.1 wiki](https://github.com/lqdflying/lobehub/wiki/MCP-OAuth-2.1) for full details.
+See the [MCP OAuth wiki](https://github.com/lqdflying/lobehub/wiki/MCP-OAuth) for full details.
 
 ---
 
