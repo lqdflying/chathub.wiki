@@ -12,6 +12,7 @@
 - [MCP Management](MCP-Management)
 - [Database](Database)
 - [Development](Development)
+- [Debug and Diagnostics](Debug-and-Diagnostics)
 - [Architecture Overview](Architecture-Overview)
 - [Docker Release](Docker-Release)
 - [Release Workflow](Release-Workflow)
