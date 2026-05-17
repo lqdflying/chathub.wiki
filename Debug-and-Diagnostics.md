@@ -14,18 +14,43 @@ CHATHUB_DEBUG=1
 
 ### What it does
 
-- Enables `pino.debug()` logs in key server flows:
-  - tRPC request/response timing (lambda, edge, async routers)
-  - Database connection timing
-  - MCP tool call timing and counts
-  - Chat message routing timing
-- Pino redacts common top-level secret keys (`apiKey`, `token`, `password`, `authorization`, etc.)
+Enables `pino.debug()` logs in key server flows. These logs contain **only operational metadata** — timing, counts, and IDs. No user content, prompts, or auth tokens.
+
+Example logs you will see:
+
+```
+tRPC lambda request: POST /trpc/lambda
+tRPC lambda response in 145ms
+Server DB connection established in 23ms
+MCP listTools completed in 312ms, count: 5
+MCP callTool "search" completed in 890ms
+sendMessageInServer completed in 1204ms (sessionId=abc, model=gpt-4o)
+```
 
 ### What it does NOT do
 
-- Does **not** auto-enable any `debug()` package namespaces
-- Does **not** log user prompts, responses, or raw stream chunks
-- Does **not** log nested secrets (redaction only covers top-level keys)
+| Does NOT log | Why not |
+|-------------|---------|
+| User prompts or message content | Not included in any pino.debug call |
+| Model responses | Not included in any pino.debug call |
+| Auth tokens or API keys | Pino redacts top-level secret keys |
+| MCP tool arguments or results | Only timing is logged, not payloads |
+| Raw stream chunks | Separate explicit flags required |
+| `debug()` package namespaces | Not auto-enabled (see below) |
+
+### Pino redaction (with caveats)
+
+Pino redacts these exact top-level keys:
+
+```
+apiKey, authorization, Authorization, accessToken, refreshToken,
+password, secret, token, cookie, x-api-key, api_key
+```
+
+**Important limitations:**
+- Redaction only covers **top-level** keys. Nested objects like `{ user: { apiKey: '...' } }` are **not** redacted.
+- String-formatted secrets like `"Authorization: Bearer abc"` inside a message are **not** redacted.
+- The debug logs added by ChatHub only log strings (timing, counts, IDs), not objects, so these limitations do not apply to `CHATHUB_DEBUG=1` specifically. But they matter if you add your own pino logs or enable DEBUG namespaces.
 
 ### Override with explicit LOG_LEVEL
 
@@ -45,7 +70,7 @@ The standard Node.js `debug` package environment variable. Use this to enable sp
 DEBUG=lobe-async:*,lobe-server:discover
 ```
 
-### Important safety warning
+### Critical safety warning
 
 The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full objects, which can include:
 
@@ -57,31 +82,31 @@ The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full 
 
 **Only enable namespaces you have individually audited.** Do not use broad wildcards like `lobe-*` or `*` in production.
 
-### Common namespace examples
+### Safe namespaces (audited)
 
-| Namespace | What it logs | Safe? |
-| --------- | ------------ | ----- |
-| `lobe-async:*` | Async tRPC init / middleware / errors | Generally safe |
-| `lobe-server:discover` | Plugin discovery operations | Generally safe |
-| `lobe-mcp:oauth-discovery` | MCP OAuth metadata discovery | Safe (URLs only) |
-| `lobe-mcp:oauth-service` | MCP OAuth token exchange/refresh | Safe (status/timing only) |
-| `lobe-oidc:handoff` | OIDC handoff route | Safe |
-| `config-router` | Config router operations | Safe |
-| `lobe-cost:*` | Cost calculation numbers | Safe |
+| Namespace | What it logs |
+|-----------|-------------|
+| `lobe-async:*` | Async tRPC init / middleware / errors |
+| `lobe-server:discover` | Plugin discovery operations |
+| `lobe-mcp:oauth-discovery` | MCP OAuth metadata discovery (URLs only) |
+| `lobe-mcp:oauth-service` | MCP OAuth token exchange/refresh (status/timing only) |
+| `lobe-oidc:handoff` | OIDC handoff route |
+| `config-router` | Config router operations |
+| `lobe-cost:*` | Cost calculation numbers |
 
-### Namespaces to avoid in production
+### Unsafe namespaces (never enable in production)
 
-| Namespace | Why |
-| --------- | --- |
-| `lobe-mcp:client` | Logs tool arguments and results |
-| `lobe-model-runtime:*` | Logs prompts, responses, tool inputs |
-| `lobe-image:*` | Logs image prompts, URLs, generation params |
-| `lobe-search:*` | Logs search request bodies (may contain API keys) |
-| `lobe-oidc:adapter` | Logs full OIDC session / payload objects |
-| `lobe-trpc:*` | Logs context params including auth headers |
-| `lobe-chat:*` | Logs instructions, agent config, supervisor decisions |
-| `context-engine:*` | Logs system roles, input templates, vision descriptions |
-| `electron-server-ipc:*` | Logs request params including file contents |
+| Namespace | What it logs | Risk |
+|-----------|-------------|------|
+| `lobe-mcp:client` | Tool arguments and results | User data in arguments |
+| `lobe-model-runtime:*` | Prompts, responses, tool inputs | Full user content |
+| `lobe-image:*` | Image prompts, URLs, generation params | Prompts |
+| `lobe-search:*` | Search request bodies | API keys in requests |
+| `lobe-oidc:adapter` | Full OIDC session / payload objects | Tokens, user data |
+| `lobe-trpc:*` | Context params including auth headers | Auth tokens |
+| `lobe-chat:*` | Instructions, agent config, supervisor decisions | System roles, prompts |
+| `context-engine:*` | System roles, input templates, vision descriptions | Prompt fragments |
+| `electron-server-ipc:*` | Request params including file contents | Base64 file data |
 
 ---
 
@@ -100,7 +125,7 @@ This enables `lobe-chat:*` in the browser, which logs:
 - Agent configuration (system roles, model settings)
 - Supervisor tool parameters and decisions
 
-These are **prompt-adjacent data**. Only enable this in development or when actively debugging chat routing issues.
+These are **prompt-adjacent data**. Only enable this in development or when actively debugging chat routing issues. Never enable in production environments where user privacy matters.
 
 ---
 
@@ -134,12 +159,44 @@ These are not affected by `CHATHUB_DEBUG=1`.
 
 ---
 
+## What Can I Actually Debug?
+
+### With CHATHUB_DEBUG=1 alone (safe)
+
+| Problem | What to look for |
+|---------|-----------------|
+| Chat feels slow | `sendMessageInServer completed in Xms` — if >2s, check MCP callTool timing |
+| MCP tools not appearing | `MCP listTools completed in Xms, count: Y` — if count=0 or timeout, MCP server is down |
+| DB operations lagging | `Server DB connection established in Xms` — if >100ms, check PostgreSQL |
+| tRPC endpoints slow | `tRPC lambda response in Xms` — identifies slow endpoints |
+
+### With DEBUG=... (requires audit)
+
+| Problem | Namespace |
+|---------|-----------|
+| MCP OAuth flow failing | `lobe-mcp:oauth-discovery,lobe-mcp:oauth-service` |
+| Async tRPC errors | `lobe-async:*` |
+| Plugin discovery issues | `lobe-server:discover` |
+
+### For errors and crashes
+
+`CHATHUB_DEBUG=1` does **not** make errors more visible. Errors are already logged at `info` level or higher:
+
+- tRPC errors: visible via `pino.info()` in onError handler
+- MCP exceptions: visible via `console.error()` before TRPCError throw
+- Model failures: visible via tRPC onError
+
+For production error tracking, use Sentry or similar tools rather than debug logging.
+
+---
+
 ## Quick Reference
 
-| Goal | Variable |
-| ---- | -------- |
-| Safe server diagnostics | `CHATHUB_DEBUG=1` |
-| Specific server debug namespaces | `DEBUG=namespace1,namespace2` |
-| Browser store debugging | `NEXT_PUBLIC_CHATHUB_DEBUG=1` |
-| Raw provider streams | `DEBUG_*_CHAT_COMPLETION=1` |
-| Override Pino level | `LOG_LEVEL=debug` / `LOG_LEVEL=warn` |
+| Goal | Variable | Safe? |
+| ---- | -------- | ----- |
+| Safe server diagnostics | `CHATHUB_DEBUG=1` | Yes |
+| Specific server debug namespaces | `DEBUG=namespace1,namespace2` | Only if audited |
+| Browser store debugging | `NEXT_PUBLIC_CHATHUB_DEBUG=1` | No (prompt-adjacent data) |
+| Raw provider streams | `DEBUG_*_CHAT_COMPLETION=1` | No (full prompts/responses) |
+| Override Pino level | `LOG_LEVEL=debug` / `LOG_LEVEL=warn` | Yes |
+| All debug namespaces | `DEBUG=*` | **Never in production** |
