@@ -4,6 +4,29 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 
 ---
 
+## Debug by Component
+
+| Component | How to Enable | What You See | Safe for Production? |
+|-----------|--------------|--------------|---------------------|
+| **tRPC API** (lambda, edge, async) | `CHATHUB_DEBUG=1` | Request path + response timing | Yes |
+| **Database** | `CHATHUB_DEBUG=1` | Connection timing | Yes |
+| **MCP Service** | `CHATHUB_DEBUG=1` | Tool call timing + counts | Yes |
+| **Chat Router** | `CHATHUB_DEBUG=1` | Message routing timing | Yes |
+| **MCP OAuth** | `DEBUG=lobe-mcp:oauth-service` | OAuth flow status | Yes |
+| **MCP Client** | `DEBUG=lobe-mcp:client` | Tool args + results | No |
+| **Model Runtime** | `DEBUG=lobe-model-runtime:*` | Prompts + responses | No |
+| **Context Engine** | `DEBUG=context-engine:*` | System roles + templates | No |
+| **Search** | `DEBUG=lobe-search:*` | Search request bodies | No |
+| **OIDC** | `DEBUG=lobe-oidc:handoff` | Handoff route | Yes |
+| **OIDC Adapter** | `DEBUG=lobe-oidc:adapter` | Session payloads | No |
+| **Group Chat** (browser) | `NEXT_PUBLIC_CHATHUB_DEBUG=1` | Instructions + decisions | No |
+| **Auth Adapter** | `DEBUG=lobe-next-auth:api:auth:adapter` | Adapter request data | No |
+| **Electron IPC** | `DEBUG=electron-server-ipc:*` | File contents | No |
+| **Provider Streams** | `DEBUG_OPENAI_CHAT_COMPLETION=1` | Raw stream chunks | No |
+| **Image Generation** | `DEBUG=lobe-image:*` | Image prompts + URLs | No |
+
+---
+
 ## CHATHUB_DEBUG=1 (Server — Safe Default)
 
 Set this environment variable to change the server-side Pino logger from `info` to `debug`.
