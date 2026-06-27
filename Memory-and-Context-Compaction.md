@@ -41,14 +41,15 @@ Read-only preview of the active topic's rolling summary; it changes when you swi
 
 - **Assistant → Chat** includes a **Memory & context** group: assistance level, history limits, auto summary, token auto-compact with configurable threshold (default 0.8), daily topic note (opt-in), and memory archive snapshots.
 - **Manual compact** — button in the token popover runs the same summarization path.
-- **Token auto-compact** — background check uses the same local token estimate as the token tag; when the ratio exceeds your threshold, older turns are summarized.
+- **Token auto-compact** — background check uses the same local token estimate as the token tag; when the ratio exceeds your threshold, older turns are summarized. The estimate includes assistant memory plus enabled archive excerpts so it matches the request context more closely.
 - **Daily run** — once per UTC calendar day per session+topic key in browser storage.
 - **Debug panel** — after compaction, metadata stores a short log (`memoryDebugLog`) you can expand.
-- **Archives** — optional excerpts appended under the history summary block.
+- **Archives** — optional excerpts appended under the history summary block. If an old or malformed archive timestamp cannot be formatted, the excerpt is still kept with an `unknown time` marker.
 
 ## Assistant Memory (per agent, cross-session)
 
 - Stored on the agent row as `assistant_memory` (migration `0043_add_agent_assistant_memory.sql`). Injected into chat context **before** the active topic's compaction block.
 - **Manual rollup** — **Assistant → Context** → "Generate assistant memory from topics" calls the system history-compress model to merge prior assistant memory with non-empty topic `historySummary` rows from all sessions linked to this `agentId`.
 - **Periodic rollup** — optional switch: at most once per UTC day per agent.
+- Rollup reads the newest capped set of summarized topics and normalizes the model output into a concise assistant-memory document before saving.
 - Rollup **requires** topics to already have compaction summaries; topics without `historySummary` are skipped.

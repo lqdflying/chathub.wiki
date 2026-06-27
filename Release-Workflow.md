@@ -15,10 +15,11 @@ ChatHub uses a canary → GA promotion workflow. Docker images are built on tag 
 ## Branch Strategy
 
 For every fix or feature:
-1. Sync `main`, then `git checkout -b fix/<slug>` or `feat/<slug>` from current HEAD
-2. Never implement on `main`
-3. Commit with a gitmoji prefix (e.g. `🐛 fix(scope): ...`, `✨ feat(scope): ...`)
-4. Do not bump `package.json` on the feature branch
+1. Never implement directly on `main`.
+2. If currently on `main`, create `fix/<slug>` or `feat/<slug>` from the current HEAD before editing.
+3. If already on a non-`main` work branch, continue there by default unless the work is clearly unrelated or needs isolation.
+4. Commit with a gitmoji prefix (e.g. `🐛 fix(scope): ...`, `✨ feat(scope): ...`).
+5. Do not bump `package.json` on the feature branch.
 
 ---
 
