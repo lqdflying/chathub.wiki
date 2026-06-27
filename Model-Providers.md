@@ -48,14 +48,24 @@ MINIMAX_API_KEY=...
 DEEPSEEK_API_KEY=...
 ```
 
-## OpenAI-compatible (vLLM, LiteLLM, custom gateways)
+## OpenAI-compatible (fixed GPT gateway)
 
-Use any OpenAI-style HTTP API. Model list can also be configured in the web UI.
+Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+
+By default, requests use the Chat Completions-compatible path. Enable the **Responses API** switch in provider settings only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics.
 
 ```env
 OPENAICOMPATIBLE_API_KEY=your-key
 OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
-# OPENAICOMPATIBLE_MODEL_LIST=+llama3=My Llama,+qwen2.5=Qwen 2.5
+```
+
+## Anthropic-compatible (fixed Claude gateway)
+
+Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL` and uses Anthropic-style `x-api-key` authentication. The UI uses a fixed Claude model list and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+
+```env
+ANTHROPICCOMPATIBLE_API_KEY=your-key
+ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
 ```
 
 ## Ollama (local models)

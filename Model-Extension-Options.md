@@ -8,8 +8,8 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 | ------------- | --------- | ----------------- |
 | `moonshot` | `MoonshotOptions` | Kimi deep thinking, kimi-k2.6 preserved reasoning |
 | `minimax` | `MinimaxOptions` | OpenAI-compat `reasoning_split` (interleaved thinking vs body) |
-| `anthropic` | `AnthropicOptions` | Prompt cache, enable deep thinking, reasoning intensity (`output_config.effort` for adaptive-capable Claude models), thinking token / adaptive vs fixed budget |
-| `openai` | `OpenAIOptions` | `reasoning_effort` (o-style), GPT-5 reasoning effort (minimal→high), text verbosity |
+| `anthropic` / `anthropiccompatible` | `AnthropicOptions` | Prompt cache, enable deep thinking, reasoning intensity (`output_config.effort` for adaptive-capable Claude models), thinking token / adaptive vs fixed budget |
+| `openai` / `openaicompatible` | `OpenAIOptions` | `reasoning_effort` (o-style), GPT-5 reasoning effort (minimal→high), text verbosity |
 | `deepseek` | `DeepSeekOptions` | Enable reasoning toggle |
 
 ## UX Conventions
@@ -17,6 +17,7 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 - Popover **`minWidth` 320px** for dedicated panels; Anthropic/OpenAI panels use **vertical** slider rows, **scroll** (`maxHeight`) when deep thinking exposes several rows.
 - **Anthropic reasoning intensity** is exposed only on models that declare `reasoningEffort` in `extendParams` (Claude adaptive-capable ids); maps to `chatConfig.reasoningEffort` → API `output_config.effort`.
 - **OpenAI** sliders (`ReasoningEffortSlider`, `GPT5ReasoningEffortSlider`, `TextVerbositySlider`) use a full-width compact track.
+- **Compatible providers** (`openaicompatible`, `anthropiccompatible`) reuse the native provider panels only for model-bank-declared `extendParams`. They use fixed built-in model lists and hide arbitrary model add/fetch UI. Native model search is **opt-in**: model cards keep `abilities.search: false` (not auto-tagged as search models) but retain `settings.searchImpl: 'params'`, so the "Use the model's built-in search engine" toggle appears in the search panel. When the toggle is OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway API. OpenAI-compatible Responses API mode is opt-in and should be enabled only for gateways that implement `/v1/responses` plus typed Responses streaming/tool semantics.
 - **DeepSeek** reasoning toggle gates `reasoning_effort` behind `enableReasoning` and forwards `thinking.type` to the API for proper disable behavior.
 
 ## Legacy Sampling Controls
