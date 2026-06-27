@@ -19,6 +19,10 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 - **OpenAI** sliders (`ReasoningEffortSlider`, `GPT5ReasoningEffortSlider`, `TextVerbositySlider`) use a full-width compact track.
 - **DeepSeek** reasoning toggle gates `reasoning_effort` behind `enableReasoning` and forwards `thinking.type` to the API for proper disable behavior.
 
+## Legacy Sampling Controls
+
+Generic sampling controls (`temperature`, `top_p`, `frequency_penalty`, `presence_penalty`) are intentionally not exposed in the chat toolbar. OpenAI and Moonshot request paths strip these legacy fields before provider calls so undocumented or unsupported defaults cannot leak into reasoning/tool-call payloads. Provider-specific controls should be added only through documented model gear panels and `settings.extendParams`.
+
 ## MiniMax Context Trimming
 
 Heavy tool/plugin payloads can exceed MiniMax's effective input budget. Before the provider call, `trimMinimaxChatContext` (`src/services/chat/trimMinimaxContext.ts`) estimates size for `messages` + `tools`, derives a safe input budget from the model card, and drops oldest user/assistant turns until the estimate fits. This reduces `bad_request_error / "context window exceeds limit (2013)"`.
