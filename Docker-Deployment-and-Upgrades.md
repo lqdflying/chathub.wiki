@@ -32,6 +32,7 @@ services:
       # ANTHROPICCOMPATIBLE_API_KEY=...
       # ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
       # ANTHROPICCOMPATIBLE_AUTH_MODE=bearer  # or 'api-key' (default)
+      # ANTHROPICCOMPATIBLE_DEFAULT_HEADERS=  # newline-separated custom headers (see wiki)
     ports:
       - '3210:3210'
 

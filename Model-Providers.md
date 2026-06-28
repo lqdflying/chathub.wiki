@@ -70,6 +70,16 @@ ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
 # ANTHROPICCOMPATIBLE_AUTH_MODE=api-key
 ```
 
+### Custom headers
+
+Some gateways require specific HTTP headers (e.g. Claude Code client identity). Set `ANTHROPICCOMPATIBLE_DEFAULT_HEADERS` with newline-separated `key: value` pairs. These headers are included in every request to the gateway.
+
+```env
+ANTHROPICCOMPATIBLE_DEFAULT_HEADERS="User-Agent: claude-code/2.1.92
+x-app: cli
+X-Claude-Code-Session-Id: 550e8400-e29b-41d4-a716-446655440000"
+```
+
 ## Ollama (local models)
 
 No API key is required for a default local daemon. Disable discovery if you do not use Ollama on the server:
