@@ -61,11 +61,13 @@ OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
 
 ## Anthropic-compatible (fixed Claude gateway)
 
-Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL` and uses Anthropic-style `x-api-key` authentication. The UI uses a fixed Claude model list and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL`. By default, requests use Anthropic-style `x-api-key` authentication. Set `ANTHROPICCOMPATIBLE_AUTH_MODE=bearer` for gateways that require `Authorization: Bearer` instead (e.g. HaloCloud). The UI also exposes an **Auth Mode** dropdown in the provider settings page. The UI uses a fixed Claude model list and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
 ```env
 ANTHROPICCOMPATIBLE_API_KEY=your-key
 ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
+# Auth mode: 'api-key' (default, Anthropic native x-api-key) or 'bearer' (Authorization: Bearer)
+# ANTHROPICCOMPATIBLE_AUTH_MODE=api-key
 ```
 
 ## Ollama (local models)
