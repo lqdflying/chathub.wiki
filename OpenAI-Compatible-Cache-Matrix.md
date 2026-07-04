@@ -98,3 +98,22 @@ Rules:
 - Built-in presets apply their verified Responses parameter behavior. `Custom` applies the expanded parameter matrix exactly, so unknown providers can be tested freely.
 - Responses `Session_id`-only mode must not force a body `prompt_cache_key`.
 - Cache keys are derived from stable prompt parts such as model, system/developer messages, first user message, reasoning effort, and tools.
+
+## Debugging Cache Misses
+
+Start with the redacted cache diagnostic flag on the ChatHub server:
+
+```bash
+DEBUG_OPENAICOMPATIBLE_CACHE=1
+```
+
+This logs request fingerprints, turn/input shapes, tool names/count, cache-key and `Session_id` summaries, and final cached-token usage for both `/v1/chat/completions` and `/v1/responses`. It does not log raw prompt text, full tool schemas, tool arguments, API keys, or full image URLs.
+
+Use full route debug only when exact payload/stream comparison is required:
+
+```bash
+DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1
+DEBUG_OPENAICOMPATIBLE_RESPONSES=1
+```
+
+These full debug modes can expose prompt, tool, and file context. Prefer `DEBUG_OPENAICOMPATIBLE_CACHE=1` when comparing ChatHub sessions with provider-probe or Codex behavior.

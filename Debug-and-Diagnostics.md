@@ -23,6 +23,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Auth Adapter** | `DEBUG=lobe-next-auth:api:auth:adapter` | Adapter request data | No |
 | **Electron IPC** | `DEBUG=electron-server-ipc:*` | File contents | No |
 | **Provider Streams** | `DEBUG_OPENAI_CHAT_COMPLETION=1` | Raw stream chunks | No |
+| **OpenAI-Compatible Cache** | `DEBUG_OPENAICOMPATIBLE_CACHE=1` | Redacted cache fingerprints + cached-token usage | Yes |
 | **Image Generation** | `DEBUG=lobe-image:*` | Image prompts + URLs | No |
 
 ---
@@ -158,6 +159,8 @@ These flags dump raw HTTP request/response stream chunks to the console. They ar
 
 ```bash
 DEBUG_OPENAI_CHAT_COMPLETION=1
+DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1
+DEBUG_OPENAICOMPATIBLE_RESPONSES=1
 DEBUG_ANTHROPIC_CHAT_COMPLETION=1
 DEBUG_MOONSHOT_CHAT_COMPLETION=1
 DEBUG_MINIMAX_CHAT_COMPLETION=1
@@ -168,6 +171,26 @@ DEBUG_AZURE_AI_CHAT_COMPLETION=1
 ```
 
 **Avoid in production.** These logs contain full prompts, responses, and token streams with no redaction.
+
+### OpenAI-Compatible Cache Debugging
+
+For OpenAI-compatible provider cache misses, prefer the redacted cache diagnostic flag first:
+
+```bash
+DEBUG_OPENAICOMPATIBLE_CACHE=1
+```
+
+This logs compact JSON summaries for both `/v1/chat/completions` and `/v1/responses`:
+
+- route, model, stream flag, and `store`
+- `prompt_cache_key` and `Session_id` presence plus short prefix/hash
+- request fingerprint, turn/input shape, and message/input count
+- tool names/count and tool fingerprint
+- final cached-token usage when the provider returns usage
+
+It does **not** log raw prompt text, API keys, full image URLs, full tool schemas, or tool argument JSON.
+
+If the redacted fingerprints still do not explain a cache miss, use `DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1` or `DEBUG_OPENAICOMPATIBLE_RESPONSES=1` for exact payload/stream inspection. Those full debug modes can expose prompt, tool, and file context.
 
 ---
 
