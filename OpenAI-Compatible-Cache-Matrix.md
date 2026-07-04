@@ -1,26 +1,69 @@
 # OpenAI Compatible Cache Matrix
 
-ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completions` and `/v1/responses`, but compatible gateways do not all use the same cache hints. The provider settings keep **Use Responses API Specification** as the route selector and expose cache controls as a separate matrix.
+ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completions` and `/v1/responses`, but compatible gateways do not all use the same cache hints. Use this page as a settings checklist.
 
-## Settings Matrix
+## Quick Preset Checklist
 
-| Setting | API path | Upstream effect |
+Legend: **Checked** means turn the switch on. **Unchecked** means turn the switch off. Backticked values are dropdown/select values.
+
+### `apikl.ai`
+
+Use this when the provider-probe confirms the `apikl.ai` behavior.
+
+| UI setting | Value |
+| --- | --- |
+| **Use Responses API Specification** | **Checked** |
+| **OpenAI-compatible cache preset** | `apikl.ai` |
+| **Chat prompt_cache_key** | **Checked** |
+| **Chat Session_id** | **Checked** |
+| **Responses prompt_cache_key** | `Auto-generate` |
+| **Responses Session_id** | **Unchecked** |
+| **Responses store** | `false` |
+
+### `pptoken.org`
+
+Use this for the legacy ChatHub Responses state-cache behavior.
+
+| UI setting | Value |
+| --- | --- |
+| **Use Responses API Specification** | **Checked** |
+| **OpenAI-compatible cache preset** | `pptoken.org` |
+| **Chat prompt_cache_key** | **Unchecked** |
+| **Chat Session_id** | **Unchecked** |
+| **Responses prompt_cache_key** | `Auto-generate` |
+| **Responses Session_id** | **Unchecked** |
+| **Responses store** | `true` |
+
+### `Custom`
+
+Use this when the provider-probe confirms a different combination.
+
+| UI setting | How to choose |
+| --- | --- |
+| **Use Responses API Specification** | **Checked** to call `/v1/responses`; **unchecked** to call `/v1/chat/completions`. |
+| **OpenAI-compatible cache preset** | `Custom` |
+| **Chat prompt_cache_key** | Check only if the chat probe confirms body `prompt_cache_key` helps. |
+| **Chat Session_id** | Check only if the chat probe confirms the `Session_id` header helps. |
+| **Responses prompt_cache_key** | Select `Auto-generate` only if the Responses probe confirms body `prompt_cache_key` helps; otherwise select `Do not send`. |
+| **Responses Session_id** | Check only if the Responses probe confirms the `Session_id` header helps. |
+| **Responses store** | Select the value confirmed by the probe: `Default`, `true`, or `false`. |
+
+Selecting a built-in preset writes the full matrix above. Any manual matrix edit switches the preset to `Custom`.
+
+## What Each Setting Sends
+
+| UI setting | API path | What ChatHub sends |
 | --- | --- | --- |
-| Chat `prompt_cache_key` | `/v1/chat/completions` | Derives a stable `prompt_cache_key` for cache-capable GPT/Codex-like model ids and sends it in the request body. |
-| Chat `Session_id` | `/v1/chat/completions` | Sends the same derived key as the `Session_id` request header. |
-| Responses `prompt_cache_key` | `/v1/responses` | Derives and sends `prompt_cache_key` when set to `Auto-generate`. |
-| Responses `Session_id` | `/v1/responses` | Sends a derived `Session_id` header. This can be used without sending a body `prompt_cache_key`. |
-| Responses `store` | `/v1/responses` | Sends `store:true`, `store:false`, or leaves the runtime/provider default when set to Default. |
-
-Selecting a preset writes the full matrix. Any manual matrix edit switches the preset to `Custom`.
-
-## Presets
-
-| Preset | Route preference | Chat Completions cache | Responses cache | Use when |
-| --- | --- | --- | --- | --- |
-| `pptoken.org` | Responses API | Off/unverified | Derived `prompt_cache_key`, no `Session_id`, `store:true` | Matches legacy ChatHub Responses state-cache behavior. |
-| `apikl.ai` | Responses API | Derived `prompt_cache_key` plus `Session_id` | Derived `prompt_cache_key`, no `Session_id`, `store:false` | Matches the latest user-confirmed probe result for both endpoint families. |
-| `Custom` | User choice | User choice | User choice | Provider probe confirms a different combination. |
+| **Use Responses API Specification** checked | `/v1/responses` | Routes requests to Responses API. |
+| **Use Responses API Specification** unchecked | `/v1/chat/completions` | Routes requests to Chat Completions API. |
+| **Chat prompt_cache_key** checked | `/v1/chat/completions` | Body `prompt_cache_key: <derived stable key>`. |
+| **Chat Session_id** checked | `/v1/chat/completions` | Header `Session_id: <derived stable key>`. |
+| **Responses prompt_cache_key = Auto-generate** | `/v1/responses` | Body `prompt_cache_key: <derived stable key>`. |
+| **Responses prompt_cache_key = Do not send** | `/v1/responses` | No body `prompt_cache_key`. |
+| **Responses Session_id** checked | `/v1/responses` | Header `Session_id: <derived stable key>`. |
+| **Responses store = Default** | `/v1/responses` | No explicit store override from the matrix. |
+| **Responses store = true** | `/v1/responses` | Body `store: true`. |
+| **Responses store = false** | `/v1/responses` | Body `store: false`. |
 
 ## Probe Workflow
 
