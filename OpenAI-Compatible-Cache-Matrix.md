@@ -18,7 +18,7 @@ Use this when the provider-probe confirms the `apikl.ai` behavior.
 | **Chat Session_id** | **Checked** |
 | **Responses prompt_cache_key** | `Auto-generate` |
 | **Responses Session_id** | **Unchecked** |
-| **Responses store** | `false` |
+| **Responses store** | `Default` |
 
 ### `pptoken.org`
 
@@ -61,7 +61,7 @@ Selecting a built-in preset writes the full matrix above. Any manual matrix edit
 | **Responses prompt_cache_key = Auto-generate** | `/v1/responses` | Body `prompt_cache_key: <derived stable key>`. |
 | **Responses prompt_cache_key = Do not send** | `/v1/responses` | No body `prompt_cache_key`. |
 | **Responses Session_id** checked | `/v1/responses` | Header `Session_id: <derived stable key>`. |
-| **Responses store = Default** | `/v1/responses` | No explicit store override from the matrix. |
+| **Responses store = Default** | `/v1/responses` | No `store` field is sent. |
 | **Responses store = true** | `/v1/responses` | Body `store: true`. |
 | **Responses store = false** | `/v1/responses` | Body `store: false`. |
 
