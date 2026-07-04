@@ -52,13 +52,13 @@ DEEPSEEK_API_KEY=...
 
 Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
-By default, requests use the Chat Completions-compatible path. Enable the **Responses API** switch in provider settings only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics.
+By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics.
 
 OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in presets:
 
 - `pptoken.org`: Responses API on; Chat cache hints off; Responses derived `prompt_cache_key`, no `Session_id`, `store:true`.
 - `apikl.ai`: Responses API on; Chat `prompt_cache_key + Session_id`; Responses derived `prompt_cache_key`, no `Session_id`, `store:Default` (omits `store`).
-- `Custom`: exact Chat/Responses matrix fields confirmed by the provider probe.
+- `Custom`: exact Chat/Responses cache fields and Responses parameter fields confirmed by the provider probe.
 
 ```env
 OPENAICOMPATIBLE_API_KEY=your-key
@@ -90,4 +90,4 @@ Anthropic and OpenAI-compatible providers benefit from prompt caching when the h
 
 - **Placeholder variables** (`{{time}}`, `{{date}}`, `{{datetime}}`, etc.) are only expanded in the **system** message and the **latest user** message. Historical messages that were already expanded when originally sent are left untouched, so the prefix does not change on every request.
 - **Thinking / reasoning blocks** from Anthropic extended thinking (including `display: "omitted"`) are replayed unchanged: one signed `thinking` block carries the original signature and text; `redacted_thinking` blocks carry their encrypted `data` field verbatim. This preserves the cryptographic signature that Anthropic requires for multi-turn and tool-use reasoning continuity.
-- **OpenAI-compatible request payloads** use an explicit field allowlist. In **Chat Completions** mode, only documented Chat Completions fields are forwarded (`messages`, `model`, `temperature`, `top_p`, `max_tokens`, `frequency_penalty`, `presence_penalty`, `n`, `stop`, `response_format`, `tools`, `tool_choice`, `reasoning_effort`, `reasoning`), plus cache hints only when enabled by the provider cache matrix. Responses-API-only fields (`text` verbosity, `verbosity`, `truncation`) are gated to **Responses** mode and stripped in Chat Completions mode to avoid request rejection on strict gateways. Internal routing flags (`apiMode`, `openAICompatCache`, `enabledContextCaching`, `enabledSearch`, `provider`, `responseMode`, `thinkingBudget`, `urlContext`, `reasoning_split`) are always stripped so they never leak into the gateway request body.
+- **OpenAI-compatible request payloads** use an explicit field allowlist. In **Chat Completions** mode, only documented Chat Completions fields are forwarded (`messages`, `model`, `temperature`, `top_p`, `max_tokens`, `frequency_penalty`, `presence_penalty`, `n`, `stop`, `response_format`, `tools`, `tool_choice`, `reasoning_effort`, `reasoning`), plus cache hints only when enabled by the provider cache matrix. In **Responses** mode, built-in presets apply verified parameter behavior, while `Custom` can send or omit `max_tokens`, `max_output_tokens`, `truncation`, and `verbosity` according to the expanded matrix. Internal routing flags (`apiMode`, `openAICompatCache`, `openAICompatResponsesParams`, `enabledContextCaching`, `enabledSearch`, `provider`, `responseMode`, `thinkingBudget`, `urlContext`, `reasoning_split`) are always stripped so they never leak into the gateway request body.

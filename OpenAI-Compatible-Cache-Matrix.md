@@ -4,7 +4,7 @@ ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completio
 
 ## Quick Preset Checklist
 
-Legend: **Checked** means turn the switch on. **Unchecked** means turn the switch off. Backticked values are dropdown/select values.
+Backticked values are dropdown/select values. Built-in presets hide the detailed verified matrix; switch to `Custom` to expand every cache and Responses-parameter option for provider-probe testing.
 
 ### `apikl.ai`
 
@@ -12,13 +12,9 @@ Use this when the provider-probe confirms the `apikl.ai` behavior.
 
 | UI setting | Value |
 | --- | --- |
-| **Use Responses API Specification** | **Checked** |
+| **OpenAI-compatible API route** | `Responses API` |
 | **OpenAI-compatible cache preset** | `apikl.ai` |
-| **Chat prompt_cache_key** | **Checked** |
-| **Chat Session_id** | **Checked** |
-| **Responses prompt_cache_key** | `Auto-generate` |
-| **Responses Session_id** | **Unchecked** |
-| **Responses store** | `Default` |
+| Hidden preset matrix | Chat `prompt_cache_key + Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: Default`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, send `verbosity` as `text.verbosity` |
 
 ### `pptoken.org`
 
@@ -26,13 +22,9 @@ Use this for the legacy ChatHub Responses state-cache behavior.
 
 | UI setting | Value |
 | --- | --- |
-| **Use Responses API Specification** | **Checked** |
+| **OpenAI-compatible API route** | `Responses API` |
 | **OpenAI-compatible cache preset** | `pptoken.org` |
-| **Chat prompt_cache_key** | **Unchecked** |
-| **Chat Session_id** | **Unchecked** |
-| **Responses prompt_cache_key** | `Auto-generate` |
-| **Responses Session_id** | **Unchecked** |
-| **Responses store** | `true` |
+| Hidden preset matrix | Chat cache off; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: true`; optional Responses parameter fields omitted by default |
 
 ### `Custom`
 
@@ -40,22 +32,26 @@ Use this when the provider-probe confirms a different combination.
 
 | UI setting | How to choose |
 | --- | --- |
-| **Use Responses API Specification** | **Checked** to call `/v1/responses`; **unchecked** to call `/v1/chat/completions`. |
+| **OpenAI-compatible API route** | Select `Responses API` to call `/v1/responses`; select `Chat Completions` to call `/v1/chat/completions`. |
 | **OpenAI-compatible cache preset** | `Custom` |
 | **Chat prompt_cache_key** | Check only if the chat probe confirms body `prompt_cache_key` helps. |
 | **Chat Session_id** | Check only if the chat probe confirms the `Session_id` header helps. |
 | **Responses prompt_cache_key** | Select `Auto-generate` only if the Responses probe confirms body `prompt_cache_key` helps; otherwise select `Do not send`. |
 | **Responses Session_id** | Check only if the Responses probe confirms the `Session_id` header helps. |
 | **Responses store** | Select the value confirmed by the probe: `Default`, `true`, or `false`. |
+| **Responses max_tokens** | Check only if the provider accepts `max_tokens` on `/v1/responses`. |
+| **Responses max_output_tokens** | Check only if the provider accepts `max_output_tokens` on `/v1/responses`. |
+| **Responses truncation** | Select `Do not send`, `auto`, or `disabled` based on the probe. |
+| **Responses verbosity** | Select `Do not send`, `text.verbosity`, top-level `verbosity`, or both based on the probe. |
 
-Selecting a built-in preset writes the full matrix above. Any manual matrix edit switches the preset to `Custom`.
+Selecting a built-in preset writes the full hidden matrix and defaults the route to `Responses API`. Selecting `Custom` expands the matrix; any manual matrix or parameter edit keeps the preset as `Custom`.
 
 ## What Each Setting Sends
 
 | UI setting | API path | What ChatHub sends |
 | --- | --- | --- |
-| **Use Responses API Specification** checked | `/v1/responses` | Routes requests to Responses API. |
-| **Use Responses API Specification** unchecked | `/v1/chat/completions` | Routes requests to Chat Completions API. |
+| **OpenAI-compatible API route = Responses API** | `/v1/responses` | Routes requests to Responses API. |
+| **OpenAI-compatible API route = Chat Completions** | `/v1/chat/completions` | Routes requests to Chat Completions API. |
 | **Chat prompt_cache_key** checked | `/v1/chat/completions` | Body `prompt_cache_key: <derived stable key>`. |
 | **Chat Session_id** checked | `/v1/chat/completions` | Header `Session_id: <derived stable key>`. |
 | **Responses prompt_cache_key = Auto-generate** | `/v1/responses` | Body `prompt_cache_key: <derived stable key>`. |
@@ -64,6 +60,10 @@ Selecting a built-in preset writes the full matrix above. Any manual matrix edit
 | **Responses store = Default** | `/v1/responses` | No `store` field is sent. |
 | **Responses store = true** | `/v1/responses` | Body `store: true`. |
 | **Responses store = false** | `/v1/responses` | Body `store: false`. |
+| **Responses max_tokens** checked | `/v1/responses` | Body `max_tokens` from the model max-output setting. |
+| **Responses max_output_tokens** checked | `/v1/responses` | Body `max_output_tokens` from the model max-output setting. |
+| **Responses truncation** | `/v1/responses` | Sends no field, `truncation: "auto"`, or `truncation: "disabled"`. |
+| **Responses verbosity** | `/v1/responses` | Sends no field, `text: { verbosity }`, top-level `verbosity`, or both. |
 
 ## Probe Workflow
 
@@ -92,8 +92,9 @@ Rules:
 
 ## Runtime Notes
 
-- Provider config is stored as `openAICompatCache`.
+- Provider cache config is stored as `openAICompatCache`; Responses parameter compatibility is stored as `openAICompatResponsesParams`.
 - Legacy `responseStateMode: "provider"` normalizes to the `pptoken.org` Responses behavior when no matrix exists.
 - Runtime-only fields are stripped before upstream request bodies are sent.
+- Built-in presets apply their verified Responses parameter behavior. `Custom` applies the expanded parameter matrix exactly, so unknown providers can be tested freely.
 - Responses `Session_id`-only mode must not force a body `prompt_cache_key`.
 - Cache keys are derived from stable prompt parts such as model, system/developer messages, first user message, reasoning effort, and tools.
