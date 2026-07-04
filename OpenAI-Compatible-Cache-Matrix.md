@@ -117,3 +117,5 @@ DEBUG_OPENAICOMPATIBLE_RESPONSES=1
 ```
 
 These full debug modes can expose prompt, tool, and file context. Prefer `DEBUG_OPENAICOMPATIBLE_CACHE=1` when comparing ChatHub sessions with provider-probe or Codex behavior.
+
+For the `apikl.ai` preset on Responses, the cache debug should show `promptCacheKey.present:true`, `sessionId.present:false`, and `params.hasTextVerbosity:true`. If verbosity is present but `promptCacheKey` is absent, the saved config is only partially applying the preset.
