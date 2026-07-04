@@ -5,6 +5,7 @@
 - [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades)
 - [Authentication](Authentication)
 - [Model Providers](Model-Providers)
+- [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix)
 - [Model Extension Options](Model-Extension-Options)
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
 - [Tools Hub](Tools-Hub)
