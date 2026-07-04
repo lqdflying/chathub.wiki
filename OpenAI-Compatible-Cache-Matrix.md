@@ -14,7 +14,7 @@ Use this when the provider-probe confirms the `apikl.ai` behavior.
 | --- | --- |
 | **OpenAI-compatible API route** | `Responses API` |
 | **OpenAI-compatible cache preset** | `apikl.ai` |
-| Hidden preset matrix | Chat `prompt_cache_key + Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: Default`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, send `verbosity` as `text.verbosity` |
+| Hidden preset matrix | Chat `prompt_cache_key`, no `Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: Default`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, send `verbosity` as `text.verbosity` |
 
 ### `pptoken.org`
 
@@ -119,3 +119,5 @@ DEBUG_OPENAICOMPATIBLE_RESPONSES=1
 These full debug modes can expose prompt, tool, and file context. Prefer `DEBUG_OPENAICOMPATIBLE_CACHE=1` when comparing ChatHub sessions with provider-probe or Codex behavior.
 
 For the `apikl.ai` preset on Responses, the cache debug should show `promptCacheKey.present:true`, `sessionId.present:false`, and `params.hasTextVerbosity:true`. If verbosity is present but `promptCacheKey` is absent, the saved config is only partially applying the preset.
+
+For the `apikl.ai` preset on Chat Completions, the cache debug should show `promptCacheKey.present:true` and `sessionId.present:false`. Chat `Session_id` remains Custom-only because it can break real multi-turn sessions even when a repeated single-turn probe succeeds.

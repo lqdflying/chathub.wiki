@@ -57,7 +57,7 @@ By default, requests use the Chat Completions-compatible path. Use the **OpenAI-
 OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in presets:
 
 - `pptoken.org`: Responses API on; Chat cache hints off; Responses derived `prompt_cache_key`, no `Session_id`, `store:true`.
-- `apikl.ai`: Responses API on; Chat `prompt_cache_key + Session_id`; Responses derived `prompt_cache_key`, no `Session_id`, `store:Default` (omits `store`).
+- `apikl.ai`: Responses API on; Chat `prompt_cache_key`, no `Session_id`; Responses derived `prompt_cache_key`, no `Session_id`, `store:Default` (omits `store`).
 - `Custom`: exact Chat/Responses cache fields and Responses parameter fields confirmed by the provider probe.
 
 ```env
