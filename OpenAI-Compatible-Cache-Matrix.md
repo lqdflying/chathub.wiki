@@ -98,7 +98,7 @@ Start with the redacted cache diagnostic flag on the ChatHub server:
 DEBUG_OPENAICOMPATIBLE_CACHE=1
 ```
 
-This logs request fingerprints, turn/input shapes, tool names/count, cache-key and `Session_id` summaries, and final cached-token usage for both `/v1/chat/completions` and `/v1/responses`. It does not log raw prompt text, full tool schemas, tool arguments, API keys, or full image URLs.
+This logs full `effectiveURL`, request fingerprints, turn/input shapes, tool names/count, cache-key and `Session_id` summaries, and final cached-token usage for both `/v1/chat/completions` and `/v1/responses`. It does not log raw prompt text, full tool schemas, tool arguments, API keys, or full image URLs.
 
 Use full route debug only when exact payload/stream comparison is required:
 

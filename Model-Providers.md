@@ -32,9 +32,13 @@ GOOGLE_API_KEY=...
 
 ```env
 MOONSHOT_API_KEY=...
+# Optional custom HTTP endpoint:
+# MOONSHOT_PROXY_URL=https://your-host/v1
 # Optional troubleshooting:
 # DEBUG_MOONSHOT_CHAT_COMPLETION=1
 ```
+
+If a Moonshot provider base URL is saved in user/provider settings, that request value overrides `MOONSHOT_PROXY_URL`. Otherwise the server uses `MOONSHOT_PROXY_URL` before falling back to `https://api.moonshot.cn/v1`.
 
 ## MiniMax
 
@@ -81,7 +85,7 @@ ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
 # DEBUG_ANTHROPICCOMPATIBLE_CHAT_COMPLETION=1
 ```
 
-When the provider debug flags above are enabled, ChatHub prints a structured `[provider-debug:request]` line before the upstream call. Use it to confirm redacted `baseURL`, route, model, turn shape, tools count, and payload fingerprint when debugging endpoint errors such as `url.not_found`. These flags also enable raw request/stream debug logs, so do not leave them enabled in privacy-sensitive production sessions.
+When the provider debug flags above are enabled, ChatHub prints a structured `[provider-debug:request]` line before the upstream call. Use it to confirm redacted `baseURL`, full `effectiveURL`, route, model, turn shape, tools count, and payload fingerprint when debugging endpoint errors such as `url.not_found`. These flags also enable raw request/stream debug logs, so do not leave them enabled in privacy-sensitive production sessions.
 
 ## Ollama (local models)
 

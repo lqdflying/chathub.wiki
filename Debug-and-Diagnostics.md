@@ -193,7 +193,7 @@ Look for:
 This summary is designed for endpoint and request-shape debugging, especially errors such as `url.not_found`.
 It includes:
 
-- `provider`, redacted `baseURL`, upstream `route`, `model`, and `stream`
+- `provider`, redacted `baseURL`, full `effectiveURL`, upstream `route`, `model`, and `stream`
 - `payloadFingerprint`
 - `turnShape.count` and role/content sequence
 - `tools.count`, tool names, and tool fingerprint
@@ -212,7 +212,7 @@ DEBUG_OPENAICOMPATIBLE_CACHE=1
 
 This logs compact JSON summaries for both `/v1/chat/completions` and `/v1/responses`:
 
-- route, model, stream flag, and `store`
+- full `effectiveURL`, route, model, stream flag, and `store`
 - `prompt_cache_key` and `Session_id` presence plus short prefix/hash
 - request fingerprint, turn/input shape, and message/input count
 - tool names/count and tool fingerprint
