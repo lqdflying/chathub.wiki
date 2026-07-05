@@ -40,6 +40,8 @@ MOONSHOT_API_KEY=...
 
 If a Moonshot provider base URL is saved in user/provider settings, that request value overrides `MOONSHOT_PROXY_URL`. Otherwise the server uses `MOONSHOT_PROXY_URL` before falling back to `https://api.moonshot.cn/v1`.
 
+The built-in model bank includes Kimi K2.5, K2.6, K2.7 Code, and K2 Thinking variants. Fetched Moonshot models are normalized through Moonshot-specific capability rules so K2.7 Code is detected as reasoning, function-calling, image, and video capable. K2.7 Code uses native forced thinking/preserved reasoning, so ChatHub does not expose an on/off thinking toggle for it.
+
 ## MiniMax
 
 ```env
@@ -50,6 +52,8 @@ MINIMAX_API_KEY=...
 # DEBUG_MINIMAX_CHAT_COMPLETION=1
 ```
 
+MiniMax defaults to `MiniMax-M3` for connection checks and supports provider model fetching. Fetched MiniMax M-series models are normalized so `MiniMax-M3` gets reasoning, tool-call, image, and video capabilities, and the model gear exposes the documented `reasoning_split` control.
+
 ## DeepSeek
 
 ```env
@@ -57,6 +61,8 @@ DEEPSEEK_API_KEY=...
 # Optional troubleshooting:
 # DEBUG_DEEPSEEK_CHAT_COMPLETION=1
 ```
+
+The built-in DeepSeek list tracks the V4 models (`deepseek-v4-pro` and `deepseek-v4-flash`). Fetched DeepSeek V4 models are normalized as reasoning and function-calling capable, and the model gear exposes the reasoning toggle plus `reasoning_effort`.
 
 ## OpenAI-compatible (fixed GPT gateway)
 
