@@ -180,6 +180,7 @@ Some provider debug flags also emit a redacted one-line request summary before t
 
 ```bash
 DEBUG_MOONSHOT_CHAT_COMPLETION=1
+DEBUG_MINIMAX_CHAT_COMPLETION=1
 DEBUG_DEEPSEEK_CHAT_COMPLETION=1
 DEBUG_ANTHROPICCOMPATIBLE_CHAT_COMPLETION=1
 ```

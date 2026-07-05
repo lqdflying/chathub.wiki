@@ -46,6 +46,8 @@ If a Moonshot provider base URL is saved in user/provider settings, that request
 MINIMAX_API_KEY=...
 # Optional custom HTTP endpoint:
 # MINIMAX_PROXY_URL=https://...
+# Optional troubleshooting:
+# DEBUG_MINIMAX_CHAT_COMPLETION=1
 ```
 
 ## DeepSeek
