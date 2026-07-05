@@ -32,6 +32,8 @@ GOOGLE_API_KEY=...
 
 ```env
 MOONSHOT_API_KEY=...
+# Optional troubleshooting:
+# DEBUG_MOONSHOT_CHAT_COMPLETION=1
 ```
 
 ## MiniMax
@@ -46,6 +48,8 @@ MINIMAX_API_KEY=...
 
 ```env
 DEEPSEEK_API_KEY=...
+# Optional troubleshooting:
+# DEBUG_DEEPSEEK_CHAT_COMPLETION=1
 ```
 
 ## OpenAI-compatible (fixed GPT gateway)
@@ -54,10 +58,9 @@ Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model
 
 By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics.
 
-OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in presets:
+OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in modes:
 
-- `pptoken.org`: Responses API on; Chat cache hints off; Responses derived `prompt_cache_key`, no `Session_id`, `store:true`.
-- `apikl.ai`: Responses API on; Chat `prompt_cache_key`, no `Session_id`; Responses derived `prompt_cache_key`, no `Session_id`, `store:Default` (omits `store`).
+- `Prompt key + store`: Responses API on; Chat `prompt_cache_key`, no `Session_id`; Responses derived `prompt_cache_key`, no `Session_id`, `store:true`; optional Responses parameter fields omitted. This is the shared mode verified for `pptoken.org` and `apikl.ai`.
 - `Custom`: exact Chat/Responses cache fields and Responses parameter fields confirmed by the provider probe.
 
 ```env
@@ -74,7 +77,11 @@ ANTHROPICCOMPATIBLE_API_KEY=your-key
 ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
 # Auth mode: 'api-key' (default, Anthropic native x-api-key) or 'bearer' (Authorization: Bearer)
 # ANTHROPICCOMPATIBLE_AUTH_MODE=api-key
+# Optional troubleshooting:
+# DEBUG_ANTHROPICCOMPATIBLE_CHAT_COMPLETION=1
 ```
+
+When the provider debug flags above are enabled, ChatHub prints a structured `[provider-debug:request]` line before the upstream call. Use it to confirm redacted `baseURL`, route, model, turn shape, tools count, and payload fingerprint when debugging endpoint errors such as `url.not_found`. These flags also enable raw request/stream debug logs, so do not leave them enabled in privacy-sensitive production sessions.
 
 ## Ollama (local models)
 

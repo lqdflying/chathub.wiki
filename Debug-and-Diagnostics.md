@@ -23,6 +23,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Auth Adapter** | `DEBUG=lobe-next-auth:api:auth:adapter` | Adapter request data | No |
 | **Electron IPC** | `DEBUG=electron-server-ipc:*` | File contents | No |
 | **Provider Streams** | `DEBUG_OPENAI_CHAT_COMPLETION=1` | Raw stream chunks | No |
+| **Provider Request Shape** | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs | No |
 | **OpenAI-Compatible Cache** | `DEBUG_OPENAICOMPATIBLE_CACHE=1` | Redacted cache fingerprints + cached-token usage | Yes |
 | **Image Generation** | `DEBUG=lobe-image:*` | Image prompts + URLs | No |
 
@@ -162,6 +163,7 @@ DEBUG_OPENAI_CHAT_COMPLETION=1
 DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1
 DEBUG_OPENAICOMPATIBLE_RESPONSES=1
 DEBUG_ANTHROPIC_CHAT_COMPLETION=1
+DEBUG_ANTHROPICCOMPATIBLE_CHAT_COMPLETION=1
 DEBUG_MOONSHOT_CHAT_COMPLETION=1
 DEBUG_MINIMAX_CHAT_COMPLETION=1
 DEBUG_DEEPSEEK_CHAT_COMPLETION=1
@@ -171,6 +173,34 @@ DEBUG_AZURE_AI_CHAT_COMPLETION=1
 ```
 
 **Avoid in production.** These logs contain full prompts, responses, and token streams with no redaction.
+
+### Structured Provider Request Debugging
+
+Some provider debug flags also emit a redacted one-line request summary before the upstream call:
+
+```bash
+DEBUG_MOONSHOT_CHAT_COMPLETION=1
+DEBUG_DEEPSEEK_CHAT_COMPLETION=1
+DEBUG_ANTHROPICCOMPATIBLE_CHAT_COMPLETION=1
+```
+
+Look for:
+
+```text
+[provider-debug:request] {"provider":"moonshot",...}
+```
+
+This summary is designed for endpoint and request-shape debugging, especially errors such as `url.not_found`.
+It includes:
+
+- `provider`, redacted `baseURL`, upstream `route`, `model`, and `stream`
+- `payloadFingerprint`
+- `turnShape.count` and role/content sequence
+- `tools.count`, tool names, and tool fingerprint
+- key parameter presence such as `temperature`, `top_p`, `thinking`, `reasoning_effort`, and `stream_options`
+
+It does **not** log API keys, auth tokens, raw prompt text, tool arguments, image URLs, or full schemas.
+The same debug flags still enable raw `[requestPayload]` and stream chunk logs, so avoid using them in privacy-sensitive production sessions.
 
 ### OpenAI-Compatible Cache Debugging
 

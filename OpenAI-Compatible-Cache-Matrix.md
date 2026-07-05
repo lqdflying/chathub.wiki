@@ -6,25 +6,15 @@ ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completio
 
 Backticked values are dropdown/select values. Built-in presets hide the detailed verified matrix; switch to `Custom` to expand every cache and Responses-parameter option for provider-probe testing.
 
-### `apikl.ai`
+### `Prompt key + store`
 
-Use this when the provider-probe confirms the `apikl.ai` behavior.
-
-| UI setting | Value |
-| --- | --- |
-| **OpenAI-compatible API route** | `Responses API` |
-| **OpenAI-compatible cache preset** | `apikl.ai` |
-| Hidden preset matrix | Chat `prompt_cache_key`, no `Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: Default`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, send `verbosity` as `text.verbosity` |
-
-### `pptoken.org`
-
-Use this for the legacy ChatHub Responses state-cache behavior.
+Use this built-in mode when the provider-probe confirms Chat `prompt_cache_key` and Responses `prompt_cache_key + store:true`. This is the verified shared mode for `pptoken.org` and `apikl.ai`.
 
 | UI setting | Value |
 | --- | --- |
 | **OpenAI-compatible API route** | `Responses API` |
-| **OpenAI-compatible cache preset** | `pptoken.org` |
-| Hidden preset matrix | Chat cache off; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: true`; optional Responses parameter fields omitted by default |
+| **OpenAI-compatible cache preset** | `Prompt key + store` |
+| Hidden preset matrix | Chat `prompt_cache_key`, no `Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: true`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, omit `verbosity` |
 
 ### `Custom`
 
@@ -93,7 +83,8 @@ Rules:
 ## Runtime Notes
 
 - Provider cache config is stored as `openAICompatCache`; Responses parameter compatibility is stored as `openAICompatResponsesParams`.
-- Legacy `responseStateMode: "provider"` normalizes to the `pptoken.org` Responses behavior when no matrix exists.
+- Legacy `responseStateMode: "provider"` normalizes to the `Prompt key + store` behavior when no matrix exists.
+- Legacy saved `pptoken.org` and `apikl.ai` preset values are accepted and normalized to `Prompt key + store`.
 - Runtime-only fields are stripped before upstream request bodies are sent.
 - Built-in presets apply their verified Responses parameter behavior. `Custom` applies the expanded parameter matrix exactly, so unknown providers can be tested freely.
 - Responses `Session_id`-only mode must not force a body `prompt_cache_key`.
@@ -118,6 +109,8 @@ DEBUG_OPENAICOMPATIBLE_RESPONSES=1
 
 These full debug modes can expose prompt, tool, and file context. Prefer `DEBUG_OPENAICOMPATIBLE_CACHE=1` when comparing ChatHub sessions with provider-probe or Codex behavior.
 
-For the `apikl.ai` preset on Responses, the cache debug should show `promptCacheKey.present:true`, `sessionId.present:false`, and `params.hasTextVerbosity:true`. If verbosity is present but `promptCacheKey` is absent, the saved config is only partially applying the preset.
+For `Prompt key + store` on Responses, the cache debug should show `promptCacheKey.present:true`, `sessionId.present:false`, `store:true`, and no optional Responses parameter fields. If `promptCacheKey` is absent, the saved config is only partially applying the preset.
 
-For the `apikl.ai` preset on Chat Completions, the cache debug should show `promptCacheKey.present:true` and `sessionId.present:false`. Chat `Session_id` remains Custom-only because it can break real multi-turn sessions even when a repeated single-turn probe succeeds.
+For `Prompt key + store` on Chat Completions, the cache debug should show `promptCacheKey.present:true` and `sessionId.present:false`. Chat `Session_id` remains Custom-only because it can break real multi-turn sessions even when a repeated single-turn probe succeeds.
+
+Final root-cause finding: earlier cache misses were not caused by a strict provider identity difference between `pptoken.org` and `apikl.ai`. The old split was wrong because `apikl.ai` can cache with `store:true`, and `pptoken.org` can cache Chat Completions when chat `prompt_cache_key` is enabled. Intermittent single-round misses can still come from provider-side shard/warmup behavior or request-shape changes; compare `DEBUG_OPENAICOMPATIBLE_CACHE=1` fingerprints, `turnShape`, tools fingerprint, cache hint presence, and cached-token usage before changing the preset.
