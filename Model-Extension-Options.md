@@ -9,7 +9,7 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 | `moonshot` | `MoonshotOptions` | Kimi K2.5 deep thinking, Kimi K2.6 preserved reasoning |
 | `minimax` | `MinimaxOptions` | OpenAI-compat `reasoning_split` (interleaved thinking vs body), including MiniMax-M3 |
 | `anthropic` / `anthropiccompatible` | `AnthropicOptions` | Prompt cache, enable deep thinking, reasoning intensity (`output_config.effort` for adaptive-capable Claude models), thinking token / adaptive vs fixed budget |
-| `openai` / `openaicompatible` | `OpenAIOptions` | `reasoning_effort` (o-style), GPT-5 reasoning effort (minimal→high), text verbosity |
+| `openai` / `openaicompatible` | `OpenAIOptions` | `reasoning_effort` (o-style), model-specific GPT-5 reasoning effort, text verbosity |
 | `deepseek` | `DeepSeekOptions` | Enable reasoning toggle |
 
 ## UX Conventions
@@ -17,6 +17,7 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 - Popover **`minWidth` 320px** for dedicated panels; Anthropic/OpenAI panels use **vertical** slider rows, **scroll** (`maxHeight`) when deep thinking exposes several rows.
 - **Anthropic reasoning intensity** is exposed only on models that declare `reasoningEffort` in `extendParams` (Claude adaptive-capable ids); maps to `chatConfig.reasoningEffort` → API `output_config.effort`.
 - **OpenAI** sliders (`ReasoningEffortSlider`, `GPT5ReasoningEffortSlider`, `TextVerbositySlider`) use a full-width compact track.
+- **GPT-5 reasoning effort** uses model-specific stable slider positions: `gpt-5.6-sol` exposes `none`, `low`, `medium`, `high`, `xhigh`, `max`; GPT-5.5 exposes `low` through `xhigh`; earlier GPT-5 models expose `minimal` through `high`. A saved value unsupported by the newly selected model displays and sends `medium`, except GPT-5.5 keeps compatibility by mapping saved `none`/`minimal` to `low`.
 - **Compatible providers** (`openaicompatible`, `anthropiccompatible`) reuse the native provider panels only for model-bank-declared `extendParams`. They use fixed built-in model lists and hide arbitrary model add/fetch UI. Native model search is **opt-in**: model cards keep `abilities.search: false` (not auto-tagged as search models) but retain `settings.searchImpl: 'params'`, so the "Use the model's built-in search engine" toggle appears in the search panel. When the toggle is OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway API. OpenAI-compatible Responses API mode is opt-in and should be enabled only for gateways that implement `/v1/responses` plus typed Responses streaming/tool semantics.
 - **DeepSeek** reasoning toggle gates `reasoning_effort` behind `enableReasoning` and forwards `thinking.type` to the API for proper disable behavior.
 - **Fetched provider models** can receive read-time-only `settings.extendParams` when the remote model table lacks settings storage. This is provider-scoped: DeepSeek V4 gets `enableReasoning` + `reasoningEffort`, MiniMax M-series gets `minimaxReasoningSplit`, Moonshot K2.5/K2.6 get their documented controls, and Kimi K2.7 Code intentionally gets no toggle because its thinking/preserved reasoning behavior is forced by the provider.
