@@ -13,7 +13,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **MCP Service** | `CHATHUB_DEBUG=1` | Tool call timing + counts | Yes |
 | **Chat Router** | `CHATHUB_DEBUG=1` | Message routing timing | Yes |
 | **MCP OAuth** | `DEBUG=lobe-mcp:oauth-service` | OAuth flow status | Yes |
-| **MCP Client** | `DEBUG=lobe-mcp:client` | Tool args + results | No |
+| **Tool + MCP calls** | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Sanitized MCP/tool namespaces; verbose adds redacted tool args/results | Yes |
 | **Model Runtime** | `DEBUG=lobe-model-runtime:*` | Prompts + responses | No |
 | **Context Engine** | `DEBUG=context-engine:*` | System roles + templates | No |
 | **Search** | `DEBUG=lobe-search:*` | Search request bodies | No |
@@ -87,6 +87,39 @@ LOG_LEVEL=warn   # Pino stays at warn even if CHATHUB_DEBUG=1
 
 ---
 
+## CHATHUB_TOOLS_DEBUG (Server — Tool + MCP, PII-Safe)
+
+A single server-side switch that auto-enables a curated, PII-safe set of MCP and built-in tool `debug()` namespaces. It works standalone (no need to also set `CHATHUB_DEBUG=1`) and also lowers the Pino level to `debug` so structured timing logs emit. Set it as a container env var and recreate the service — no rebuild needed.
+
+```bash
+CHATHUB_TOOLS_DEBUG=1        # safe set
+CHATHUB_TOOLS_DEBUG=verbose  # safe set + sanitized tool args/results
+```
+
+### Values
+
+| Value | Effect |
+|-------|--------|
+| unset / `0` / `off` | Off — no auto-enable (default) |
+| `1` / `true` / `on` / `safe` | Safe set: sanitized MCP + built-in tool namespaces |
+| `verbose` / `2` | Safe set + sanitized `lobe-mcp:client` (tool args/results) |
+
+An unrecognized value is treated as off with a one-line startup warning, so a typo does not silently disable diagnostics.
+
+### What the safe set logs
+
+Sanitized params, counts, IDs, and timing only — from `lobe-mcp:service`, `lobe-mcp:oauth-service`, `lobe-mcp:oauth-discovery`, `lobe-mcp:deps-check`, `lobe-mcp:router`, `context-engine:tools-engine`, `context-engine:processor:ToolCallProcessor`, and `context-engine:processor:ToolMessageReorder`. No prompts, no secrets, no full request/response bodies.
+
+### What verbose adds
+
+The verbose level adds `lobe-mcp:client`. Its tool arguments and results pass through `sanitizeToolDebugPayload` before logging, which redacts secret keys (`token`, `secret`, `password`, `apiKey`, `authorization`, `cookie`, …), truncates long strings, and caps arrays — so verbose stays safe for production troubleshooting.
+
+### Relationship to DEBUG=...
+
+Any explicit `DEBUG=...` namespaces are preserved and merged (deduped) with the curated sets. Namespaces that log raw user input or secrets — `lobe-search:*` (raw search queries), `lobe-chat:*` (client store debug), and the provider raw-stream flags — are never auto-enabled by this var; set them explicitly only for active debugging.
+
+---
+
 ## DEBUG=... (Server — Explicit Opt-In)
 
 The standard Node.js `debug` package environment variable. Use this to enable specific namespaces.
@@ -123,7 +156,6 @@ The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full 
 
 | Namespace | What it logs | Risk |
 |-----------|-------------|------|
-| `lobe-mcp:client` | Tool arguments and results | User data in arguments |
 | `lobe-model-runtime:*` | Prompts, responses, tool inputs | Full user content |
 | `lobe-image:*` | Image prompts, URLs, generation params | Prompts |
 | `lobe-search:*` | Search request bodies | API keys in requests |
@@ -272,6 +304,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | Goal | Variable | Safe? |
 | ---- | -------- | ----- |
 | Safe server diagnostics | `CHATHUB_DEBUG=1` | Yes |
+| Tool + MCP call diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized) |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2` | Only if audited |
 | Browser store debugging | `NEXT_PUBLIC_CHATHUB_DEBUG=1` | No (prompt-adjacent data) |
 | Raw provider streams | `DEBUG_*_CHAT_COMPLETION=1` | No (full prompts/responses) |
