@@ -6,26 +6,26 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 
 ## Debug by Component
 
-| Component | How to Enable | What You See | Safe for Production? |
-|-----------|--------------|--------------|---------------------|
-| **tRPC API** (lambda, edge, async) | `CHATHUB_DEBUG=1` | Request path + response timing | Yes |
-| **Database** | `CHATHUB_DEBUG=1` | Connection timing | Yes |
-| **MCP Service** | `CHATHUB_DEBUG=1` | Tool call timing + counts | Yes |
-| **Chat Router** | `CHATHUB_DEBUG=1` | Message routing timing | Yes |
-| **MCP OAuth** | `DEBUG=lobe-mcp:oauth-service` | OAuth flow status | Yes |
-| **Tool + MCP calls** | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Sanitized MCP/tool namespaces; verbose adds redacted tool args/results | Yes |
-| **Model Runtime** | `DEBUG=lobe-model-runtime:*` | Prompts + responses | No |
-| **Context Engine** | `DEBUG=context-engine:*` | System roles + templates | No |
-| **Search** | `DEBUG=lobe-search:*` | Search request bodies | No |
-| **OIDC** | `DEBUG=lobe-oidc:handoff` | Handoff route | Yes |
-| **OIDC Adapter** | `DEBUG=lobe-oidc:adapter` | Session payloads | No |
-| **Group Chat** (browser) | `NEXT_PUBLIC_CHATHUB_DEBUG=1` | Instructions + decisions | No |
-| **Auth Adapter** | `DEBUG=lobe-next-auth:api:auth:adapter` | Adapter request data | No |
-| **Electron IPC** | `DEBUG=electron-server-ipc:*` | File contents | No |
-| **Provider Streams** | `DEBUG_OPENAI_CHAT_COMPLETION=1` | Raw stream chunks | No |
-| **Provider Request Shape** | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs | No |
-| **OpenAI-Compatible Cache** | `DEBUG_OPENAICOMPATIBLE_CACHE=1` | Redacted cache fingerprints + cached-token usage | Yes |
-| **Image Generation** | `DEBUG=lobe-image:*` | Image prompts + URLs | No |
+| Component                          | How to Enable                                 | What You See                                                               | Safe for Production? |
+| ---------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------- | -------------------- |
+| **tRPC API** (lambda, edge, async) | `CHATHUB_DEBUG=1`                             | Request path + response timing                                             | Yes                  |
+| **Database**                       | `CHATHUB_DEBUG=1`                             | Connection timing                                                          | Yes                  |
+| **MCP Service**                    | `CHATHUB_DEBUG=1`                             | Tool call timing + counts                                                  | Yes                  |
+| **Chat Router**                    | `CHATHUB_DEBUG=1`                             | Message routing timing                                                     | Yes                  |
+| **MCP OAuth**                      | `DEBUG=lobe-mcp:oauth-service`                | OAuth flow status                                                          | Yes                  |
+| **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for local, MCP, delegated, and server tools | Yes                  |
+| **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
+| **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
+| **Search**                         | `DEBUG=lobe-search:*`                         | Search request bodies                                                      | No                   |
+| **OIDC**                           | `DEBUG=lobe-oidc:handoff`                     | Handoff route                                                              | Yes                  |
+| **OIDC Adapter**                   | `DEBUG=lobe-oidc:adapter`                     | Session payloads                                                           | No                   |
+| **Group Chat** (browser)           | `NEXT_PUBLIC_CHATHUB_DEBUG=1`                 | Instructions + decisions                                                   | No                   |
+| **Auth Adapter**                   | `DEBUG=lobe-next-auth:api:auth:adapter`       | Adapter request data                                                       | No                   |
+| **Electron IPC**                   | `DEBUG=electron-server-ipc:*`                 | File contents                                                              | No                   |
+| **Provider Streams**               | `DEBUG_OPENAI_CHAT_COMPLETION=1`              | Raw stream chunks                                                          | No                   |
+| **Provider Request Shape**         | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs                         | No                   |
+| **Provider Cache**                 | provider-specific `DEBUG_*_CACHE=1`           | Keyed request/usage correlations and normalized cache status               | Yes                  |
+| **Image Generation**               | `DEBUG=lobe-image:*`                          | Image prompts + URLs                                                       | No                   |
 
 ---
 
@@ -54,14 +54,14 @@ sendMessageInServer completed in 1204ms (sessionId=abc, model=gpt-4o)
 
 ### What it does NOT do
 
-| Does NOT log | Why not |
-|-------------|---------|
+| Does NOT log                    | Why not                             |
+| ------------------------------- | ----------------------------------- |
 | User prompts or message content | Not included in any pino.debug call |
-| Model responses | Not included in any pino.debug call |
-| Auth tokens or API keys | Pino redacts top-level secret keys |
-| MCP tool arguments or results | Only timing is logged, not payloads |
-| Raw stream chunks | Separate explicit flags required |
-| `debug()` package namespaces | Not auto-enabled (see below) |
+| Model responses                 | Not included in any pino.debug call |
+| Auth tokens or API keys         | Pino redacts top-level secret keys  |
+| MCP tool arguments or results   | Only timing is logged, not payloads |
+| Raw stream chunks               | Separate explicit flags required    |
+| `debug()` package namespaces    | Not auto-enabled (see below)        |
 
 ### Pino redaction (with caveats)
 
@@ -73,6 +73,7 @@ password, secret, token, cookie, x-api-key, api_key
 ```
 
 **Important limitations:**
+
 - Redaction only covers **top-level** keys. Nested objects like `{ user: { apiKey: '...' } }` are **not** redacted.
 - String-formatted secrets like `"Authorization: Bearer abc"` inside a message are **not** redacted.
 - The debug logs added by ChatHub only log strings (timing, counts, IDs), not objects, so these limitations do not apply to `CHATHUB_DEBUG=1` specifically. But they matter if you add your own pino logs or enable DEBUG namespaces.
@@ -82,41 +83,67 @@ password, secret, token, cookie, x-api-key, api_key
 If you set `LOG_LEVEL`, it takes precedence over `CHATHUB_DEBUG`:
 
 ```bash
-LOG_LEVEL=warn   # Pino stays at warn even if CHATHUB_DEBUG=1
+LOG_LEVEL=warn # Pino stays at warn even if CHATHUB_DEBUG=1
 ```
 
 ---
 
 ## CHATHUB_TOOLS_DEBUG (Server — Tool + MCP, PII-Safe)
 
-A single server-side switch that auto-enables a curated, PII-safe set of MCP and built-in tool `debug()` namespaces. It works standalone (no need to also set `CHATHUB_DEBUG=1`) and also lowers the Pino level to `debug` so structured timing logs emit. Set it as a container env var and recreate the service — no rebuild needed.
+A single server-side switch for structured, privacy-safe lifecycle events across MCP, application built-ins, default/markdown/standalone plugins, delegated provider tools, and server-agent tools. It works standalone (no need to also set `CHATHUB_DEBUG=1`). It does not lower Pino or auto-enable broad legacy `debug()` namespaces. Set it as a container env var and recreate the service; no rebuild is needed.
 
 ```bash
-CHATHUB_TOOLS_DEBUG=1        # safe set
-CHATHUB_TOOLS_DEBUG=verbose  # safe set + sanitized tool args/results
+CHATHUB_TOOLS_DEBUG=1       # safe set
+CHATHUB_TOOLS_DEBUG=verbose # safe set + sanitized tool args/results
 ```
 
 ### Values
 
-| Value | Effect |
-|-------|--------|
-| unset / `0` / `off` | Off — no auto-enable (default) |
-| `1` / `true` / `on` / `safe` | Safe set: sanitized MCP + built-in tool namespaces |
-| `verbose` / `2` | Safe set + sanitized `lobe-mcp:client` (tool args/results) |
+| Value                        | Effect                                        |
+| ---------------------------- | --------------------------------------------- |
+| unset / `0` / `off`          | Off — no auto-enable (default)                |
+| `1` / `true` / `on` / `safe` | Safe structured metadata events               |
+| `verbose` / `2`              | Safe events plus bounded payload fingerprints |
 
 An unrecognized value is treated as off with a one-line startup warning, so a typo does not silently disable diagnostics.
 
 ### What the safe set logs
 
-Sanitized params, counts, IDs, and timing only — from `lobe-mcp:service`, `lobe-mcp:oauth-service`, `lobe-mcp:oauth-discovery`, `lobe-mcp:deps-check`, `lobe-mcp:router`, `context-engine:tools-engine`, `context-engine:processor:ToolCallProcessor`, and `context-engine:processor:ToolMessageReorder`. No prompts, no secrets, no full request/response bodies.
+Each batch emits `tool_batch_started`, one `tool_completion_reported` per call, and `tool_batch_settled`. Records include synthetic `batchId`/`continuationId`, call-set and per-call hashes, expected/result/failure counts, runtime type, terminal outcome, timing, and bounded result shape. Terminal outcomes are `completed`, `failed`, `cancelled`, `skipped`, `persistence_failed`, and `handed_off`. No prompts, arguments, result content, secrets, or full request/response bodies are logged.
+
+Provider-native OpenAI web search, Moonshot `$web_search`, Anthropic server tools, and Google grounding are `delegated`/`handed_off`, not completed ChatHub tools. ChatHub's own web-browsing tool remains `builtin`. Diagnostic reporting is best-effort and fire-and-forget, so it cannot delay the next model turn.
+
+Each isolated MCP request inherits its per-call `diagnosticId` in
+`call_tool_complete` or `call_tool_failed`. The validated bounded MCP correlation
+also retains `batchId`, `continuationId`, the call-set hash, and settled
+result/failure counts. These fields join MCP server execution to
+`tool_completion_reported` and the following model cache event without exposing
+raw tool-call IDs, arguments, or results.
+
+The browser receives two independent capabilities from the server.
+`toolLifecycleEnabled` follows `CHATHUB_TOOLS_DEBUG`; `cacheContinuationEnabled`
+requires both a provider-specific `DEBUG_*_CACHE=1` switch and
+`KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`. This matches the fail-closed keyed
+fingerprint requirement. Cache-only mode retains the batch correlation,
+result/failure counts, and bounded result summaries for the following model
+request without sending per-call lifecycle telemetry, while clients do not
+collect continuation metadata when cache diagnostics are unusable. Capability
+discovery waits at most 250 ms, caches successful responses for 30 seconds, and
+retries after rejected or timed-out requests.
+
+Client-provided `x-chathub-tools-diagnostic-id` headers are not trusted log
+labels. Tools and Lambda ingress replace valid values with deployment-keyed
+HMAC fingerprints before logging. If no fingerprint secret is configured,
+ChatHub uses a fresh server-owned ID instead. The response header contains only
+the protected or server-owned value.
 
 ### What verbose adds
 
-The verbose level adds `lobe-mcp:client`. Its tool arguments and results pass through `sanitizeToolDebugPayload` before logging, which redacts secret keys (`token`, `secret`, `password`, `apiKey`, `authorization`, `cookie`, …), truncates long strings, and caps arrays — so verbose stays safe for production troubleshooting.
+Verbose records pass tool payloads through `sanitizeToolDebugPayload`. Secret-keyed fields (`token`, `secret`, `password`, `apiKey`, `authorization`, `cookie`, etc.) are omitted. Other strings become length plus SHA-256 fingerprint metadata; arrays, object width, depth, and total record size are bounded.
 
 ### Relationship to DEBUG=...
 
-Any explicit `DEBUG=...` namespaces are preserved and merged (deduped) with the curated sets. Namespaces that log raw user input or secrets — `lobe-search:*` (raw search queries), `lobe-chat:*` (client store debug), and the provider raw-stream flags — are never auto-enabled by this var; set them explicitly only for active debugging.
+`CHATHUB_TOOLS_DEBUG` does not auto-enable `chathub-tools:*`, `lobe-mcp:*`, `lobe-search:*`, `lobe-chat:*`, provider stream flags, or other `DEBUG=...` namespaces. Explicit `DEBUG=chathub-tools:safe|verbose` remains a legacy fallback only. Set other namespaces separately and only after reviewing their privacy risk.
 
 ---
 
@@ -142,28 +169,28 @@ The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full 
 
 ### Safe namespaces (audited)
 
-| Namespace | What it logs |
-|-----------|-------------|
-| `lobe-async:*` | Async tRPC init / middleware / errors |
-| `lobe-server:discover` | Plugin discovery operations |
-| `lobe-mcp:oauth-discovery` | MCP OAuth metadata discovery (URLs only) |
-| `lobe-mcp:oauth-service` | MCP OAuth token exchange/refresh (status/timing only) |
-| `lobe-oidc:handoff` | OIDC handoff route |
-| `config-router` | Config router operations |
-| `lobe-cost:*` | Cost calculation numbers |
+| Namespace                  | What it logs                                          |
+| -------------------------- | ----------------------------------------------------- |
+| `lobe-async:*`             | Async tRPC init / middleware / errors                 |
+| `lobe-server:discover`     | Plugin discovery operations                           |
+| `lobe-mcp:oauth-discovery` | MCP OAuth metadata discovery (URLs only)              |
+| `lobe-mcp:oauth-service`   | MCP OAuth token exchange/refresh (status/timing only) |
+| `lobe-oidc:handoff`        | OIDC handoff route                                    |
+| `config-router`            | Config router operations                              |
+| `lobe-cost:*`              | Cost calculation numbers                              |
 
 ### Unsafe namespaces (never enable in production)
 
-| Namespace | What it logs | Risk |
-|-----------|-------------|------|
-| `lobe-model-runtime:*` | Prompts, responses, tool inputs | Full user content |
-| `lobe-image:*` | Image prompts, URLs, generation params | Prompts |
-| `lobe-search:*` | Search request bodies | API keys in requests |
-| `lobe-oidc:adapter` | Full OIDC session / payload objects | Tokens, user data |
-| `lobe-trpc:*` | Context params including auth headers | Auth tokens |
-| `lobe-chat:*` | Instructions, agent config, supervisor decisions | System roles, prompts |
-| `context-engine:*` | System roles, input templates, vision descriptions | Prompt fragments |
-| `electron-server-ipc:*` | Request params including file contents | Base64 file data |
+| Namespace               | What it logs                                       | Risk                  |
+| ----------------------- | -------------------------------------------------- | --------------------- |
+| `lobe-model-runtime:*`  | Prompts, responses, tool inputs                    | Full user content     |
+| `lobe-image:*`          | Image prompts, URLs, generation params             | Prompts               |
+| `lobe-search:*`         | Search request bodies                              | API keys in requests  |
+| `lobe-oidc:adapter`     | Full OIDC session / payload objects                | Tokens, user data     |
+| `lobe-trpc:*`           | Context params including auth headers              | Auth tokens           |
+| `lobe-chat:*`           | Instructions, agent config, supervisor decisions   | System roles, prompts |
+| `context-engine:*`      | System roles, input templates, vision descriptions | Prompt fragments      |
+| `electron-server-ipc:*` | Request params including file contents             | Base64 file data      |
 
 ---
 
@@ -178,6 +205,7 @@ NEXT_PUBLIC_CHATHUB_DEBUG=1
 ### Warning
 
 This enables `lobe-chat:*` in the browser, which logs:
+
 - User instructions (prompts)
 - Agent configuration (system roles, model settings)
 - Supervisor tool parameters and decisions
@@ -235,23 +263,57 @@ It includes:
 It does **not** log API keys, auth tokens, raw prompt text, tool arguments, image URLs, or full schemas.
 The same debug flags still enable raw `[requestPayload]` and stream chunk logs, so avoid using them in privacy-sensitive production sessions.
 
-### OpenAI-Compatible Cache Debugging
+### Cross-Provider Cache Debugging
 
-For OpenAI-compatible provider cache misses, prefer the redacted cache diagnostic flag first:
+Prefer cache-only diagnostics before raw provider streams:
 
 ```bash
+DEBUG_OPENAI_CACHE=1
+DEBUG_AZURE_CACHE=1
+DEBUG_AZUREAI_CACHE=1
+DEBUG_MOONSHOT_CACHE=1
+DEBUG_DEEPSEEK_CACHE=1
+DEBUG_MINIMAX_CACHE=1
+DEBUG_ANTHROPIC_CACHE=1
+DEBUG_ANTHROPICCOMPATIBLE_CACHE=1
+DEBUG_GOOGLE_CACHE=1
 DEBUG_OPENAICOMPATIBLE_CACHE=1
 ```
 
-This logs compact JSON summaries for both `/v1/chat/completions` and `/v1/responses`:
+These switches emit compact `request`, `usage`, `usage_missing`, and
+`terminal_error` JSON. All providers except OpenAI-compatible use
+`[model-cache-debug:<event>]`; OpenAI-compatible keeps
+`[openai-compatible-cache-debug:<event>]` for existing Axiom queries.
 
-- full `effectiveURL`, route, model, stream flag, and `store`
-- `prompt_cache_key` and `Session_id` presence plus short prefix/hash
-- request fingerprint, turn/input shape, and message/input count
-- tool names/count and tool fingerprint
-- final cached-token usage when the provider returns usage
+Records include trusted provider/runtime family, API and stream mode,
+server-derived cache-policy booleans, input/tool counts, deployment-keyed
+request/response/model correlations, continuation metadata, normalized cache
+read/write/miss counters, and `hit`, `mixed`, `write`, `miss`,
+`not_reported`, or `unsupported`.
 
-It does **not** log raw prompt text, API keys, full image URLs, full tool schemas, or tool argument JSON.
+They require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET` for HMAC-SHA-256
+fingerprints. They do **not** log prompts, raw model/response IDs, cache keys,
+API keys, URLs, headers, schemas, tool names/arguments/results, or response
+content.
+
+Reported zero cache counters remain zero. Omitted counters remain absent:
+`not_reported` is unavailable telemetry, not a miss. Azure AI Inference is
+observability-only and reports `unobservable`; Moonshot/Kimi, MiniMax, and
+Google/Vertex do not receive invented cache request fields. DeepSeek reports
+supported cache hit/miss counters from its native token usage. Anthropic request
+events include the final `cache_control` breakpoint count and effective `5m`,
+`1h`, or `mixed` TTL; an omitted ephemeral TTL means the documented `5m`
+default.
+
+Successful JSON and streaming requests emit exactly one terminal `usage` or
+`usage_missing` event. Provider rejection, stream protocol failure, and
+downstream cancellation emit exactly one `terminal_error`, while cancellation
+continues to abort the owned upstream stream.
+
+Native OpenAI and Azure OpenAI ignore client-supplied `prompt_cache_key`.
+Eligible GPT-5.6-or-later requests receive a stable opaque key derived
+server-side from authenticated user plus topic/session scope. OpenAI-compatible
+continues to use its configured provider matrix.
 
 If the redacted fingerprints still do not explain a cache miss, use `DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1` or `DEBUG_OPENAICOMPATIBLE_RESPONSES=1` for exact payload/stream inspection. Those full debug modes can expose prompt, tool, and file context.
 
@@ -259,10 +321,10 @@ If the redacted fingerprints still do not explain a cache miss, use `DEBUG_OPENA
 
 ## Observability Tools (Separate Opt-Ins)
 
-| Tool | Env Var | Purpose |
-| ---- | ------- | ------- |
-| Langfuse | `ENABLE_LANGFUSE=1` | LLM tracing and observability |
-| OpenTelemetry | `ENABLE_TELEMETRY=1` | Distributed tracing |
+| Tool          | Env Var              | Purpose                       |
+| ------------- | -------------------- | ----------------------------- |
+| Langfuse      | `ENABLE_LANGFUSE=1`  | LLM tracing and observability |
+| OpenTelemetry | `ENABLE_TELEMETRY=1` | Distributed tracing           |
 
 These are not affected by `CHATHUB_DEBUG=1`.
 
@@ -272,20 +334,20 @@ These are not affected by `CHATHUB_DEBUG=1`.
 
 ### With CHATHUB_DEBUG=1 alone (safe)
 
-| Problem | What to look for |
-|---------|-----------------|
-| Chat feels slow | `sendMessageInServer completed in Xms` — if >2s, check MCP callTool timing |
+| Problem                 | What to look for                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| Chat feels slow         | `sendMessageInServer completed in Xms` — if >2s, check MCP callTool timing             |
 | MCP tools not appearing | `MCP listTools completed in Xms, count: Y` — if count=0 or timeout, MCP server is down |
-| DB operations lagging | `Server DB connection established in Xms` — if >100ms, check PostgreSQL |
-| tRPC endpoints slow | `tRPC lambda response in Xms` — identifies slow endpoints |
+| DB operations lagging   | `Server DB connection established in Xms` — if >100ms, check PostgreSQL                |
+| tRPC endpoints slow     | `tRPC lambda response in Xms` — identifies slow endpoints                              |
 
 ### With DEBUG=... (requires audit)
 
-| Problem | Namespace |
-|---------|-----------|
-| MCP OAuth flow failing | `lobe-mcp:oauth-discovery,lobe-mcp:oauth-service` |
-| Async tRPC errors | `lobe-async:*` |
-| Plugin discovery issues | `lobe-server:discover` |
+| Problem                 | Namespace                                         |
+| ----------------------- | ------------------------------------------------- |
+| MCP OAuth flow failing  | `lobe-mcp:oauth-discovery,lobe-mcp:oauth-service` |
+| Async tRPC errors       | `lobe-async:*`                                    |
+| Plugin discovery issues | `lobe-server:discover`                            |
 
 ### For errors and crashes
 
@@ -301,12 +363,13 @@ For production error tracking, use Sentry or similar tools rather than debug log
 
 ## Quick Reference
 
-| Goal | Variable | Safe? |
-| ---- | -------- | ----- |
-| Safe server diagnostics | `CHATHUB_DEBUG=1` | Yes |
-| Tool + MCP call diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized) |
-| Specific server debug namespaces | `DEBUG=namespace1,namespace2` | Only if audited |
-| Browser store debugging | `NEXT_PUBLIC_CHATHUB_DEBUG=1` | No (prompt-adjacent data) |
-| Raw provider streams | `DEBUG_*_CHAT_COMPLETION=1` | No (full prompts/responses) |
-| Override Pino level | `LOG_LEVEL=debug` / `LOG_LEVEL=warn` | Yes |
-| All debug namespaces | `DEBUG=*` | **Never in production** |
+| Goal                             | Variable                             | Safe?                       |
+| -------------------------------- | ------------------------------------ | --------------------------- |
+| Safe server diagnostics          | `CHATHUB_DEBUG=1`                    | Yes                         |
+| Tool + MCP lifecycle diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized)             |
+| Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
+| Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
+| Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |
+| Raw provider streams             | `DEBUG_*_CHAT_COMPLETION=1`          | No (full prompts/responses) |
+| Override Pino level              | `LOG_LEVEL=debug` / `LOG_LEVEL=warn` | Yes                         |
+| All debug namespaces             | `DEBUG=*`                            | **Never in production**     |
