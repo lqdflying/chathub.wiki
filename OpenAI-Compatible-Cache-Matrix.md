@@ -10,50 +10,50 @@ Backticked values are dropdown/select values. Built-in presets hide the detailed
 
 Use this built-in mode when the provider-probe confirms Chat `prompt_cache_key` and Responses `prompt_cache_key + store:true`. This is the verified shared mode for `pptoken.org` and `apikl.ai`.
 
-| UI setting | Value |
-| --- | --- |
-| **OpenAI-compatible API route** | `Responses API` |
-| **OpenAI-compatible cache preset** | `Prompt key + store` |
-| Hidden preset matrix | Chat `prompt_cache_key`, no `Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: true`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, omit `verbosity` |
+| UI setting                         | Value                                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **OpenAI-compatible API route**    | `Responses API`                                                                                                                                                                                         |
+| **OpenAI-compatible cache preset** | `Prompt key + store`                                                                                                                                                                                    |
+| Hidden preset matrix               | Chat `prompt_cache_key`, no `Session_id`; Responses `prompt_cache_key: Auto-generate`, no `Session_id`, `store: true`; omit `max_tokens`, omit `max_output_tokens`, omit `truncation`, omit `verbosity` |
 
 ### `Custom`
 
 Use this when the provider-probe confirms a different combination.
 
-| UI setting | How to choose |
-| --- | --- |
-| **OpenAI-compatible API route** | Select `Responses API` to call `/v1/responses`; select `Chat Completions` to call `/v1/chat/completions`. |
-| **OpenAI-compatible cache preset** | `Custom` |
-| **Chat prompt_cache_key** | Check only if the chat probe confirms body `prompt_cache_key` helps. |
-| **Chat Session_id** | Check only if the chat probe confirms the `Session_id` header helps. |
-| **Responses prompt_cache_key** | Select `Auto-generate` only if the Responses probe confirms body `prompt_cache_key` helps; otherwise select `Do not send`. |
-| **Responses Session_id** | Check only if the Responses probe confirms the `Session_id` header helps. |
-| **Responses store** | Select the value confirmed by the probe: `Default`, `true`, or `false`. |
-| **Responses max_tokens** | Check only if the provider accepts `max_tokens` on `/v1/responses`. |
-| **Responses max_output_tokens** | Check only if the provider accepts `max_output_tokens` on `/v1/responses`. |
-| **Responses truncation** | Select `Do not send`, `auto`, or `disabled` based on the probe. |
-| **Responses verbosity** | Select `Do not send`, `text.verbosity`, top-level `verbosity`, or both based on the probe. |
+| UI setting                         | How to choose                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **OpenAI-compatible API route**    | Select `Responses API` to call `/v1/responses`; select `Chat Completions` to call `/v1/chat/completions`.                  |
+| **OpenAI-compatible cache preset** | `Custom`                                                                                                                   |
+| **Chat prompt_cache_key**          | Check only if the chat probe confirms body `prompt_cache_key` helps.                                                       |
+| **Chat Session_id**                | Check only if the chat probe confirms the `Session_id` header helps.                                                       |
+| **Responses prompt_cache_key**     | Select `Auto-generate` only if the Responses probe confirms body `prompt_cache_key` helps; otherwise select `Do not send`. |
+| **Responses Session_id**           | Check only if the Responses probe confirms the `Session_id` header helps.                                                  |
+| **Responses store**                | Select the value confirmed by the probe: `Default`, `true`, or `false`.                                                    |
+| **Responses max_tokens**           | Check only if the provider accepts `max_tokens` on `/v1/responses`.                                                        |
+| **Responses max_output_tokens**    | Check only if the provider accepts `max_output_tokens` on `/v1/responses`.                                                 |
+| **Responses truncation**           | Select `Do not send`, `auto`, or `disabled` based on the probe.                                                            |
+| **Responses verbosity**            | Select `Do not send`, `text.verbosity`, top-level `verbosity`, or both based on the probe.                                 |
 
 Selecting a built-in preset writes the full hidden matrix and defaults the route to `Responses API`. Selecting `Custom` expands the matrix; any manual matrix or parameter edit keeps the preset as `Custom`.
 
 ## What Each Setting Sends
 
-| UI setting | API path | What ChatHub sends |
-| --- | --- | --- |
-| **OpenAI-compatible API route = Responses API** | `/v1/responses` | Routes requests to Responses API. |
-| **OpenAI-compatible API route = Chat Completions** | `/v1/chat/completions` | Routes requests to Chat Completions API. |
-| **Chat prompt_cache_key** checked | `/v1/chat/completions` | Body `prompt_cache_key: <derived stable key>`. |
-| **Chat Session_id** checked | `/v1/chat/completions` | Header `Session_id: <derived stable key>`. |
-| **Responses prompt_cache_key = Auto-generate** | `/v1/responses` | Body `prompt_cache_key: <derived stable key>`. |
-| **Responses prompt_cache_key = Do not send** | `/v1/responses` | No body `prompt_cache_key`. |
-| **Responses Session_id** checked | `/v1/responses` | Header `Session_id: <derived stable key>`. |
-| **Responses store = Default** | `/v1/responses` | No `store` field is sent. |
-| **Responses store = true** | `/v1/responses` | Body `store: true`. |
-| **Responses store = false** | `/v1/responses` | Body `store: false`. |
-| **Responses max_tokens** checked | `/v1/responses` | Body `max_tokens` from the model max-output setting. |
-| **Responses max_output_tokens** checked | `/v1/responses` | Body `max_output_tokens` from the model max-output setting. |
-| **Responses truncation** | `/v1/responses` | Sends no field, `truncation: "auto"`, or `truncation: "disabled"`. |
-| **Responses verbosity** | `/v1/responses` | Sends no field, `text: { verbosity }`, top-level `verbosity`, or both. |
+| UI setting                                         | API path               | What ChatHub sends                                                     |
+| -------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| **OpenAI-compatible API route = Responses API**    | `/v1/responses`        | Routes requests to Responses API.                                      |
+| **OpenAI-compatible API route = Chat Completions** | `/v1/chat/completions` | Routes requests to Chat Completions API.                               |
+| **Chat prompt_cache_key** checked                  | `/v1/chat/completions` | Body `prompt_cache_key: <derived stable key>`.                         |
+| **Chat Session_id** checked                        | `/v1/chat/completions` | Header `Session_id: <derived stable key>`.                             |
+| **Responses prompt_cache_key = Auto-generate**     | `/v1/responses`        | Body `prompt_cache_key: <derived stable key>`.                         |
+| **Responses prompt_cache_key = Do not send**       | `/v1/responses`        | No body `prompt_cache_key`.                                            |
+| **Responses Session_id** checked                   | `/v1/responses`        | Header `Session_id: <derived stable key>`.                             |
+| **Responses store = Default**                      | `/v1/responses`        | No `store` field is sent.                                              |
+| **Responses store = true**                         | `/v1/responses`        | Body `store: true`.                                                    |
+| **Responses store = false**                        | `/v1/responses`        | Body `store: false`.                                                   |
+| **Responses max_tokens** checked                   | `/v1/responses`        | Body `max_tokens` from the model max-output setting.                   |
+| **Responses max_output_tokens** checked            | `/v1/responses`        | Body `max_output_tokens` from the model max-output setting.            |
+| **Responses truncation**                           | `/v1/responses`        | Sends no field, `truncation: "auto"`, or `truncation: "disabled"`.     |
+| **Responses verbosity**                            | `/v1/responses`        | Sends no field, `text: { verbosity }`, top-level `verbosity`, or both. |
 
 ## Probe Workflow
 
@@ -98,7 +98,13 @@ Start with the redacted cache diagnostic flag on the ChatHub server:
 DEBUG_OPENAICOMPATIBLE_CACHE=1
 ```
 
-This logs full `effectiveURL`, request fingerprints, turn/input shapes, tool names/count, cache-key and `Session_id` summaries, and final cached-token usage for both `/v1/chat/completions` and `/v1/responses`. It does not log raw prompt text, full tool schemas, tool arguments, API keys, or full image URLs.
+This uses the shared bounded cache schema while preserving the
+`openai-compatible-cache-debug` namespace. It logs trusted provider/runtime
+family, API/stream mode, server-derived policy booleans, input/tool counts,
+deployment-keyed request/response correlations, continuation metadata, and
+normalized cache counters. It does not log raw prompt text, model/response IDs,
+cache keys, tool names/schemas/arguments/results, API keys, URLs, headers, or
+response content.
 
 Use full route debug only when exact payload/stream comparison is required:
 
@@ -114,3 +120,36 @@ For `Prompt key + store` on Responses, the cache debug should show `promptCacheK
 For `Prompt key + store` on Chat Completions, the cache debug should show `promptCacheKey.present:true` and `sessionId.present:false`. Chat `Session_id` remains Custom-only because it can break real multi-turn sessions even when a repeated single-turn probe succeeds.
 
 Final root-cause finding: earlier cache misses were not caused by a strict provider identity difference between `pptoken.org` and `apikl.ai`. The old split was wrong because `apikl.ai` can cache with `store:true`, and `pptoken.org` can cache Chat Completions when chat `prompt_cache_key` is enabled. Intermittent single-round misses can still come from provider-side shard/warmup behavior or request-shape changes; compare `DEBUG_OPENAICOMPATIBLE_CACHE=1` fingerprints, `turnShape`, tools fingerprint, cache hint presence, and cached-token usage before changing the preset.
+
+## Shared Cache Status Contract
+
+OpenAI-compatible diagnostics use the same event/status contract as native
+OpenAI, Azure, Anthropic, Moonshot/Kimi, DeepSeek, MiniMax, and Google/Vertex:
+
+- `request`: effective API mode, stream mode, cache mechanism/support, policy booleans, counts, and keyed request correlation.
+- `usage`: keyed request/response correlation and normalized read/write/miss/total token counters.
+- `usage_missing`: the provider omitted usage or the runtime cannot observe it.
+- `terminal_error`: bounded error class/code without raw error messages or response content.
+
+`cacheStatus=hit` means cache-read tokens were reported above zero; `mixed`
+means both read and miss tokens were reported; `write` means cache-write tokens
+were reported; and `miss` requires explicit zero/read-miss telemetry.
+`not_reported` means cache telemetry was omitted, while `unsupported` means the
+runtime explicitly cannot report the contract. An absent counter is never
+converted into zero or counted as a miss.
+
+DeepSeek maps `prompt_cache_hit_tokens` and `prompt_cache_miss_tokens` into the
+shared cache counters and is classified as `supported`. Anthropic request
+events inspect the final Messages payload and report
+`cacheControlBreakpointCount` plus effective `cacheTTL` (`5m`, `1h`, or
+`mixed`); an ephemeral marker without `ttl` uses the documented `5m` default.
+
+Every request emits one terminal cache event across streaming and JSON modes:
+`usage` or `usage_missing` after a successful completion, and `terminal_error`
+after provider rejection, stream failure, or downstream cancellation.
+Cancellation still propagates to the upstream stream.
+
+All cache-only switches require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`.
+Tool continuations can be joined to cache events using the synthetic
+`continuationId`. The internal continuation envelope and effective cache policy
+are removed at the backend boundary and never sent to compatible gateways.

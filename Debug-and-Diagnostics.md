@@ -120,6 +120,21 @@ result/failure counts. These fields join MCP server execution to
 `tool_completion_reported` and the following model cache event without exposing
 raw tool-call IDs, arguments, or results.
 
+Server-routed MCP calls carry an opaque `invocationId` and persist the normalized
+result before responding. If the browser loses the `mcp.callTool` response, it
+reads the matching recovery record immediately and, if the result is still
+pending or that read fails transiently, retries once after an abortable 500 ms
+delay. Both reads use the matching tool-message ID and invocation ID. Recovery
+returns only the result committed for that invocation, so a stale retry cannot
+overwrite or recover a newer attempt. The captured invocation signal is checked
+before recovery and failure persistence; browser cancellation reported as
+`TypeError: Load failed` is not recorded as a gateway failure. This follows the
+[AbortSignal contract](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal),
+where `aborted` records the operation's cancellation state. Assistant tool calls are launched
+only after final message persistence is confirmed. If bounded finalization
+attempts remain ambiguous, the client reports the diagnostic failure and stops
+before invoking external tools.
+
 The browser receives two independent capabilities from the server.
 `toolLifecycleEnabled` follows `CHATHUB_TOOLS_DEBUG`; `cacheContinuationEnabled`
 requires both a provider-specific `DEBUG_*_CACHE=1` switch and
@@ -135,7 +150,11 @@ Client-provided `x-chathub-tools-diagnostic-id` headers are not trusted log
 labels. Tools and Lambda ingress replace valid values with deployment-keyed
 HMAC fingerprints before logging. If no fingerprint secret is configured,
 ChatHub uses a fresh server-owned ID instead. The response header contains only
-the protected or server-owned value.
+the protected or server-owned value. Authenticated client failure reports use
+the same boundary: without a fingerprint secret, the event retains the report
+request's server-owned route ID and never reuses the raw client ID. Correlation
+back to the original failed RPC requires `KEY_VAULTS_SECRET` or
+`NEXT_AUTH_SECRET`.
 
 ### What verbose adds
 

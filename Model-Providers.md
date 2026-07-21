@@ -42,6 +42,13 @@ If a Moonshot provider base URL is saved in user/provider settings, that request
 
 The built-in model bank includes Kimi K2.5, K2.6, K2.7 Code, and K2 Thinking variants. Fetched Moonshot models are normalized through Moonshot-specific capability rules so K2.7 Code is detected as reasoning, function-calling, image, and video capable. K2.7 Code uses native forced thinking/preserved reasoning, so ChatHub does not expose an on/off thinking toggle for it.
 
+Before a Moonshot/OpenAI-compatible request is sent, ChatHub repairs historical
+assistant/tool blocks by assistant occurrence. Repeated Kimi `tool_call_id`
+values in later turns remain valid because results are matched by `parentId`
+first and by a per-ID legacy queue only when parent metadata is unavailable.
+Every retained assistant tool call receives one distinct, immediately following
+tool result; orphaned or unanswered historical entries are safely removed.
+
 ## MiniMax
 
 ```env
@@ -119,3 +126,40 @@ Anthropic and OpenAI-compatible providers benefit from prompt caching when the h
 - **Placeholder variables** (`{{time}}`, `{{date}}`, `{{datetime}}`, etc.) are only expanded in the **system** message and the **latest user** message. Historical messages that were already expanded when originally sent are left untouched, so the prefix does not change on every request.
 - **Thinking / reasoning blocks** from Anthropic extended thinking (including `display: "omitted"`) are replayed unchanged: one signed `thinking` block carries the original signature and text; `redacted_thinking` blocks carry their encrypted `data` field verbatim. This preserves the cryptographic signature that Anthropic requires for multi-turn and tool-use reasoning continuity.
 - **OpenAI-compatible request payloads** use an explicit field allowlist. In **Chat Completions** mode, only documented Chat Completions fields are forwarded (`messages`, `model`, `temperature`, `top_p`, `max_tokens`, `frequency_penalty`, `presence_penalty`, `n`, `stop`, `response_format`, `tools`, `tool_choice`, `reasoning_effort`), plus cache hints only when enabled by the provider cache matrix. In **Responses** mode, `reasoning_effort` is converted to `reasoning.effort`; built-in presets apply verified parameter behavior, while `Custom` can send or omit `max_tokens`, `max_output_tokens`, `truncation`, and `verbosity` according to the expanded matrix. Internal routing flags (`apiMode`, `openAICompatCache`, `openAICompatResponsesParams`, `enabledContextCaching`, `enabledSearch`, `provider`, `responseMode`, `thinkingBudget`, `urlContext`, `reasoning_split`) are always stripped so they never leak into the gateway request body.
+
+## Provider Cache Diagnostics
+
+Use cache-only switches for safe production troubleshooting. They are separate
+from raw `DEBUG_*_CHAT_COMPLETION` and
+`DEBUG_OPENAICOMPATIBLE_RESPONSES` transport logs:
+
+| Provider path             | Cache switch                        | Behavior                                                                                                           |
+| ------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| OpenAI                    | `DEBUG_OPENAI_CACHE=1`              | Supported usage telemetry; eligible GPT-5.6-or-later requests receive a server-derived trusted `prompt_cache_key`. |
+| Azure OpenAI              | `DEBUG_AZURE_CACHE=1`               | Supported usage telemetry and the same trusted-key strategy for eligible models.                                   |
+| OpenAI-compatible         | `DEBUG_OPENAICOMPATIBLE_CACHE=1`    | Existing provider cache matrix remains authoritative.                                                              |
+| Moonshot/Kimi             | `DEBUG_MOONSHOT_CACHE=1`            | Automatic provider cache observability only.                                                                       |
+| DeepSeek                  | `DEBUG_DEEPSEEK_CACHE=1`            | Supported hit/miss cache telemetry from native token usage; no cache hints are invented.                            |
+| MiniMax                   | `DEBUG_MINIMAX_CACHE=1`             | Passive cache observability only.                                                                                  |
+| Anthropic                 | `DEBUG_ANTHROPIC_CACHE=1`           | Reports final `cache_control` breakpoint count and effective TTL without adding markers.                            |
+| Anthropic-compatible      | `DEBUG_ANTHROPICCOMPATIBLE_CACHE=1` | Reports existing configured compatible behavior only.                                                              |
+| Google Gemini / Vertex AI | `DEBUG_GOOGLE_CACHE=1`              | Automatic cache usage observability; no cached-content resources are created.                                      |
+| Azure AI Inference        | `DEBUG_AZUREAI_CACHE=1`             | Explicitly `unobservable`; no counters are fabricated.                                                             |
+
+These switches emit bounded `request`, `usage`, `usage_missing`, and
+`terminal_error` JSON. They require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`
+for deployment-keyed HMAC-SHA-256 correlations and never log prompts, raw
+model/response IDs, cache keys, URLs, headers, schemas, tool content, or
+provider response bodies.
+
+DeepSeek exposes `prompt_cache_hit_tokens` and `prompt_cache_miss_tokens`, so
+its shared `cacheSupport` value is `supported`. Anthropic's request event reports
+`cacheControlBreakpointCount` and `cacheTTL` (`5m`, `1h`, or `mixed`) from the
+final provider payload; an ephemeral marker without an explicit TTL uses the
+documented `5m` default.
+
+`cacheStatus=miss` requires explicit provider telemetry. A reported zero remains
+zero; an absent counter remains absent and produces `not_reported`, not a
+synthetic miss. Use `continuationId` to join a local tool batch to the following
+provider request and terminal cache event. Provider-native search is a
+`delegated`/`handed_off` tool; ChatHub's built-in web search is `builtin`.
