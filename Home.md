@@ -32,7 +32,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 - Knowledge base with RAG (file upload, chunking, vector search)
 - MCP plugin system with one-click installation
 - Multi-user management with NextAuth / OIDC / Clerk
-- AI image generation (DALL-E, GPT-Image, Gemini Image)
+- [Image generation](Image-Generation) (DALL-E, GPT-Image, Gemini Image)
 - Chain-of-thought, branching conversations, artifacts support
 - TTS / STT voice conversation
 - Real-time search integration

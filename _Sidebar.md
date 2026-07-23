@@ -10,6 +10,7 @@
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
 - [Context Export](Context-Export)
 - [Data Backup and Restore](Data-Backup-and-Restore)
+- [Image Generation](Image-Generation)
 - [Tools Hub](Tools-Hub)
 - [MCP OAuth](MCP-OAuth)
 - [MCP Management](MCP-Management)
