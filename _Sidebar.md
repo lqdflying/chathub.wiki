@@ -9,6 +9,7 @@
 - [Model Extension Options](Model-Extension-Options)
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
 - [Context Export](Context-Export)
+- [Data Backup and Restore](Data-Backup-and-Restore)
 - [Tools Hub](Tools-Hub)
 - [MCP OAuth](MCP-OAuth)
 - [MCP Management](MCP-Management)

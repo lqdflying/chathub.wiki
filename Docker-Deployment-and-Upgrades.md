@@ -147,7 +147,7 @@ enforced by another proxy layer or an application failure.
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string |
 | `DATABASE_DRIVER` | Always `node` |
-| `KEY_VAULTS_SECRET` | Encryption key for stored secrets |
+| `KEY_VAULTS_SECRET` | Encryption key for stored secrets; preserve the same value when moving or restoring a deployment |
 | `NEXTAUTH_SECRET` | NextAuth session encryption key |
 
 ### Auth (at least one required)
@@ -209,6 +209,18 @@ volumes:
 ```
 
 Back up this directory before major upgrades. The application image is stateless; all user data (conversations, settings, uploaded files, OAuth tokens) lives in PostgreSQL.
+
+ChatHub also provides a user-level JSON backup under **Settings → Storage**.
+That workflow covers core settings and conversations but intentionally excludes
+binary/object-storage and authentication data. It is not a replacement for a
+PostgreSQL volume backup.
+
+JSON backups retain provider credentials as encrypted ciphertext. Preserve the
+original `KEY_VAULTS_SECRET` in a secure secret manager: a deployment using a
+different value cannot restore those credentials, and ChatHub will block the
+import before changing database data. See
+[Data Backup and Restore](Data-Backup-and-Restore) for the complete scope and
+restore procedure.
 
 ---
 
