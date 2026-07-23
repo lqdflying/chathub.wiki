@@ -53,6 +53,92 @@ services:
 
 ---
 
+## 1Panel OpenResty Reverse Proxy
+
+1Panel stores each site's generated reverse-proxy locations under
+`/www/sites/<domain>/proxy/*.conf` and includes them from the site's HTTPS
+`server {}` block. For a site whose ChatHub container is published on host
+port `33210`, replace the complete contents of its per-site
+`proxy/root.conf` with the following configuration.
+
+Do not add another `location /` or `location ^~ /` block elsewhere for the
+same site. A duplicate location prevents OpenResty from reloading.
+
+```nginx
+# Complete content for 1Panel's per-site proxy/root.conf.
+location ^~ / {
+    proxy_pass http://127.0.0.1:33210;
+    proxy_http_version 1.1;
+
+    # This affects this OpenResty hop only.
+    # Any CDN, gateway, or load balancer in front must allow the same duration.
+    proxy_connect_timeout 15s;
+    proxy_send_timeout 600s;
+    proxy_read_timeout 600s;
+    send_timeout 600s;
+
+    # Stream MCP, SSE, and other incremental responses without body buffering.
+    proxy_buffering off;
+    proxy_buffer_size 32k;
+    proxy_buffers 4 32k;
+    proxy_busy_buffers_size 64k;
+
+    # Do not cache or retry state-changing MCP requests.
+    proxy_cache off;
+    proxy_next_upstream off;
+    proxy_intercept_errors off;
+
+    # Forward request information.
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Port $server_port;
+    proxy_set_header REMOTE-HOST $remote_addr;
+
+    # Match 1Panel's self-contained WebSocket header pattern.
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $http_connection;
+}
+```
+
+`$http_connection` is an Nginx built-in variable containing the incoming
+`Connection` request header, so this per-site file does not depend on a custom
+`$connection_upgrade` variable. Nginx recommends a controlled
+[`map`](https://nginx.org/en/docs/http/ngx_http_map_module.html) for deployments
+that can edit the global `http {}` context. If such a map already exists,
+replace `$http_connection` with `$connection_upgrade`; never declare `map`
+inside `server {}` or `location {}`.
+
+With `proxy_buffering off`, response bodies are passed to the client as they
+arrive. `proxy_buffer_size` remains the initial upstream response/header
+buffer. `proxy_buffers` and `proxy_busy_buffers_size` apply only if buffering
+is later enabled, so they are retained as explicit fallback sizing and do not
+turn buffering back on. See the
+[Nginx proxy module documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
+for the directive contexts and timeout semantics.
+
+Keep `Strict-Transport-Security` and `Alt-Svc` in 1Panel's HTTPS
+`server {}` configuration. Do not duplicate those response headers in
+`proxy/root.conf`.
+
+After saving the file:
+
+1. Use 1Panel's **Save and reload** action so OpenResty validates the complete
+   generated configuration before applying it.
+2. Confirm no CDN, application gateway, or load balancer in front of 1Panel
+   retains a shorter timeout.
+3. Repeat a long or large MCP request. A successful proxy correction removes
+   the OpenResty HTML `504` at approximately 60 seconds and allows
+   `mcp.callTool` to complete without `mcp.recoverToolResult`.
+
+The timeout increase prevents this OpenResty hop from closing an idle upstream
+read at Nginx's default 60-second boundary. It does not repair a timeout
+enforced by another proxy layer or an application failure.
+
+---
+
 ## Environment Variables
 
 ### Required
