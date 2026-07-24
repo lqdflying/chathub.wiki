@@ -253,6 +253,46 @@ the variable.
 
 ---
 
+## OpenAI-Compatible Responses Stream EOF
+
+When an OpenAI-compatible Responses request shows `Stream parsing error` with
+`reason=unexpected_end`, ChatHub received a stream that closed without an
+explicit Responses terminal event. A successful Responses stream must finish
+with `response.completed` and `status=completed`; ChatHub does not treat a clean
+connection close after partial output as success.
+
+With `DEBUG_OPENAICOMPATIBLE_CACHE=1`, the matching `terminal_error` event
+contains bounded fields that separate the failure paths:
+
+| `terminalSource`              | Meaning                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| `missing_terminal_event`      | The stream closed without `response.completed`, failed, incomplete, or error |
+| `upstream_iterator_exception` | The SDK could not open/read the stream or parse its SSE JSON              |
+| `provider_terminal_event`     | The provider explicitly emitted a failed, incomplete, or error event     |
+| `request_cancelled`           | The browser or downstream consumer cancelled the response                |
+
+`terminalReason` further identifies safe categories such as `unexpected_end`,
+`html_response`, `invalid_json`, `response_failed`, `max_output_tokens`, or
+`consumer_cancelled`. Provider-specific codes may appear separately in the
+bounded `errorCode` field. These diagnostics do not include prompts, raw stream
+chunks, URLs, response IDs, provider messages, or stacks.
+
+If `unexpected_end` repeats at a consistent elapsed boundary, inspect the
+configured gateway, reverse proxy, and upstream model-service streaming/request
+timeouts. ChatHub's ten-second SSE heartbeats protect the browser-facing
+connection but cannot extend an upstream provider connection. Raising the
+OpenAI Node SDK timeout does not fix a stream-body cutoff after response headers.
+
+As an immediate workaround, increase the gateway/upstream timeout. If the
+gateway cannot preserve `/v1/responses` typed terminal events, select
+**Chat Completions** under **OpenAI-compatible API route** in provider settings
+until the gateway's Responses implementation is corrected. Raw
+`DEBUG_OPENAICOMPATIBLE_RESPONSES=1` logs can help confirm the final upstream
+events, but they may contain user content and should be enabled only briefly in
+a controlled environment.
+
+---
+
 ## DEBUG=... (Server — Explicit Opt-In)
 
 The standard Node.js `debug` package environment variable. Use this to enable specific namespaces.
