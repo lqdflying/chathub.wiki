@@ -19,6 +19,10 @@ services:
       - KEY_VAULTS_SECRET=<your-secret>
       - NEXTAUTH_SECRET=<your-secret>
       - NEXTAUTH_URL=https://your-domain.com
+      - APP_URL=https://your-domain.com
+      # Optional: override server-to-server async dispatch origin.
+      # Docker defaults to container-local http://127.0.0.1:3210 when possible.
+      # INTERNAL_APP_URL=http://127.0.0.1:3210
       # LLM API keys:
       # OPENAI_API_KEY=...
       # ANTHROPIC_API_KEY=...
@@ -50,6 +54,14 @@ services:
       timeout: 5s
       retries: 5
 ```
+
+`APP_URL` should remain the public browser/OAuth/webhook origin. Background
+async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`
+dispatch. If `INTERNAL_APP_URL` is unset, the Docker image uses the
+container-local loopback route when local rewrite is enabled, then falls back to
+`APP_URL`. Set `INTERNAL_APP_URL` to a root HTTP(S) origin only, for example
+`http://127.0.0.1:3210`. Do not include credentials, a path, query parameters,
+or a fragment. ChatHub rejects those forms and uses the fallback route instead.
 
 ---
 

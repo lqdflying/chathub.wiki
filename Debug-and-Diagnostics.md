@@ -14,6 +14,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Chat Router**                    | `CHATHUB_DEBUG=1`                             | Message routing timing                                                     | Yes                  |
 | **MCP OAuth**                      | `DEBUG=lobe-mcp:oauth-service`                | OAuth flow status                                                          | Yes                  |
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for local, MCP, delegated, and server tools | Yes                  |
+| **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
 | **Search**                         | `DEBUG=lobe-search:*`                         | Search request bodies                                                      | No                   |
@@ -25,7 +26,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Provider Streams**               | `DEBUG_OPENAI_CHAT_COMPLETION=1`              | Raw stream chunks                                                          | No                   |
 | **Provider Request Shape**         | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs                         | No                   |
 | **Provider Cache**                 | provider-specific `DEBUG_*_CACHE=1`           | Keyed request/usage correlations and normalized cache status               | Yes                  |
-| **Image Generation**               | `DEBUG=lobe-image:*`                          | Image prompts + URLs                                                       | No                   |
+| **Image Generation (legacy)**      | `DEBUG=lobe-image:*`                          | Image prompts + URLs                                                       | No                   |
 
 ---
 
@@ -163,6 +164,92 @@ Verbose records pass tool payloads through `sanitizeToolDebugPayload`. Secret-ke
 ### Relationship to DEBUG=...
 
 `CHATHUB_TOOLS_DEBUG` does not auto-enable `chathub-tools:*`, `lobe-mcp:*`, `lobe-search:*`, `lobe-chat:*`, provider stream flags, or other `DEBUG=...` namespaces. Explicit `DEBUG=chathub-tools:safe|verbose` remains a legacy fallback only. Set other namespaces separately and only after reviewing their privacy risk.
+
+---
+
+## CHATHUB_IMAGE_DEBUG (Server — Image Generation, PII-Safe)
+
+A server-side switch for structured image-generation diagnostics. It works
+standalone, does not lower Pino level, and does not auto-enable legacy
+`lobe-image:*` namespaces.
+
+```bash
+CHATHUB_IMAGE_DEBUG=1       # safe lifecycle metadata
+CHATHUB_IMAGE_DEBUG=verbose # safe metadata + bounded keyed fingerprints
+```
+
+### Values
+
+| Value                        | Effect                                            |
+| ---------------------------- | ------------------------------------------------- |
+| unset / `0` / `off`          | Off — no image diagnostic records (default)       |
+| `1` / `true` / `on` / `safe` | Safe structured lifecycle metadata                |
+| `verbose` / `2`              | Safe metadata plus bounded keyed payload hashes   |
+
+Unknown values are treated as off and emit one
+`[chathub-image-debug:config_warning]` record without echoing the invalid value.
+
+### What it logs
+
+Records use `[chathub-image-debug:<event>] {JSON}` with `schemaVersion: 1`.
+The core event chain includes `submission_accepted`, `batch_persisted`,
+`dispatch_started`, `dispatch_settled`, `async_route_started`,
+`async_route_settled`, `async_task_started`,
+`provider_call_started`, `provider_call_settled`, `transform_settled`,
+`upload_settled`, and `task_status_settled`.
+
+Safe records may include counts, dimensions, provider/model/task/batch hashes,
+HTTP status, media type, body classification, elapsed time, outcome, and
+bounded response fingerprints. Provider values are always represented by keyed
+hash and length metadata, including custom user-controlled provider IDs.
+Verbose records add keyed prompt/config
+fingerprints. Oversized strings are hashed from bounded head/middle/tail samples
+plus their original length; arrays, object width, depth, and emitted record size
+are also bounded. Records never include raw prompts, URLs, image data, response
+bodies, user IDs, database IDs, credentials, headers, cookies, environment
+values, arbitrary error messages, or stacks.
+
+The async dispatch correlation header is internal only:
+`x-chathub-image-diagnostic-id`. ChatHub accepts it only when the same request
+has the valid internal bearer secret; external or unauthorized values are not
+logged or returned. The ID is not stored in the database.
+
+Response diagnostics do not clone or pre-consume async response streams. The
+route records status/header metadata, then the dispatch client's normal JSON
+read produces one bounded body sample. `bodyKind=json` therefore remains valid
+when `fingerprintTruncated=true`; truncation describes the sample, not malformed
+JSON. If the body stream fails after headers arrive, a failed
+`dispatch_http_parse` record uses `failurePhase=response_read` and includes only
+status/media and sanitized error metadata; intentional request aborts are not
+reported as read failures. Cancellation requires an aborted request signal or
+the exact `AbortError` class; response/error message text is not used.
+Recognized runtime error classes remain readable, while arbitrary `Error.name`
+values are reported as `OtherError`. Each authenticated async request has one
+`async_route_started` record and
+one `async_route_settled` record; the terminal `outcome` is `failed` when tRPC
+reports an error or the response status is not successful.
+
+### Axiom query
+
+```apl
+['chathub'] | where ['debug_namespace'] == 'chathub-image-debug'
+| extend payload=parse_json(extract("(\\{.*\\})$", 1, ['message']))
+| extend diagnosticId=tostring(payload.diagnosticId),
+  spanId=tostring(payload.spanId),
+  eventSequence=tolong(payload.eventSequence),
+  phase=tostring(payload.phase),
+  outcome=tostring(payload.outcome),
+  providerHash=tostring(payload.provider.hash),
+  bodyKind=tostring(payload.response.bodyKind),
+  httpStatus=tolong(payload.response.httpStatus)
+| project _time, diagnosticId, spanId, eventSequence, debug_event, phase,
+  outcome, providerHash, httpStatus, bodyKind
+| sort by _time desc | take 50
+```
+
+Use `verbose` only temporarily. If no records appear, verify the live container
+environment with `/proc/1/environ` and recreate the container after changing
+the variable.
 
 ---
 
@@ -386,6 +473,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | -------------------------------- | ------------------------------------ | --------------------------- |
 | Safe server diagnostics          | `CHATHUB_DEBUG=1`                    | Yes                         |
 | Tool + MCP lifecycle diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized)             |
+| Image generation diagnostics     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
 | Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |

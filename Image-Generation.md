@@ -63,6 +63,13 @@ attempt.
 | Invalid API key | Update that provider's API key, then retry the failed batch. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | Results do not update immediately | Reopen the Image Topic or refresh the page; retry always requests a batch refresh. |
+| Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
 
-For server diagnostics, enable the `lobe-image:*` debug namespace described in
-[Debug and Diagnostics](Debug-and-Diagnostics).
+For production-safe server diagnostics, use `CHATHUB_IMAGE_DEBUG=1` as described
+in [Debug and Diagnostics](Debug-and-Diagnostics). Response diagnostics sample
+the normal internal JSON read without cloning the response stream, and internal
+correlation headers are accepted only with the server bearer credential.
+Provider identifiers appear only as keyed hashes, and each async request has
+one terminal `async_route_settled` outcome. Avoid `DEBUG=lobe-image:*` in
+privacy-sensitive environments because legacy namespaces can expose prompts or
+URLs.
