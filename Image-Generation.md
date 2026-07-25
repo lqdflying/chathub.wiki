@@ -22,6 +22,25 @@ On desktop, settings stay in the left panel. On mobile, the sliders button in
 the header opens settings in a bottom drawer so the workspace remains usable on
 small screens.
 
+For signed-in users, ChatHub remembers the selected provider, model, image
+count, and any supported Size option when the Image workspace is reopened on
+the same browser. If a saved model or Size option is no longer available,
+ChatHub uses an available model and its current defaults instead while retaining
+a valid saved image count. A prompt typed while settings are loading is
+preserved. If enabled providers, models, or supported options change while the
+app is open, ChatHub revalidates the active settings. A disabled model switches
+to an available usable model, and options that the updated model no longer
+supports reset to that model's current defaults. Models whose generation
+settings cannot be loaded are hidden from Image Settings and skipped when
+ChatHub chooses a fallback. If a provider has no usable image models, its model
+list shows guidance to review that provider in Settings.
+
+If no usable image model is enabled, Image Settings shows the provider/model
+guidance instead of remaining in a loading state. Generation stays disabled
+until an image provider and usable model are enabled in Settings. If the
+previously remembered model later becomes usable, ChatHub restores it before
+choosing another enabled model.
+
 The prompt is trimmed before submission. ChatHub shows an error message and
 unlocks the Generate control if topic creation or request submission fails.
 
@@ -58,7 +77,7 @@ attempt.
 | Symptom | Action |
 |---|---|
 | Image is missing from navigation | Confirm the deployment is running in server mode and the `ai_image` feature is enabled. |
-| Generate is disabled | Enter a prompt containing at least one non-whitespace character. |
+| Generate is disabled | Enter a prompt containing at least one non-whitespace character and confirm an image provider/model is enabled. |
 | Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. |
 | Invalid API key | Update that provider's API key, then retry the failed batch. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
