@@ -23,17 +23,40 @@ the header opens settings in a bottom drawer so the workspace remains usable on
 small screens.
 
 For signed-in users, ChatHub remembers the selected provider, model, image
-count, and any supported Size option when the Image workspace is reopened on
-the same browser. If a saved model or Size option is no longer available,
-ChatHub uses an available model and its current defaults instead while retaining
-a valid saved image count. A prompt typed while settings are loading is
-preserved. If enabled providers, models, or supported options change while the
-app is open, ChatHub revalidates the active settings. A disabled model switches
-to an available usable model, and options that the updated model no longer
-supports reset to that model's current defaults. Models whose generation
-settings cannot be loaded are hidden from Image Settings and skipped when
-ChatHub chooses a fallback. If a provider has no usable image models, its model
-list shows guidance to review that provider in Settings.
+count, and any supported Size option and syncs them to the account, so the same
+settings follow the user across devices (for example, desktop browser and an
+installed mobile app). Changes are saved in the same order they are made, and
+the latest account setting takes precedence over older account settings. Browser
+settings saved while signed out remain guest-only and are not automatically
+copied into an account. Historical browser values from older ChatHub versions
+may have been written while another account was active, so assigning them
+automatically could copy one user's provider/model choice into another account.
+An account without saved image settings therefore starts from current defaults.
+
+When the user is not signed in, these settings are remembered only in the
+current browser. Signing out restores any guest settings saved in that browser
+before or after using an account; otherwise ChatHub starts from the current
+defaults. Signing back in restores only that account's settings. Switching
+directly to another account keeps image generation unavailable until both that
+account's settings and provider/model configuration are ready. It also clears
+the previous account's chat sessions, messages, image history, drafts, and agent
+configuration while the new account loads. The new account uses current
+defaults when no saved image settings exist, instead of showing or retaining the
+previous account's model, count, Size option, enabled models, provider
+credentials, or conversation data.
+
+If a saved model or Size option is no longer available, ChatHub uses an
+available model and its current defaults instead while retaining a valid saved
+image count. A prompt typed while settings are loading is preserved. If enabled
+providers, models, or supported options change while the app is open, ChatHub
+revalidates the active settings. A disabled model switches to an available
+usable model, and options that the updated model no longer supports reset to
+that model's current defaults. Models that use width, height, or aspect ratio
+instead of a Size option keep those unsaved edits during ordinary image-count
+and availability revalidation. Models whose generation settings cannot be
+loaded are hidden from Image Settings and skipped when ChatHub chooses a
+fallback. If a provider has no usable image models, its model list shows
+guidance to review that provider in Settings.
 
 If no usable image model is enabled, Image Settings shows the provider/model
 guidance instead of remaining in a loading state. Generation stays disabled
@@ -63,6 +86,15 @@ controls are visible on touch devices and do not require hover.
 Models that accept reference images expose add, change, upload-more, and delete
 controls in Image Settings. The same controls are keyboard accessible and
 remain visible on coarse-pointer devices.
+
+GPT Image 2 reference editing through an OpenAI-compatible provider uses the
+model's built-in high-fidelity input handling; ChatHub omits the unsupported
+`input_fidelity` request option so reference edits are not rejected for that
+field. When a compatible Images API returns base64 output as PNG, JPEG, or
+WebP, ChatHub labels the result with the matching format before storing or
+displaying it. The current Image Settings panel still offers the existing
+preset size controls; flexible custom GPT Image 2 resolutions and additional
+output/compression/moderation controls are not yet exposed.
 
 ## Retry behavior
 

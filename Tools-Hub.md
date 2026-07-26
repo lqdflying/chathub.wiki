@@ -14,6 +14,12 @@ Image hosting tool at `/tools/picbed`:
 - Lightbox image preview
 - S3-backed storage
 
+Picbed images and upload batches belong to the active account. Signing out or
+switching accounts immediately clears the visible gallery and cancels any
+in-progress batch before the new account loads. If an account changes after a
+file reaches object storage, ChatHub does not create that image record for the
+new account; upload the file again after the account switch finishes.
+
 **Requires S3 environment variables:**
 ```env
 S3_ACCESS_KEY_ID=...
