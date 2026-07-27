@@ -72,9 +72,12 @@ controls in place. If retry fails again, the error returns without displaying
 settings or credentials from another account. If the signed-in session returns
 a different account, ChatHub clears the loaded account settings, keeps
 generation unavailable, and shows **Sign in again** instead of **Retry**. Use
-that command to establish a new authenticated session before continuing. If
-ChatHub cannot resolve the signed-in account itself, sign in again before
-reopening Image Settings.
+that command to establish a new authenticated session before continuing.
+ChatHub also clears provider credentials held in memory and cancels active
+image, chat, upload, and plugin operations that belong to the invalid session;
+late responses cannot restore those settings or continue changing the
+workspace. If ChatHub cannot resolve the signed-in account itself, sign in
+again before reopening Image Settings.
 
 Unreadable browser-only Image preferences do not block the workspace. ChatHub
 uses current defaults and continues loading account/provider configuration.
@@ -160,7 +163,7 @@ attempt.
 |---|---|
 | Image is missing from navigation | Confirm the deployment is running in server mode and the `ai_image` feature is enabled. |
 | Generate is disabled | Enter a prompt containing at least one non-whitespace character and confirm an image provider/model is enabled. |
-| Image Settings shows "Unable to load Image Settings" | Check the network connection and select **Retry**. On mobile, leave the bottom drawer open while retry runs. If **Sign in again** appears, ChatHub detected an account mismatch and cleared loaded account settings; use that command instead of retrying. |
+| Image Settings shows "Unable to load Image Settings" | Check the network connection and select **Retry**. On mobile, leave the bottom drawer open while retry runs. If **Sign in again** appears, ChatHub detected an account mismatch, cleared loaded account settings and credentials, and cancelled work owned by the invalid session; use that command instead of retrying. |
 | Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. |
 | GPT Image 2 Custom size cannot be confirmed | Check that both edges are multiples of 16, no edge exceeds 3840, the aspect ratio is at most 3:1, and the total pixel count is within the displayed limits. |
 | GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the compatible provider accepts the larger request. |
