@@ -92,9 +92,42 @@ model's built-in high-fidelity input handling; ChatHub omits the unsupported
 `input_fidelity` request option so reference edits are not rejected for that
 field. When a compatible Images API returns base64 output as PNG, JPEG, or
 WebP, ChatHub labels the result with the matching format before storing or
-displaying it. The current Image Settings panel still offers the existing
-preset size controls; flexible custom GPT Image 2 resolutions and additional
-output/compression/moderation controls are not yet exposed.
+displaying it.
+
+## GPT Image 2 sizes
+
+The OpenAI-compatible **GPT Image 2** model has a dedicated Size control. This
+does not change the size options shown by native OpenAI models or other image
+providers.
+
+- **Auto:** lets the provider choose the size.
+- **Standard:** `1024x1024`, `1536x1024`, and `1024x1536`.
+- **2K / QHD:** `2560x1440` landscape and `1440x2560` portrait.
+- **4K / UHD:** `3840x2160` landscape and `2160x3840` portrait.
+- **Custom:** accepts another valid width and height.
+
+To use a Custom size, select **Custom**, enter the width and height, and select
+**Confirm**. ChatHub does not change the active Size until both values are
+valid. Select **Cancel** or press Escape to keep the previous selection.
+
+Custom dimensions must meet every rule below:
+
+- width and height are multiples of 16 pixels
+- neither edge is greater than 3840 pixels
+- the longest edge is no more than three times the shortest edge
+- the image contains between 655,360 and 8,294,400 total pixels, inclusive
+
+Sizes above 3,686,400 total pixels show an experimental warning. The 2K presets
+are exactly at the reliable boundary and do not show the warning; both 4K
+presets do. Experimental sizes are still selectable, but a compatible gateway
+may impose additional limits or take longer to process them.
+
+Valid Custom sizes are remembered in the same way as preset Size choices:
+signed-in users sync them with their account, and guests keep them in the
+current browser. If a remembered Custom size becomes invalid after a model
+configuration change, ChatHub returns GPT Image 2 to **Auto**. Generation and
+reference editing send the exact confirmed `WIDTHxHEIGHT` value to the
+compatible Images API.
 
 ## Retry behavior
 
@@ -111,6 +144,9 @@ attempt.
 | Image is missing from navigation | Confirm the deployment is running in server mode and the `ai_image` feature is enabled. |
 | Generate is disabled | Enter a prompt containing at least one non-whitespace character and confirm an image provider/model is enabled. |
 | Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. |
+| GPT Image 2 Custom size cannot be confirmed | Check that both edges are multiples of 16, no edge exceeds 3840, the aspect ratio is at most 3:1, and the total pixel count is within the displayed limits. |
+| GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the compatible provider accepts the larger request. |
+| A saved GPT Image 2 Custom size returned to Auto | The saved value no longer satisfies the active model contract. Re-enter a valid Custom size or choose a preset. |
 | Invalid API key | Update that provider's API key, then retry the failed batch. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | Results do not update immediately | Reopen the Image Topic or refresh the page; retry always requests a batch refresh. |
