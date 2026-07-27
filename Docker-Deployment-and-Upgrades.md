@@ -258,15 +258,22 @@ before enforcing the new database constraints:
 
 - A membership with a stale stored owner is normalized only when its referenced
   group and agent already have the same owner.
-- A membership linking a group and agent owned by different accounts is
-  removed. The deployment cannot infer which owner was intended safely.
-- Composite foreign keys then prevent future cross-account memberships.
+- A membership with a missing user, group, or agent parent is removed, as is a
+  membership linking a group and agent owned by different accounts. The
+  deployment cannot infer the intended owner safely.
+- The repair inspects the composite parent indexes and all five membership
+  foreign keys structurally. Missing, unvalidated, or semantically incorrect
+  definitions are replaced and validated.
+- Every membership foreign key converges to `ON DELETE CASCADE` and
+  `ON UPDATE NO ACTION`, so later user, group, or agent deletion removes the
+  junction row instead of being blocked by drifted membership data.
 
 The same repair runs after Drizzle migrations on every container startup, so it
-also covers restored databases and migration-journal drift. Back up PostgreSQL
-before upgrading and review migration errors in `docker compose logs chathub`.
-Restarting is safe after correcting a database availability issue because the
-repair and constraint creation are transactional and idempotent.
+also covers restored databases, previously applied migration variants, and
+migration-journal drift. Back up PostgreSQL before upgrading and review
+migration errors in `docker compose logs chathub`. Restarting is safe after
+correcting a database availability issue because normalization, orphan cleanup,
+and constraint convergence are transactional and idempotent.
 
 ---
 
