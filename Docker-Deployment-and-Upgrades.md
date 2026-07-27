@@ -251,6 +251,23 @@ Relevant files:
 
 These helpers are safe to run on every startup regardless of migration journal state.
 
+### Chat-group membership ownership repair
+
+Upgrades containing the chat-group ownership migration run an idempotent repair
+before enforcing the new database constraints:
+
+- A membership with a stale stored owner is normalized only when its referenced
+  group and agent already have the same owner.
+- A membership linking a group and agent owned by different accounts is
+  removed. The deployment cannot infer which owner was intended safely.
+- Composite foreign keys then prevent future cross-account memberships.
+
+The same repair runs after Drizzle migrations on every container startup, so it
+also covers restored databases and migration-journal drift. Back up PostgreSQL
+before upgrading and review migration errors in `docker compose logs chathub`.
+Restarting is safe after correcting a database availability issue because the
+repair and constraint creation are transactional and idempotent.
+
 ---
 
 ## Upgrade Procedure
