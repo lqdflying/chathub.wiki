@@ -22,27 +22,27 @@ the window regained focus or the network came back online. This prevents a
 brief resume-time network failure from being mistaken for a sign-out and
 clearing the current assistant, Image Settings, or other account state.
 
-While the browser reports an online connection, ChatHub checks the session
-identity every five minutes through an identity-only endpoint. The response
-contains only the current user ID. ChatHub removes Auth.js session-token cookies
-from every normal middleware response, including this probe and page
-navigation, while preserving unrelated cookies. Intentional Auth.js
-sign-in/sign-out and session endpoints still manage the browser session cookie.
-This means server-side expiry or revocation is detected without relying on the
-less reliable foreground-resume request or creating overlapping session-cookie
-updates.
+ChatHub initializes the browser from the session already read by the server.
+It does not issue a second cookie-writing session request after a reload.
+Normal page navigation, session checks, and ordinary session reads are
+cookie-neutral. Sign-in, sign-out, OAuth callbacks, and a controlled keep-alive
+remain able to update the session cookie.
 
-A network failure, unsuccessful response, invalid response, or malformed
-identity does not sign the user out; ChatHub keeps the last confirmed session
-and tries again later. Initial login checks, explicit sign-in/sign-out, and
-session updates from another browser tab also remain authoritative. If a
-successful check confirms that the session is unauthenticated or belongs to a
-different account, ChatHub reloads the page once. The old page does not call
-Auth.js update or sign-out APIs, and the new page initializes from whichever
-session cookie is current when it loads. Both the probe response and reload
-navigation are cookie-neutral, so a delayed response cannot overwrite, restore,
-or revoke a replacement login. Session checks are tied to the account that
-started them, so switching accounts also aborts the earlier check.
+ChatHub performs a read-only session check immediately after startup and after
+an authentication change. While an authenticated browser reports an online
+connection, it repeats the check every five minutes. If the check confirms that
+the user signed out or changed accounts, ChatHub updates the page to that
+confirmed session without a reload. Network failures, unsuccessful responses,
+invalid responses, and malformed sessions preserve the last confirmed state.
+
+When the five-minute check still matches the active account, ChatHub renews the
+session expiry through one serialized keep-alive request. Session renewal and
+sign-in/sign-out writes cannot overlap; a replacement login waits for an older
+renewal and then becomes the final cookie value. Other open tabs reconcile when
+the authentication change finishes. This preserves sliding expiry for active
+tabs while preventing delayed session responses from restoring an older
+account. Browsers without the required cross-tab locking support skip
+background renewal rather than issuing an unsafe cookie write.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
