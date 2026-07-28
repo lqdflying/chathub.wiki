@@ -63,11 +63,14 @@ ignores the legacy `X-oauth-authorized` header. Authenticated requests are
 always assigned to the database owner returned by Clerk/NextAuth or to
 `AUTH_USER_ID` for bearer authentication.
 
-Direct OIDC clients may send a valid ChatHub-issued access token in the
-`Oidc-Auth` header. Protected WebAPI routes validate that token at the same
-shared route boundary and assign the request to its `sub`. An invalid supplied
-OIDC token is rejected and cannot fall back to an access code or provider API
-key.
+When `ENABLE_OIDC=1`, direct OIDC clients may send a valid ChatHub-issued access
+token in the `Oidc-Auth` header. Protected WebAPI routes validate that token at
+the same shared route boundary and assign the request to its `sub`. An invalid
+supplied OIDC token is rejected and cannot fall back to an access code or
+provider API key. Setting `ENABLE_OIDC=0` disables this authentication path even
+if `OIDC_JWKS_KEY` remains configured; previously issued OIDC tokens then grant
+no WebAPI identity, and the route applies the remaining configured
+authentication or access-code rules.
 
 This boundary includes OpenAI text-to-speech and speech-to-text, the image
 proxy, API Tester, and trace-event endpoints. ChatHub's browser clients attach
