@@ -39,9 +39,13 @@ When the five-minute check still matches the active account, ChatHub renews the
 session expiry through one serialized keep-alive request. Session renewal and
 sign-in/sign-out writes cannot overlap; a replacement login waits for an older
 renewal and then becomes the final cookie value. Other open tabs reconcile when
-the authentication change finishes. This preserves sliding expiry for active
-tabs while preventing delayed session responses from restoring an older
-account. Browsers without the required cross-tab locking support skip
+the authentication change finishes. During an OAuth sign-in, background renewal
+remains paused for the full 15-minute Auth.js callback window, including while
+the user is still at the identity provider. The callback or error page clears
+that pending state immediately after authentication resolves; stale cleanup
+does not begin before the callback window expires. This preserves sliding expiry
+for active tabs while preventing delayed session responses from restoring an
+older account. Browsers without the required cross-tab locking support skip
 background renewal rather than issuing an unsafe cookie write.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
