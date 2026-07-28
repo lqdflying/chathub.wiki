@@ -22,6 +22,11 @@ On desktop, settings stay in the left panel. On mobile, the sliders button in
 the header opens settings in a bottom drawer so the workspace remains usable on
 small screens.
 
+All Image Settings controls share one normal scroll flow. **Number of Images**
+is the final setting after the model's supported reference image, Size,
+Quality, dimension, Steps, CFG, and Seed controls. It scrolls with the rest of
+the form on mobile and desktop instead of staying over other settings.
+
 For signed-in users, ChatHub remembers the selected provider, model, image
 count, and any supported Size option and syncs them to the account, so the same
 settings follow the user across devices (for example, desktop browser and an
@@ -168,6 +173,7 @@ attempt.
 | Image is missing from navigation | Confirm the deployment is running in server mode and the `ai_image` feature is enabled. |
 | Generate is disabled | Enter a prompt containing at least one non-whitespace character and confirm an image provider/model is enabled. |
 | Image Settings shows "Unable to load Image Settings" | Check the network connection and select **Retry**. On mobile, leave the bottom drawer open while retry runs. If **Sign in again** appears, ChatHub detected an account mismatch, cleared loaded account data and credentials, blocked account refreshes and settings changes, and cancelled work owned by the invalid session; use that command instead of retrying. |
+| Number of Images covers another setting while scrolling | Update to a current ChatHub image. The control should be the final normal-flow item and scroll with the complete settings form. |
 | Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. |
 | GPT Image 2 Custom size cannot be confirmed | Check that both edges are multiples of 16, no edge exceeds 3840, the aspect ratio is at most 3:1, and the total pixel count is within the displayed limits. |
 | GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the compatible provider accepts the larger request. |

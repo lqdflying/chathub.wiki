@@ -50,6 +50,20 @@ packages/
 Component → useChatStore action → service (src/services/) → tRPC router → server service → DB
 ```
 
+### Assistant selection and account transitions
+
+Selecting an assistant updates the chat URL first. ChatHub activates that
+assistant only after it verifies the current account and confirms that the
+initialized assistant list contains the requested ID. This is especially
+important on mobile, where restoring the app and loading account state can
+happen at the same time.
+
+A valid assistant deep link waits through account/session-list loading rather
+than jumping to **Just Chat**. If loading finishes and the assistant is not in
+the current account, ChatHub safely returns to **Just Chat**. Inbox remains
+available while identity is unresolved, and an account reset cannot restore an
+assistant from the previous account through a stale URL update.
+
 ### Chat completion
 
 `src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`).

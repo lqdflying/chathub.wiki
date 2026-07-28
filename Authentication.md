@@ -14,6 +14,19 @@ It is acceptable for testing, bootstrap access, or simple single-admin setups, b
 
 NextAuth browser sessions persist in a cookie. Use `AUTH_SESSION_MAX_AGE_DAYS` to control how long that login cookie remains valid. Default is `30` days.
 
+### Mobile resume behavior
+
+Returning to ChatHub after a mobile browser or installed PWA has been in the
+background does not trigger an automatic NextAuth session check solely because
+the window regained focus or the network came back online. This prevents a
+brief resume-time network failure from being mistaken for a sign-out and
+clearing the current assistant, Image Settings, or other account state.
+
+Initial login checks, explicit sign-in/sign-out, and session updates from
+another browser tab remain authoritative. If ChatHub confirms that the session
+is unauthenticated, it clears the previous browser identity and returns to the
+signed-out state normally.
+
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
 ### Option A -- Username and Password
@@ -147,3 +160,17 @@ AUTH_AUTH0_ISSUER=https://your-domain.auth0.com
 ## 4. Credentials Login Flow
 
 For a detailed technical explanation and mermaid diagram of the credentials login flow, see [`doc/credentials-login-flow.md`](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md) in the repository.
+
+---
+
+## 5. Recover settings after an account-loading failure
+
+Settings pages that require account data keep their loading indicator only
+while the current request is pending. If loading fails, select **Retry**; a
+force refresh should not be necessary. **AI Provider** and other independent
+settings remain usable while account-dependent pages recover.
+
+If ChatHub shows **Sign in again** instead, the signed-in identity is unresolved
+or does not match the returned account data. Use that action rather than
+retrying so ChatHub can establish a consistent session before loading
+account-owned settings.
