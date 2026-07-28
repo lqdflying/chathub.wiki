@@ -18,6 +18,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 | Picbed | ❌ Not present | ✅ Image hosting with S3, auto URL copy |
 | API Tester | ❌ Not present | ✅ Browser-based REST API client at `/tools/apitest` |
 | Changelog page | Enabled | Disabled (skips external fetch at build time) |
+| Mobile `Me` help shortcuts | Changelog, Feedback, User Manual | Removed from `Me`; destinations remain available elsewhere |
 | Topic memory / context UX | Basic rolling summary | Assistance presets, token auto-compact, manual compact, daily opt-in, debug log, optional archives, **assistant-level memory** with cross-session rollup |
 | MCP plugin authentication | API keys only | **OAuth 2.1 auto-discovery** (RFC 9728 + RFC 8414) with popup flow, server-side token storage |
 | Model gear (extendParams) UI | Single generic form | **Per-provider panels** (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek) with compact layout; MiniMax request trimming |
