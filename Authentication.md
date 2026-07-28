@@ -23,19 +23,22 @@ brief resume-time network failure from being mistaken for a sign-out and
 clearing the current assistant, Image Settings, or other account state.
 
 While the browser reports an online connection, ChatHub checks the session
-every five minutes. This means server-side expiry or revocation is detected
-without relying on the less reliable foreground-resume request. A network
-failure, unsuccessful response, or invalid response does not sign the user out;
-ChatHub keeps the last confirmed session and tries again later. Initial login
-checks, explicit sign-in/sign-out, and session updates from another browser tab
-also remain authoritative. If a successful check confirms that the session is
-unauthenticated, or belongs to a different account than the one currently
-displayed, ChatHub safely reloads its session state from the latest browser
-cookie. Background checks never submit a sign-out request. A replacement login,
-including a same-account reauthentication completed while a check is running,
-therefore remains active. Session checks are tied to the account that started
-them; switching accounts cancels the earlier check, and a delayed response from
-the previous account cannot sign out or overwrite the replacement session.
+identity every five minutes through a read-only endpoint. The response contains
+only the current user ID and cannot refresh, clear, or replace the browser's
+session cookie. This means server-side expiry or revocation is detected without
+relying on the less reliable foreground-resume request or creating overlapping
+Auth.js session-cookie updates.
+
+A network failure, unsuccessful response, invalid response, or malformed
+identity does not sign the user out; ChatHub keeps the last confirmed session
+and tries again later. Initial login checks, explicit sign-in/sign-out, and
+session updates from another browser tab also remain authoritative. If a
+successful check confirms that the session is unauthenticated or belongs to a
+different account, ChatHub reloads the page once. The old page does not call
+Auth.js update or sign-out APIs, and the new page initializes from whichever
+session cookie is current when it loads. A delayed probe therefore cannot
+overwrite or revoke a replacement login. Session checks are tied to the account
+that started them, so switching accounts also aborts the earlier check.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
