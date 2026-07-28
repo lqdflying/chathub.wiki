@@ -63,6 +63,12 @@ ignores the legacy `X-oauth-authorized` header. Authenticated requests are
 always assigned to the database owner returned by Clerk/NextAuth or to
 `AUTH_USER_ID` for bearer authentication.
 
+Direct OIDC clients may send a valid ChatHub-issued access token in the
+`Oidc-Auth` header. Protected WebAPI routes validate that token at the same
+shared route boundary and assign the request to its `sub`. An invalid supplied
+OIDC token is rejected and cannot fall back to an access code or provider API
+key.
+
 This boundary includes OpenAI text-to-speech and speech-to-text, the image
 proxy, API Tester, and trace-event endpoints. ChatHub's browser clients attach
 the standard encrypted authentication payload automatically. Direct API clients
@@ -74,6 +80,18 @@ When all server authentication modes are disabled, access-code mode remains
 available. OpenAI TTS/STT may also use the encrypted OpenAI provider key because
 the same operation consumes it. Provider API keys do not authorize the image
 proxy, API Tester, or trace endpoints.
+
+For OpenAI TTS/STT, a custom browser `baseURL` is honored only together with
+that browser's OpenAI API key. When ChatHub uses the deployment's
+`OPENAI_API_KEY`, it sends the key only to the deployment-controlled
+`OPENAI_PROXY_URL` or OpenAI's default endpoint; a browser-provided endpoint
+cannot receive the server key.
+
+Custom plugin validation with **Use proxy** also uses this authenticated
+boundary. ChatHub automatically attaches the encrypted browser authentication
+to both the manifest and its referenced OpenAPI document, so access-code
+deployments do not require a separate manual credential for these proxy
+requests.
 
 IMPORTANT: The credentials login form only appears when `NEXT_AUTH_SSO_PROVIDERS` explicitly includes `credentials`. If you set `AUTH_CREDENTIALS_USERNAME` / `AUTH_CREDENTIALS_PASSWORD` but leave `NEXT_AUTH_SSO_PROVIDERS=github`, the sign-in page will only show GitHub.
 
