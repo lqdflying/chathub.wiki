@@ -68,9 +68,11 @@ If loading the current account fails, ChatHub replaces the default or searched
 assistant list with one recovery message instead of leaving visible assistants
 unresponsive. Use **Retry** for a network/request failure, or **Sign in again**
 when the signed-in identity is unresolved or mismatched. **Just Chat** remains
-available during recovery. Selecting it always clears a pending assistant URL
-before any desktop new-topic action, so the assistant cannot activate afterward
-against the user's choice.
+available during recovery, while desktop and mobile assistant-creation controls
+remain hidden until the account is ready. Selecting **Just Chat** synchronously
+cancels pending assistant activation before the URL update or any desktop
+new-topic action, so the assistant cannot activate afterward against the user's
+choice.
 
 ### Chat completion
 
