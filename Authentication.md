@@ -44,12 +44,20 @@ pauses before Auth.js begins provider lookup, CSRF retrieval, and its sign-in
 request. After Auth.js creates the state and PKCE transaction and returns the
 provider authorization URL, ChatHub renews the guard for the full 15-minute
 callback window and only then leaves for the identity provider. A slow preflight
-therefore does not consume callback time. The callback or error page clears that
-pending state immediately after authentication resolves; stale cleanup does not
-begin before the callback window expires. This preserves sliding expiry for
-active tabs while preventing delayed session responses from restoring an older
-account. Browsers without the required cross-tab locking support skip background
-renewal rather than issuing an unsafe cookie write.
+therefore does not consume callback time. Auth.js refreshes the current browser
+session once during this preflight; ChatHub keeps the OAuth guard active through
+that refresh and the following navigation. The callback or error page clears the
+pending state only after authentication resolves in the new page, and stale
+cleanup does not begin before the callback window expires.
+
+If browser privacy controls make `localStorage` unavailable, ChatHub still opens
+the OAuth provider instead of silently stopping. The initiating page remains
+protected from its own background renewal during navigation, although tabs
+cannot coordinate with one another without shared browser storage. This
+preserves sliding expiry for supported browsers while preventing delayed
+session responses from restoring an older account. Browsers without the
+required cross-tab locking support skip background renewal rather than issuing
+an unsafe cookie write.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
