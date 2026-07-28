@@ -52,7 +52,7 @@ AUTH_TOKEN=your-secret-token
 AUTH_USER_ID=default_user
 ```
 
-NOTE: `AUTH_TOKEN` can also be used for machine-to-machine API access. Send `Authorization: Bearer <token>` in API requests. The same token works for both browser login and API calls.
+NOTE: `AUTH_TOKEN` can also be used for machine-to-machine API access. Send `Authorization: Bearer <token>` in API requests. The same token works for both browser login and API calls. The server validates the bearer on every API request and assigns the request to `AUTH_USER_ID` (or the direct-API fallback `default_user`); callers cannot choose another user with custom identity headers. Do not send or trust `X-token-auth-user`—ChatHub ignores it as untrusted input.
 
 IMPORTANT: The credentials login form only appears when `NEXT_AUTH_SSO_PROVIDERS` explicitly includes `credentials`. If you set `AUTH_CREDENTIALS_USERNAME` / `AUTH_CREDENTIALS_PASSWORD` but leave `NEXT_AUTH_SSO_PROVIDERS=github`, the sign-in page will only show GitHub.
 
