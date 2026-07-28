@@ -23,11 +23,14 @@ brief resume-time network failure from being mistaken for a sign-out and
 clearing the current assistant, Image Settings, or other account state.
 
 While the browser reports an online connection, ChatHub checks the session
-identity every five minutes through a read-only endpoint. The response contains
-only the current user ID and cannot refresh, clear, or replace the browser's
-session cookie. This means server-side expiry or revocation is detected without
-relying on the less reliable foreground-resume request or creating overlapping
-Auth.js session-cookie updates.
+identity every five minutes through an identity-only endpoint. The response
+contains only the current user ID. ChatHub removes Auth.js session-token cookies
+from every normal middleware response, including this probe and page
+navigation, while preserving unrelated cookies. Intentional Auth.js
+sign-in/sign-out and session endpoints still manage the browser session cookie.
+This means server-side expiry or revocation is detected without relying on the
+less reliable foreground-resume request or creating overlapping session-cookie
+updates.
 
 A network failure, unsuccessful response, invalid response, or malformed
 identity does not sign the user out; ChatHub keeps the last confirmed session
@@ -36,9 +39,10 @@ session updates from another browser tab also remain authoritative. If a
 successful check confirms that the session is unauthenticated or belongs to a
 different account, ChatHub reloads the page once. The old page does not call
 Auth.js update or sign-out APIs, and the new page initializes from whichever
-session cookie is current when it loads. A delayed probe therefore cannot
-overwrite or revoke a replacement login. Session checks are tied to the account
-that started them, so switching accounts also aborts the earlier check.
+session cookie is current when it loads. Both the probe response and reload
+navigation are cookie-neutral, so a delayed response cannot overwrite, restore,
+or revoke a replacement login. Session checks are tied to the account that
+started them, so switching accounts also aborts the earlier check.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
