@@ -29,10 +29,13 @@ failure, unsuccessful response, or invalid response does not sign the user out;
 ChatHub keeps the last confirmed session and tries again later. Initial login
 checks, explicit sign-in/sign-out, and session updates from another browser tab
 also remain authoritative. If a successful check confirms that the session is
-unauthenticated, ChatHub clears the previous browser identity and returns to
-the signed-out state normally. Session checks are tied to the account that
-started them. Switching accounts cancels the earlier check, and a delayed
-response from the previous account cannot sign out the replacement session.
+unauthenticated, or belongs to a different account than the one currently
+displayed, ChatHub safely reloads its session state from the latest browser
+cookie. Background checks never submit a sign-out request. A replacement login,
+including a same-account reauthentication completed while a check is running,
+therefore remains active. Session checks are tied to the account that started
+them; switching accounts cancels the earlier check, and a delayed response from
+the previous account cannot sign out or overwrite the replacement session.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 

@@ -68,11 +68,19 @@ If loading the current account fails, ChatHub replaces the default or searched
 assistant list with one recovery message instead of leaving visible assistants
 unresponsive. Use **Retry** for a network/request failure, or **Sign in again**
 when the signed-in identity is unresolved or mismatched. **Just Chat** remains
-available during recovery, while desktop and mobile assistant-creation controls
-remain hidden until the account is ready. Selecting **Just Chat** synchronously
-cancels pending assistant activation before the URL update or any desktop
-new-topic action, so the assistant cannot activate afterward against the user's
-choice.
+available during recovery. All assistant-creation controls remain hidden until
+the account is ready, including desktop/mobile headers, the Inbox welcome plus,
+empty-list add buttons, and group menus. A group-creation wizard that was
+already open closes when recovery begins and does not reopen automatically.
+Selecting **Just Chat** synchronously cancels pending assistant activation
+before the URL update or any desktop new-topic action, so the assistant cannot
+activate afterward against the user's choice.
+
+Account-owned settings such as Provider, MCP, Storage, assistant, system
+assistant, image, and speech settings remain on their loading screen while
+authentication is still being resolved. Their controls appear only after the
+account scope is known; account-independent pages such as About remain
+available.
 
 ### Chat completion
 
