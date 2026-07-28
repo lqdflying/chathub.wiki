@@ -63,6 +63,18 @@ ignores the legacy `X-oauth-authorized` header. Authenticated requests are
 always assigned to the database owner returned by Clerk/NextAuth or to
 `AUTH_USER_ID` for bearer authentication.
 
+This boundary includes OpenAI text-to-speech and speech-to-text, the image
+proxy, API Tester, and trace-event endpoints. ChatHub's browser clients attach
+the standard encrypted authentication payload automatically. Direct API clients
+must also provide the configured session or `Authorization: Bearer <AUTH_TOKEN>`;
+calling these endpoints without it is rejected before OpenAI client creation,
+outbound fetching, API probing, or trace mutation.
+
+When all server authentication modes are disabled, access-code mode remains
+available. OpenAI TTS/STT may also use the encrypted OpenAI provider key because
+the same operation consumes it. Provider API keys do not authorize the image
+proxy, API Tester, or trace endpoints.
+
 IMPORTANT: The credentials login form only appears when `NEXT_AUTH_SSO_PROVIDERS` explicitly includes `credentials`. If you set `AUTH_CREDENTIALS_USERNAME` / `AUTH_CREDENTIALS_PASSWORD` but leave `NEXT_AUTH_SSO_PROVIDERS=github`, the sign-in page will only show GitHub.
 
 ### Session age
