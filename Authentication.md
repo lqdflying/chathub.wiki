@@ -22,10 +22,15 @@ the window regained focus or the network came back online. This prevents a
 brief resume-time network failure from being mistaken for a sign-out and
 clearing the current assistant, Image Settings, or other account state.
 
-Initial login checks, explicit sign-in/sign-out, and session updates from
-another browser tab remain authoritative. If ChatHub confirms that the session
-is unauthenticated, it clears the previous browser identity and returns to the
-signed-out state normally.
+While the browser reports an online connection, ChatHub checks the session
+every five minutes. This means server-side expiry or revocation is detected
+without relying on the less reliable foreground-resume request. A network
+failure, unsuccessful response, or invalid response does not sign the user out;
+ChatHub keeps the last confirmed session and tries again later. Initial login
+checks, explicit sign-in/sign-out, and session updates from another browser tab
+also remain authoritative. If a successful check confirms that the session is
+unauthenticated, ChatHub clears the previous browser identity and returns to
+the signed-out state normally.
 
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
@@ -167,8 +172,11 @@ For a detailed technical explanation and mermaid diagram of the credentials logi
 
 Settings pages that require account data keep their loading indicator only
 while the current request is pending. If loading fails, select **Retry**; a
-force refresh should not be necessary. **AI Provider** and other independent
-settings remain usable while account-dependent pages recover.
+force refresh should not be necessary. This recovery guard includes General,
+Chat Instruction, Default Assistant, legacy LLM, AI Provider, Image, TTS,
+Hotkeys, System Assistant, MCP, and Storage so their account-owned actions
+cannot run before the account is verified. Account-independent pages such as
+About remain usable while those settings recover.
 
 If ChatHub shows **Sign in again** instead, the signed-in identity is unresolved
 or does not match the returned account data. Use that action rather than

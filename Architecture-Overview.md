@@ -64,6 +64,14 @@ the current account, ChatHub safely returns to **Just Chat**. Inbox remains
 available while identity is unresolved, and an account reset cannot restore an
 assistant from the previous account through a stale URL update.
 
+If loading the current account fails, ChatHub replaces the default or searched
+assistant list with one recovery message instead of leaving visible assistants
+unresponsive. Use **Retry** for a network/request failure, or **Sign in again**
+when the signed-in identity is unresolved or mismatched. **Just Chat** remains
+available during recovery. Selecting it always clears a pending assistant URL
+before any desktop new-topic action, so the assistant cannot activate afterward
+against the user's choice.
+
 ### Chat completion
 
 `src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`).
