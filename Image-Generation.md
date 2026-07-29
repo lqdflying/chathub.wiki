@@ -189,6 +189,12 @@ was selected, even if you switch to another topic before the retry finishes.
 Switching accounts cancels an active retry and prevents it from changing the
 new account's image history.
 
+Very old batches can contain an ambiguous stored reference-image path that
+cannot be distinguished safely from a legitimate object-storage key. ChatHub
+leaves those results unchanged instead of retrying with a potentially different
+image. Use **Reuse Settings**, remove and add the reference image again, then
+submit a new generation.
+
 If a batch reports an invalid provider API key, correct the credentials and
 select **Confirm**. That recovery screen uses the same regeneration operation;
 because the batch contains only failures, ChatHub replaces the whole failed
@@ -208,6 +214,7 @@ batch after the new submission is accepted.
 | A saved GPT Image 2 Custom size returned to Auto | The saved value no longer satisfies the active model contract. Re-enter a valid Custom size or choose a preset. |
 | Invalid API key | Update that provider's API key, then select **Confirm** to regenerate the failed batch. |
 | Some images in a batch failed | Select **Regenerate** to retry only failed outputs and preserve successful images. Use **Reuse Settings** instead when you want to edit the original configuration first. |
+| Regenerate says a stored reference format is ambiguous | The batch predates reference-format tracking. Use **Reuse Settings**, remove and add the reference image again, then submit a new generation. ChatHub leaves the original results unchanged. |
 | Regenerate reports that cleanup failed | The replacement was accepted, but some old failed records may remain. Refresh the Image Topic to reconcile the batch; successful originals are preserved. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | Results do not update immediately | Reopen the Image Topic or refresh the page; retry always requests a batch refresh. |
