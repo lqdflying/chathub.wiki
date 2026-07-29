@@ -192,8 +192,9 @@ new account's image history.
 Very old batches can contain an ambiguous stored reference-image path that
 cannot be distinguished safely from a legitimate object-storage key. ChatHub
 leaves those results unchanged instead of retrying with a potentially different
-image. Use **Reuse Settings**, remove and add the reference image again, then
-submit a new generation.
+image. The failed **Regenerate** notification shows the recovery workflow: use
+**Reuse Settings**, remove and add the reference image again, then submit a new
+generation.
 
 If a batch reports an invalid provider API key, correct the credentials and
 select **Confirm**. That recovery screen uses the same regeneration operation;
