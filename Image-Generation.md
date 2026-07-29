@@ -160,11 +160,35 @@ compatible Images API.
 
 ## Retry behavior
 
-If a batch reports an invalid provider API key, correct the provider
-credentials and retry. ChatHub submits the replacement first and removes the
-failed batch only after the replacement is accepted. If submission fails, the
-original batch remains available. The topic is refreshed after every retry
-attempt.
+When one or more images in a batch fail, use **Regenerate** to retry only those
+failed outputs immediately with the original provider, model, prompt, reference
+images, and runtime settings. Successful images stay in the original batch. The
+action does not appear when every image succeeded.
+
+**Regenerate** appears before **Reuse Settings**:
+
+- Use **Regenerate** for an immediate failed-only retry.
+- Use **Reuse Settings** when you want to load the original settings, edit them,
+  and submit a new generation yourself. It remains available on successful and
+  failed batches.
+
+Only the batch being retried shows a disabled progress indicator, and repeated
+clicks for that batch are ignored. ChatHub submits the replacement before
+removing failed results. If every result failed, it removes the old batch after
+the replacement is accepted. For mixed results, it removes only the failed
+records and preserves successful siblings.
+
+If replacement submission fails, all original results remain available and
+ChatHub shows the generation-start error. If submission succeeds but old failed
+results cannot be fully cleaned up, the replacement remains accepted and
+ChatHub asks you to refresh the topic to reconcile any duplicate failed records.
+Switching accounts cancels an active retry and prevents it from changing the
+new account's image history.
+
+If a batch reports an invalid provider API key, correct the credentials and
+select **Confirm**. That recovery screen uses the same regeneration operation;
+because the batch contains only failures, ChatHub replaces the whole failed
+batch after the new submission is accepted.
 
 ## Troubleshooting
 
@@ -178,7 +202,9 @@ attempt.
 | GPT Image 2 Custom size cannot be confirmed | Check that both edges are multiples of 16, no edge exceeds 3840, the aspect ratio is at most 3:1, and the total pixel count is within the displayed limits. |
 | GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the compatible provider accepts the larger request. |
 | A saved GPT Image 2 Custom size returned to Auto | The saved value no longer satisfies the active model contract. Re-enter a valid Custom size or choose a preset. |
-| Invalid API key | Update that provider's API key, then retry the failed batch. |
+| Invalid API key | Update that provider's API key, then select **Confirm** to regenerate the failed batch. |
+| Some images in a batch failed | Select **Regenerate** to retry only failed outputs and preserve successful images. Use **Reuse Settings** instead when you want to edit the original configuration first. |
+| Regenerate reports that cleanup failed | The replacement was accepted, but some old failed records may remain. Refresh the Image Topic to reconcile the batch; successful originals are preserved. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | Results do not update immediately | Reopen the Image Topic or refresh the page; retry always requests a batch refresh. |
 | Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
