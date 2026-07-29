@@ -181,6 +181,7 @@ attempt.
 | Invalid API key | Update that provider's API key, then retry the failed batch. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | Results do not update immediately | Reopen the Image Topic or refresh the page; retry always requests a batch refresh. |
+| `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
 
 For production-safe server diagnostics, use `CHATHUB_IMAGE_DEBUG=1` as described
