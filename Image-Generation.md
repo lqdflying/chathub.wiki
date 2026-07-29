@@ -163,7 +163,9 @@ compatible Images API.
 When one or more images in a batch fail, use **Regenerate** to retry only those
 failed outputs immediately with the original provider, model, prompt, reference
 images, and runtime settings. Successful images stay in the original batch. The
-action does not appear when every image succeeded.
+action does not appear when every image succeeded. ChatHub refreshes access to
+stored reference images when the retry is submitted, so a batch can be
+regenerated after the Image page has remained open for a long time.
 
 **Regenerate** appears before **Reuse Settings**:
 
@@ -182,6 +184,8 @@ If replacement submission fails, all original results remain available and
 ChatHub shows the generation-start error. If submission succeeds but old failed
 results cannot be fully cleaned up, the replacement remains accepted and
 ChatHub asks you to refresh the topic to reconcile any duplicate failed records.
+Retry reconciliation remains attached to the Image Topic where **Regenerate**
+was selected, even if you switch to another topic before the retry finishes.
 Switching accounts cancels an active retry and prevents it from changing the
 new account's image history.
 
