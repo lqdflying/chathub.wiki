@@ -73,7 +73,7 @@ The built-in DeepSeek list tracks the V4 models (`deepseek-v4-pro` and `deepseek
 
 ## OpenAI-compatible (fixed GPT gateway)
 
-Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-5.6-sol` followed by `gpt-5.5`; `gpt-image-2` remains the image card. GPT-5.6 Sol follows OpenAI's [model card](https://developers.openai.com/api/docs/models/gpt-5.6-sol): 1,050,000 context tokens, 128,000 maximum output tokens, text and image input, function calling, structured output, and Chat Completions plus Responses support.
+Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-5.6-sol` followed by `gpt-5.5`; `gpt-image-2` remains the image card. Native OpenAI GPT-5.6 Sol and GPT-5.5 have 1,050,000-token context windows, but ChatHub assigns both cards a 258,000-token context window under the OpenAI-compatible provider as a gateway compatibility constraint. Native OpenAI cards keep their 1,050,000-token windows. Both compatible chat cards retain a 128,000 maximum output, text and image input, function calling, structured output, and Chat Completions plus Responses support.
 
 The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. `gpt-5.5` remains the connection-check model so gateways that have not added GPT-5.6 Sol can still be validated. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
