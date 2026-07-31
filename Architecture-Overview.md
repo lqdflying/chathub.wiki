@@ -82,6 +82,12 @@ authentication is still being resolved. Their controls appear only after the
 account scope is known; account-independent pages such as About remain
 available.
 
+### Topic history
+
+Each Chat topic row shows its exact last-activity date and time using the
+viewer's locale and browser timezone. Relative group headings such as **This
+Week** and **This Month** remain available for scanning the history.
+
 ### Chat completion
 
 `src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`).
