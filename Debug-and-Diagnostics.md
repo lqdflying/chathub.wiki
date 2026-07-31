@@ -21,6 +21,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **OIDC**                           | `DEBUG=lobe-oidc:handoff`                     | Handoff route                                                              | Yes                  |
 | **OIDC Adapter**                   | `DEBUG=lobe-oidc:adapter`                     | Session payloads                                                           | No                   |
 | **Group Chat** (browser)           | `NEXT_PUBLIC_CHATHUB_DEBUG=1`                 | Instructions + decisions                                                   | No                   |
+| **Chat input / text suggestions** (browser) | visit any page with `?replacement_debug=1` | On-page overlay of raw input events + suggestion routing decisions | Yes |
 | **Auth Adapter**                   | `DEBUG=lobe-next-auth:api:auth:adapter`       | Adapter request data                                                       | No                   |
 | **Electron IPC**                   | `DEBUG=electron-server-ipc:*`                 | File contents                                                              | No                   |
 | **Provider Streams**               | `DEBUG_OPENAI_CHAT_COMPLETION=1`              | Raw stream chunks                                                          | No                   |
@@ -380,6 +381,51 @@ This enables `lobe-chat:*` in the browser, which logs:
 - Supervisor tool parameters and decisions
 
 These are **prompt-adjacent data**. Only enable this in development or when actively debugging chat routing issues. Never enable in production environments where user privacy matters.
+
+---
+
+## Chat Input Replacement Debug (Client — On-Page Overlay)
+
+Diagnoses OS text-suggestion / autocorrect problems in the chat input (word
+duplication, dropped suggestions), including inside **isolated / remote-isolation
+browsers** (e.g. Menlo "Safeview"-class thin clients) where normal DevTools
+debugging is impossible: the app runs in a remote browser, so the local console
+never shows the app's logs and local `localStorage` commands never reach it.
+
+The debug channel is therefore designed to cross an isolation boundary:
+
+- **Inbound — the URL**: visit the app with `?replacement_debug=1` (or
+  `#replacement_debug=1`) appended. The flag persists in the app's own
+  `localStorage`, so it survives navigation. Disable with `replacement_debug=0`.
+  In a regular browser, `localStorage.setItem('lobe_replacement_debug','1')`
+  also works.
+- **Outbound — the page itself**: output appears in a fixed overlay at the
+  bottom-right of the page (`#replacement-debug-overlay`), which is streamed
+  back through DOM mirroring even under browser isolation. The same lines also
+  go to `console.debug` for regular browsers.
+
+Each line describes one `beforeinput` / `input` / `textInput` / `keydown` /
+`composition*` event on the editor root:
+
+```
+beforeinput insertReplacementText data=null plain="forever " dt=[text/plain] trust=0 cancel=0 comp=0 edComp=0 ranges=[#text:0-#text:0(collapsed)]
+decision: controlled (replace=4, synth=1)
+input suppressed (synthetic pair)
+```
+
+Key fields: `trust` (0 = synthetic event from an injector/isolation layer — it
+has no native default action), `cancel` (0 = `preventDefault` is a no-op),
+`plain` (the `dataTransfer` `text/plain` payload), `ranges` (the browser's
+target ranges, often bogus in isolated browsers), plus the plugin's routing
+decision (`controlled` / `native-fallback` / `guard` / `input suppressed`).
+
+Safe for production: it logs only input-event metadata and the suggestion
+payload the user is typing, renders only for users who opt in via the URL flag,
+and never sends data anywhere.
+
+When reporting a suggestion bug that cannot be reproduced locally, capture a
+screenshot of the overlay right after accepting a suggestion — it identifies
+the exact event mechanism the environment uses.
 
 ---
 
