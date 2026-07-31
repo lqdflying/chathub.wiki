@@ -27,6 +27,9 @@ is the final setting after the model's supported reference image, Size,
 Quality, dimension, Steps, CFG, and Seed controls. It scrolls with the rest of
 the form on mobile and desktop instead of staying over other settings.
 
+There is no separate **Image** destination in application Settings. Choose the
+count directly with **Number of Images** in the Image workspace.
+
 For signed-in users, ChatHub remembers the selected provider, model, image
 count, and any supported Size option and syncs them to the account, so the same
 settings follow the user across devices (for example, desktop browser and an
@@ -36,7 +39,8 @@ settings saved while signed out remain guest-only and are not automatically
 copied into an account. Historical browser values from older ChatHub versions
 may have been written while another account was active, so assigning them
 automatically could copy one user's provider/model choice into another account.
-An account without saved image settings therefore starts from current defaults.
+An account without a remembered image count starts from the deployment's
+`AI_IMAGE_DEFAULT_IMAGE_NUM` value, or `4` when the variable is not set.
 
 When the user is not signed in, these settings are remembered only in the
 current browser. Signing out restores any guest settings saved in that browser
