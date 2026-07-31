@@ -30,6 +30,29 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 
 ---
 
+## Development-only API auth bypass
+
+Local API debugging has two opt-in paths, both ignored unless
+`NODE_ENV=development`:
+
+```bash
+# Headerless local mock identity
+ENABLE_MOCK_DEV_USER=1
+MOCK_DEV_USER_ID=DEV_USER
+
+# Or require both request headers:
+# lobe-auth-dev-backend-api: 1
+# lobe-auth-dev-secret: <matching value>
+AUTH_DEV_BYPASS_SECRET=replace-with-a-random-local-secret
+```
+
+Lambda tRPC and WebAPI authentication, including `/webapi/files`, resolve the
+same trimmed `MOCK_DEV_USER_ID` and fall back to `DEV_USER`. Never enable these
+variables in a production deployment; production requests cannot use this
+bypass even if the variables or headers are present.
+
+---
+
 ## CHATHUB_DEBUG=1 (Server — Safe Default)
 
 Set this environment variable to change the server-side Pino logger from `info` to `debug`.

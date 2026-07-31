@@ -123,6 +123,21 @@ field. When a compatible Images API returns base64 output as PNG, JPEG, or
 WebP, ChatHub labels the result with the matching format before storing or
 displaying it.
 
+When a stored image appears in a chat after messages are refreshed, ChatHub
+tries to replace each authenticated `/webapi/files/...` URL with a provider-
+accessible object URL. This lookup is best-effort per image: one stale or
+deleted reference does not stop the send, but the provider may still be unable
+to fetch the unchanged proxy URL. Generated image output follows a stricter
+path and succeeds only after ChatHub can fetch or decode, transform, and store
+the provider result.
+
+OpenAI-compatible image usage keeps all reported totals and explicit zeroes.
+If the provider reports image-input tokens but omits text-input tokens, ChatHub
+derives text input as total input minus image input (never below zero) to avoid
+double charging. If the modality breakdown is unavailable, ChatHub leaves it
+unknown instead of inventing one; missing optional usage details do not fail a
+completed image.
+
 ## GPT Image 2 sizes
 
 The OpenAI-compatible **GPT Image 2** model has a dedicated Size control. This

@@ -12,7 +12,7 @@ Assist preset, token auto-compact, compact threshold, and daily topic note.
 
 - **Assist preset** (Light / Balanced / Rich) — Applies suggested defaults for history limits and summarization in **Assistant → Chat**. You can still override those there.
 - **Auto-compact when context is full** — When the local context estimate crosses your threshold, older completed turns are summarized in the background. The threshold is the start level; compaction targets 20 percentage points below it (the default 80% threshold targets 60%). **Requires** Limit history messages and Summarize history to be enabled under **Assistant → Chat**.
-- **Daily topic note** — Runs the topic-side compaction path at most once per calendar day in this browser (per session/topic key in storage). This is **not** the same as assistant-level memory.
+- **Daily topic note** — Runs the topic-side compaction path at most once per calendar day in this browser (per account/session/topic key in storage). This is **not** the same as assistant-level memory.
 
 ### 2. Memory
 
@@ -41,11 +41,13 @@ Read-only preview of the active topic's rolling summary; it changes when you swi
 
 - **Assistant → Chat** includes a **Memory & context** group: assistance level, history limits, auto summary, token auto-compact with a configurable high watermark (default 0.8), daily topic note (opt-in), and memory archive snapshots. The low watermark is always 0.2 lower.
 - **Manual compact** — the button in the token popover runs the same incremental summarization path and reports whether it compacted, had nothing eligible to compact, failed, or could not reach the target.
-- **Token auto-compact** — reacts when the local token estimate or conversation changes; it does not repeatedly poll an unchanged chat. At the high watermark it summarizes the oldest completed turns needed to target the low watermark. The estimate includes assistant memory plus enabled archive excerpts so it matches request context more closely.
-- **Daily run** — once per UTC calendar day per session+topic key in browser storage.
+- **Token auto-compact** — reacts when the local token estimate or conversation changes; it does not repeatedly poll an unchanged chat. At the high watermark it summarizes the oldest completed turns needed to target the low watermark. The pre-send path processes at most three summary batches before allowing the send to continue; its cursor covers only processed batches, so another run resumes from the next unsummarized turn. The estimate includes assistant memory plus enabled archive excerpts so it matches request context more closely.
+- **Daily run** — once per UTC calendar day per account+session+topic key in browser storage. Unresolved sign-in state does not write the marker.
 - **Scope** — topic compaction and topic-summary injection run only in regular topic chats. Group chats, active threads, and portal threads keep their own raw scoped history and do not use a regular topic summary; assistant-wide memory still applies. The portal token popover does not show the manual button.
 - **Raw history** — compaction does not delete messages. A per-topic cursor records which completed turns are represented by the rolling summary, and only newer messages are merged on the next run.
 - **Protected content** — the latest user turn and any unresolved assistant/tool continuation remain verbatim. If that protected context plus fixed instructions is already above the low watermark, the result is reported as target unreachable.
+- **Long tool continuations** — history limiting stays anchored to the latest user turn. In the pathological case where its assistant/tool tail exceeds 20 messages, ChatHub keeps the newest 20 so the active tool loop retains its latest results.
+- **Stop and send ordering** — Stop cancels pre-send compaction as well as generation. A cancelled compaction does not leave its new summary active, and server-mode sends create the assistant placeholder only after the compaction attempt settles without cancellation and the conversation is still current. Stop in a portal thread is scoped to that portal thread and does not cancel main-chat compaction for the same topic.
 - **Debug panel** — after compaction, metadata stores a short log (`memoryDebugLog`) with the trigger, result, high/low watermarks, estimates, and compacted-through message ID.
 - **Archives** — optional excerpts appended under the history summary block. Identical snapshots are deduplicated. If an old or malformed archive timestamp cannot be formatted, the excerpt is still kept with an `unknown time` marker.
 - **Edits, deletes, and retries** — changing or removing history already represented by the cursor clears the derived topic summary and snippets. A later run rebuilds them from the retained raw history.

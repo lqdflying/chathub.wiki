@@ -199,7 +199,7 @@ AUTH_TOKEN=your-secret-token
 AUTH_SESSION_MAX_AGE_DAYS=7
 ```
 
-### S3 (Picbed tool)
+### S3 (Picbed and file storage)
 
 ```
 S3_ACCESS_KEY_ID=...
@@ -208,6 +208,36 @@ S3_ENDPOINT=...
 S3_BUCKET=...
 S3_REGION=...
 ```
+
+New authenticated file uploads receive a server-selected object key; clients
+provide a filename and purpose but cannot choose the presigned PUT path. Normal
+files use `<file-root>/<account-hash>/<hour>/<random>.<extension>`, while RAG
+evaluation imports use a separate `ragEval/<account-hash>/...` namespace. The
+hash prevents raw account IDs from appearing in object names; authorization is
+still enforced by the application and database. Existing legacy object keys
+remain readable and are not renamed during upgrade.
+
+After upgrading a deployment that accepted older unscoped upload keys, this
+read-only PostgreSQL query identifies global file rows where one object URL is
+associated with distinct content hashes:
+
+```sql
+SELECT
+  url,
+  count(*) AS global_file_rows,
+  count(DISTINCT hash_id) AS distinct_hashes,
+  array_agg(hash_id ORDER BY hash_id) AS hashes
+FROM global_files
+GROUP BY url
+HAVING count(DISTINCT hash_id) > 1
+ORDER BY distinct_hashes DESC, url;
+```
+
+An empty result needs no action. Treat non-empty rows as an audit finding, not
+an automatic deletion list: inspect the current object content, PostgreSQL
+references, and backups before repairing anything. ChatHub does not delete or
+rewrite these historical rows automatically because the database alone cannot
+determine which overwritten object version is correct.
 
 ---
 
