@@ -2,9 +2,11 @@
 
 ChatHub separates **topic-level compaction** from **assistant-level memory**.
 
-## Assistant → Context
+## Assistant → Memory
 
-Open **Assistant** (pick the agent) → **Context** (session sidebar tab). The form has two titled groups, **Compact** and **Memory**; after edits, click **Save**.
+Open **Assistant** (pick the agent) → **Memory**. The page combines the assistant-memory controls with two titled settings groups, **Compact** and **Memory**.
+
+The **Enable assistant memory** switch is the master control for that assistant. When it is off, ChatHub does not inject fixed or dynamic memory, run memory rollups, or offer the model's memory tools. The remaining compaction settings still work independently.
 
 ### 1. Compact
 
@@ -19,23 +21,33 @@ Assist preset, token auto-compact, compact threshold, and daily topic note.
 Stored-summary behavior and assistant-memory automation.
 
 - **Topic snippets** — When on, stores short snippet text on each topic so the model can reuse prior summaries.
-- **Periodic assistant memory merge** — At most once per UTC day per browser (`localStorage`), runs the same merge as Generate assistant memory from topics when the UI is idle.
+- **Periodic assistant memory merge** — At most once per local calendar day per assistant and account in this browser, runs the same incremental rollup as **Regenerate** when the UI is idle.
 
-### 3. Assistant memory (all chats)
+### 3. Fixed memory
 
-Persistent notes for this assistant across every chat/topic that uses it. The text is stored in PostgreSQL and injected into requests.
+User-curated facts, preferences, and standing instructions that remain available across every chat with this assistant.
 
-- **Save assistant memory** after manual edits.
-- **Generate assistant memory from topics** calls the system history-compress model, merges prior assistant memory with topic compaction summaries from all sessions linked to this agent, then overwrites this box.
-- If the button does "nothing useful," topics likely have no `historySummary` yet: enable compression under **Assistant → Chat**, chat or compact from the green token badge until summaries exist.
+- Use **Add memory** to create one entry, or edit and delete individual cards. Entries are numbered automatically and renumbered after deletion.
+- Use **Edit** for the raw document view when you need free-form Markdown. Saving that view also normalizes numbered entries without changing free-form lines.
+- In a normal one-to-one chat, the model can add, correct, or remove fixed-memory entries when appropriate. These memory actions are hidden from the plugin picker and are not offered for group/member requests.
+- Ask the assistant explicitly to forget something when you want it removed. The model verifies the current entry before an update or deletion so a stale number cannot overwrite the wrong memory.
 
-### 4. Current topic compaction (this session)
+### 4. Dynamic memory
 
-Read-only preview of the active topic's rolling summary; it changes when you switch topics.
+Durable facts extracted from topic compaction summaries. ChatHub maintains this tier incrementally and avoids copying information already present in fixed memory.
+
+- **Regenerate** reads new or changed topic summaries across sessions linked to this assistant. It may report no changes when nothing new is durable enough to keep.
+- **Restore previous** swaps in the one saved prior version, so using it again can redo the replacement.
+- You can also edit and save the text directly, copy it, or clear it.
+- If **Regenerate** has nothing useful to process, enable **Limit history messages** and **Summarize history** under **Assistant → Chat**, then chat or use **Compact now** from the token badge until topic summaries exist.
+
+### 5. Current topic summary
+
+Topic compaction is scoped to the topic rather than the assistant settings. Open its read-only viewer from the token-badge popover for the active topic, or from a summarized topic's menu. The viewer includes the summary, model tag, and copy/export action.
 
 ## Short Setup Path
 
-**Assistant → Chat** → turn on **Limit history** + **Summarize history** → chat (or compact) until summaries exist → **Assistant → Context** → adjust **Compact** and **Memory** → **Save** → optional **Save assistant memory** / **Generate assistant memory from topics**.
+**Assistant → Memory** → leave **Enable assistant memory** on → add any fixed facts → adjust **Compact** and **Memory** → **Save**. For dynamic memory, also enable **Limit history messages** + **Summarize history** under **Assistant → Chat**, create or compact some topic history, then use **Regenerate**.
 
 ## Topic Compaction (per topic)
 
@@ -54,8 +66,8 @@ Read-only preview of the active topic's rolling summary; it changes when you swi
 
 ## Assistant Memory (per agent, cross-session)
 
-- Stored on the agent row as `assistant_memory` (migration `0043_add_agent_assistant_memory.sql`). Injected into chat context **before** the active topic's compaction block.
-- **Manual rollup** — **Assistant → Context** → "Generate assistant memory from topics" calls the system history-compress model to merge prior assistant memory with non-empty topic `historySummary` rows from all sessions linked to this `agentId`.
-- **Periodic rollup** — optional switch: at most once per UTC day per agent.
-- Rollup reads the newest capped set of summarized topics and normalizes the model output into a concise assistant-memory document before saving.
-- Rollup **requires** topics to already have compaction summaries; topics without `historySummary` are skipped.
+- Each assistant has separate **fixed** and **dynamic** memory stored in PostgreSQL. Both are injected before the active topic's compaction summary when the assistant-memory master switch is on.
+- Fixed memory changes only through user or model memory actions. Automatic rollups treat it as context and do not rewrite it.
+- Dynamic rollups process the newest capped set of topic summaries, remember per-topic progress, and retry transient failures with backoff. Topics without a summary are skipped.
+- Manual and periodic rollups share one in-flight job. The job continues for its original assistant if you navigate to another session, but an account switch cancels it.
+- Dynamic memory keeps one previous-version backup for **Restore previous**. A successful no-change run does not replace the document.
