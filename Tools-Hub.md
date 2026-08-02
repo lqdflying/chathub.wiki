@@ -11,18 +11,21 @@ Skills are user-installed instruction bundles; the picker and hidden
 
 ### Picbed
 
-Image hosting tool at `/tools/picbed`:
+Image and video hosting tool at `/tools/picbed`:
 
-- Upload via paste, drag-and-drop, or file select
-- Auto-copies URL to clipboard on upload
-- Paginated grid view (20 per page) with timestamps
-- Lightbox image preview
+- Upload one or more images or videos via file select, drag-and-drop, or
+  Ctrl+V / Command+V paste
+- Videos may be up to 20 MiB, inclusive; larger videos and unsupported files
+  are skipped while valid files in the same batch continue
+- Auto-copies successful URLs to the clipboard, one URL per line
+- Paginated media grid (20 per page) with timestamps
+- Lightbox image preview and native inline video controls without autoplay
 - S3-backed storage
 
-Picbed images and upload batches belong to the active account. Signing out or
+Picbed media and upload batches belong to the active account. Signing out or
 switching accounts immediately clears the visible gallery and cancels any
 in-progress batch before the new account loads. If an account changes after a
-file reaches object storage, ChatHub does not create that image record for the
+file reaches object storage, ChatHub does not create that media record for the
 new account; upload the file again after the account switch finishes.
 
 **Requires S3 environment variables:**

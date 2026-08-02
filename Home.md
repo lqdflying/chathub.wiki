@@ -15,7 +15,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 | Browser login (no OAuth) | ❌ Not supported | ✅ Username/password or token login page built-in |
 | Model bank | Upstream releases | Extended: Claude 4.x, GPT-5.x, Gemini 3.x, Kimi K2.x, MiniMax, DeepSeek |
 | Tools Hub | ❌ Not present | ✅ Built-in (Picbed, API Tester + extensible sidebar) |
-| Picbed | ❌ Not present | ✅ Image hosting with S3, auto URL copy |
+| Picbed | ❌ Not present | ✅ Image and video hosting with S3, auto URL copy |
 | API Tester | ❌ Not present | ✅ Browser-based REST API client at `/tools/apitest` |
 | Changelog page | Enabled | Disabled (skips external fetch at build time) |
 | Mobile `Me` help shortcuts | Changelog, Feedback, User Manual | Removed from `Me`; destinations remain available elsewhere |
@@ -43,7 +43,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 - **Built-in credentials login** — username/password or token login page, no external OAuth service needed
 - **Tools Hub** — dedicated sidebar section for utility tools
 - **Input Markdown rendering** — enable or disable live composer formatting in **Settings → Common → Chat Appearance**
-- **Picbed** — image hosting with S3, drag-and-drop, auto URL copy
+- **Picbed** — image and video hosting with S3, select/drag/paste upload, auto URL copy
 - **API Tester** — full REST API client
 - **Extended model bank** — latest Claude, GPT-5.x, Gemini 3.x, Kimi K2.x, MiniMax, DeepSeek
 - **Memory and context compaction** — assistant presets, auto-compact, manual compact, daily note, archives, assistant memory
