@@ -36,6 +36,10 @@ Registry results are metadata-only until installed. Installation is rejected if
 the downloaded document's frontmatter `name` does not match the registry
 identifier.
 
+Installing byte-identical content under a second identifier is rejected with a
+clear conflict message. Source documents that are malformed, unavailable, or
+larger than 128 KiB are also reported as actionable install errors.
+
 ## Enable and activate
 
 An installed skill is not automatically active. Open an assistant's Skills tab
@@ -51,11 +55,20 @@ metadata. Unknown commands stay in the text and show a warning. Group turns
 apply the same rule across the participating assistants and then keep each
 member's activation scoped to that member.
 
+Choosing a skill from the editor slash menu checks it in the Sparkles picker;
+it does not insert or rewrite command text in the draft. Manually typed commands
+continue to work. Sending a known command by itself with no attachment does
+nothing and preserves both the draft and pending skill choices.
+
 Picker choices are kept with the current session, topic, and thread while a
 message is being drafted. Switching chats does not carry those choices into the
 other draft, and sending clears only the choices for the conversation sent.
 Skill activation applies to that user turn; an older turn does not reactivate a
 skill on a later message.
+
+ChatHub resolves at most the first 16 distinct, enabled skill activations in a
+turn. Additional selections are ignored in their existing order instead of
+failing the whole message.
 
 The model also sees a hidden `lobe-skill-loader` builtin whenever the assistant
 has enabled skills. It can call `load_skill` with an enabled identifier to load
