@@ -2,6 +2,11 @@
 
 ChatHub includes a dedicated left-sidebar section (Wrench icon) for utility tools, with its own sub-navigation panel.
 
+Chat conversations also expose an Agent Skills picker beside the tool picker.
+Skills are user-installed instruction bundles; the picker and hidden
+`load_skill` builtin use the same lazy-loading contract described in
+[Agent Skills](Skills).
+
 ## Built-in Tools
 
 ### Picbed

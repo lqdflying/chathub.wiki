@@ -14,6 +14,7 @@
 - [Tools Hub](Tools-Hub)
 - [MCP OAuth](MCP-OAuth)
 - [MCP Management](MCP-Management)
+- [Agent Skills](Skills)
 - [Database](Database)
 - [Development](Development)
 - [Debug and Diagnostics](Debug-and-Diagnostics)

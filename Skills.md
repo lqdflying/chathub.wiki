@@ -1,0 +1,66 @@
+# Agent Skills
+
+ChatHub skills are installable `SKILL.md` instruction bundles. Open Settings ->
+Skills to manage them. The page shows installed metadata in the left panel and
+the selected skill's source, hash, and activation details in the right panel.
+
+## Install a skill
+
+Use **Install from URL** with an HTTPS URL to a raw Markdown file, a GitHub
+repository/blob/tree URL, or a configured registry result. GitHub repository
+and directory links are resolved to `SKILL.md` automatically. The server does
+not follow redirects, rejects URLs with credentials, performs SSRF-safe
+fetching, and limits the document to 128 KiB.
+
+The document needs YAML frontmatter with a valid lowercase identifier, a
+description, and a non-empty Markdown body:
+
+```md
+---
+name: concise-skill-name
+description: One sentence describing when to use it.
+---
+Instructions for the model...
+```
+
+The installed record includes a SHA-256 content hash. Reinstalling the same
+identifier replaces its metadata and body; uninstall removes the user's copy.
+
+If `SKILLS_INDEX_URL` is set on the server, entering at least two search
+characters also searches that JSON registry. A registry can be an array or an
+object with `skills`, `items`, or `results`, and each result must provide an
+identifier, description, and HTTPS source (or GitHub repository/path/ref).
+Registry results are metadata-only until installed.
+
+## Enable and activate
+
+An installed skill is not automatically active. Open an assistant's Skills tab
+and enable the skills that assistant may use. During a turn, choose enabled
+skills from the Sparkles picker or use leading slash commands:
+
+```text
+/reviewer /summarizer Please inspect this change
+```
+
+Recognized commands are removed from the user text and recorded in message
+metadata. Unknown commands stay in the text and show a warning. Group turns
+apply the same rule across the participating assistants and then keep each
+member's activation scoped to that member.
+
+The model also sees a hidden `lobe-skill-loader` builtin whenever the assistant
+has enabled skills. It can call `load_skill` with an enabled identifier to load
+one full instruction body dynamically. The loader is not shown in the regular
+tool list.
+
+Only activated skills load their full body. Normal requests read metadata only,
+and an enabled but unselected skill cannot change the prompt. This boundary is
+implemented in the chat service and `SkillInstructionsProvider`.
+
+## Troubleshooting
+
+- A skill missing from the picker is either not installed, not enabled for the
+  current assistant, or has an invalid identifier in its frontmatter.
+- A URL install error can indicate a non-HTTPS source, a redirect, a private
+  network target, oversized content, or invalid frontmatter.
+- Registry search is disabled when `SKILLS_INDEX_URL` is unset. The registry
+  endpoint must return JSON over HTTPS.
