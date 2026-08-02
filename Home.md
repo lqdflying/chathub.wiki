@@ -42,6 +42,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 
 - **Built-in credentials login** — username/password or token login page, no external OAuth service needed
 - **Tools Hub** — dedicated sidebar section for utility tools
+- **Input Markdown rendering** — enable or disable live composer formatting in **Settings → Common → Chat Appearance**
 - **Picbed** — image hosting with S3, drag-and-drop, auto URL copy
 - **API Tester** — full REST API client
 - **Extended model bank** — latest Claude, GPT-5.x, Gemini 3.x, Kimi K2.x, MiniMax, DeepSeek

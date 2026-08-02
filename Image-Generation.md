@@ -9,7 +9,8 @@ feature is enabled.
 - On desktop, select **Image** in the left navigation.
 - On mobile, select the middle **Image** tab in the bottom navigation.
 
-Discover remains available as a separate desktop action and direct route.
+Discover is no longer a primary desktop or mobile action. Existing direct links
+remain available for compatibility.
 
 ## Create an image
 

@@ -14,7 +14,7 @@ Navigate to Settings (gear icon) → MCP library. This page lists all installed 
 
 The MCP library uses a split layout:
 
-- **Left panel**: Scrollable list of installed MCP plugins with a search bar and action buttons (Add MCP Plugin, MCP Library).
+- **Left panel**: Scrollable list of installed MCP plugins with a search bar and an **Add MCP Plugin** action.
 - **Right panel**: Detail view for the selected plugin showing metadata, configuration, and action buttons (Edit, Uninstall).
 
 When no plugin is selected, the right panel shows an empty state prompting you to select a plugin.
@@ -23,7 +23,7 @@ When no plugin is selected, the right panel shows an empty state prompting you t
 
 ## Installing MCP Plugins
 
-### From the MCP Library
+### From Settings
 
 1. Click **Add MCP Plugin**
 2. Enter the plugin name, description, and MCP server URL
@@ -32,10 +32,6 @@ When no plugin is selected, the right panel shows an empty state prompting you t
    - **API Key**: Enter the API key directly.
    - **None**: No authentication required.
 4. Save
-
-### From the Plugin Store
-
-Click **MCP Library** to browse available plugins from the marketplace. Install with one click.
 
 ---
 
@@ -126,4 +122,4 @@ Always call `useFetchInstalledPlugins()` to load the installed plugin list from 
 
 ## Empty State
 
-When no MCP plugins are installed, the page shows an empty state with buttons to add a plugin or open the MCP library.
+When no MCP plugins are installed, the page shows an empty state with an **Add MCP Plugin** button.
