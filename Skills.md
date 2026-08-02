@@ -1,20 +1,20 @@
 # Agent Skills
 
-ChatHub skills are installable `SKILL.md` instruction bundles. Open Settings ->
-Skills to manage them. On desktop, the page shows installed metadata in the
-left panel and the selected skill's source, hash, and activation details in the
-right panel. On mobile, open Skills from the Settings menu and tap an installed
-skill to open its details.
+ChatHub skills are globally installed `SKILL.md` instruction bundles. Open
+Settings -> Skills to install, edit, or remove them. On desktop, select a skill
+from the left panel to see its description and source. On mobile, open Skills
+from the Settings menu and tap an installed skill to open its details. Internal
+content hashes are not shown in either layout.
 
-Skills are enabled by default. Operators can hide the Skills settings,
-assistant tab, ChatInput picker, and editor skill suggestions with:
+Skills are enabled by default. Operators can hide the Skills settings and
+ChatInput picker with:
 
 ```env
 FEATURE_FLAGS="-skills"
 ```
 
-Disabling the interface does not remove installed skills or erase existing
-assistant configuration. Re-enable the flag to restore those controls.
+Disabling the interface does not remove installed skills. Re-enable the flag to
+restore those controls.
 
 ## Install a skill
 
@@ -47,10 +47,9 @@ description: One sentence describing when to use it.
 Instructions for the model...
 ```
 
-The installed record includes a SHA-256 content hash. Reinstalling the same
-identifier replaces its metadata and body. Uninstall removes the user's copy
-and disables that identifier on assistants that used it, so reinstalling it
-later does not silently enable it again.
+The installed record keeps an internal SHA-256 content hash. Reinstalling the
+same identifier replaces its metadata and body. Uninstall removes the user's
+copy and any pending composer selection for it.
 
 If `SKILLS_INDEX_URL` is set on the server, entering at least two search
 characters also searches that JSON registry. A registry can be an array or an
@@ -64,53 +63,42 @@ Installing byte-identical content under a second identifier is rejected with a
 clear conflict message. Source documents that are malformed, unavailable, or
 larger than 128 KiB are also reported as actionable install errors.
 
+## Edit a skill
+
+Select an installed skill and use the pencil button. The identifier is fixed,
+while the description and Markdown instructions can be edited. Saving validates
+the same format and size limits used during installation, preserves the original
+source information, and refreshes the installed list.
+
 ## Enable and activate
 
-An installed skill is not automatically active. Open an assistant's Skills tab
-and enable the skills that assistant may use. During a turn, choose enabled
-skills from the Sparkles picker in the composer toolbar or use leading slash
-commands. The picker is available in the mobile composer and in regular group
-chats as well as single-assistant desktop chats:
+An installed skill is not automatically active. Use the Sparkles button in the
+topic composer and check the globally installed skills that conversation should
+use. The same picker is available in desktop, mobile, single-assistant, and
+group chats.
 
-```text
-/reviewer /summarizer Please inspect this change
-```
+Selections stay with that session, topic, and thread across messages and in-app
+navigation until manually unchecked. They reset after a browser reload or
+account change. Uninstalling a skill also removes it from saved in-memory
+selections.
 
-Recognized commands are removed from the user text and recorded in message
-metadata. Unknown commands stay in the text and show a warning. Group turns
-apply the same rule across the participating assistants and then keep each
-member's activation scoped to that member.
+Skill names are not slash commands. Input such as `/reviewer` is sent as normal
+message text and does not activate the skill. Other editor slash actions remain
+available.
 
-Choosing a skill from the editor slash menu checks it in the Sparkles picker;
-it does not insert or rewrite command text in the draft. Manually typed commands
-continue to work. Sending a known command by itself with no attachment does
-nothing and preserves both the draft and pending skill choices.
-
-Picker choices are kept with the current session, topic, and thread while a
-message is being drafted. Switching chats does not carry those choices into the
-other draft, and sending clears only the choices for the conversation sent.
-Skill activation applies to that user turn; an older turn does not reactivate a
-skill on a later message.
-
-ChatHub resolves at most the first 16 distinct, enabled skill activations in a
+ChatHub resolves at most the first 16 distinct, checked skill activations in a
 turn. Additional selections are ignored in their existing order instead of
 failing the whole message.
 
-The model also sees a hidden `lobe-skill-loader` builtin whenever the assistant
-has enabled skills. It can call `load_skill` with an enabled identifier to load
-one full instruction body dynamically. The loader is not shown in the regular
-tool list. Its saved chat result contains only a compact loaded marker; the full
-instruction body is resolved for the continuation rather than stored in the
-conversation.
-
-Only activated skills load their full body. Normal requests read metadata only,
-and an enabled but unselected skill cannot change the prompt. This boundary is
-implemented in the chat service and `SkillInstructionsProvider`.
+Only checked skills load their full body. Unchecked skills are not disclosed to
+the model and cannot be activated by a hidden loader. Older conversations may
+still display compact historical loader rows, but those rows cannot activate a
+skill.
 
 ## Troubleshooting
 
-- A skill missing from the picker is either not installed, not enabled for the
-  current assistant, or has an invalid identifier in its frontmatter.
+- A skill missing from the picker is either not installed, still loading, or
+  hidden because the Skills feature flag is disabled.
 - A `.skill` upload error can indicate an invalid ZIP package, an unsafe archive
   path, a missing or duplicate `SKILL.md`, a folder/frontmatter name mismatch,
   invalid UTF-8, or an archive or instruction file over its limit.
