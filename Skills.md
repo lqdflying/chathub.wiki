@@ -24,13 +24,17 @@ Instructions for the model...
 ```
 
 The installed record includes a SHA-256 content hash. Reinstalling the same
-identifier replaces its metadata and body; uninstall removes the user's copy.
+identifier replaces its metadata and body. Uninstall removes the user's copy
+and disables that identifier on assistants that used it, so reinstalling it
+later does not silently enable it again.
 
 If `SKILLS_INDEX_URL` is set on the server, entering at least two search
 characters also searches that JSON registry. A registry can be an array or an
 object with `skills`, `items`, or `results`, and each result must provide an
 identifier, description, and HTTPS source (or GitHub repository/path/ref).
-Registry results are metadata-only until installed.
+Registry results are metadata-only until installed. Installation is rejected if
+the downloaded document's frontmatter `name` does not match the registry
+identifier.
 
 ## Enable and activate
 
@@ -47,10 +51,18 @@ metadata. Unknown commands stay in the text and show a warning. Group turns
 apply the same rule across the participating assistants and then keep each
 member's activation scoped to that member.
 
+Picker choices are kept with the current session, topic, and thread while a
+message is being drafted. Switching chats does not carry those choices into the
+other draft, and sending clears only the choices for the conversation sent.
+Skill activation applies to that user turn; an older turn does not reactivate a
+skill on a later message.
+
 The model also sees a hidden `lobe-skill-loader` builtin whenever the assistant
 has enabled skills. It can call `load_skill` with an enabled identifier to load
 one full instruction body dynamically. The loader is not shown in the regular
-tool list.
+tool list. Its saved chat result contains only a compact loaded marker; the full
+instruction body is resolved for the continuation rather than stored in the
+conversation.
 
 Only activated skills load their full body. Normal requests read metadata only,
 and an enabled but unselected skill cannot change the prompt. This boundary is
@@ -61,6 +73,7 @@ implemented in the chat service and `SkillInstructionsProvider`.
 - A skill missing from the picker is either not installed, not enabled for the
   current assistant, or has an invalid identifier in its frontmatter.
 - A URL install error can indicate a non-HTTPS source, a redirect, a private
-  network target, oversized content, or invalid frontmatter.
+  network target, oversized content, invalid frontmatter, or a registry/name
+  mismatch.
 - Registry search is disabled when `SKILLS_INDEX_URL` is unset. The registry
   endpoint must return JSON over HTTPS.
