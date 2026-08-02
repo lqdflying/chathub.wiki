@@ -4,6 +4,16 @@ ChatHub skills are installable `SKILL.md` instruction bundles. Open Settings ->
 Skills to manage them. The page shows installed metadata in the left panel and
 the selected skill's source, hash, and activation details in the right panel.
 
+Skills are enabled by default. Operators can hide the Skills settings,
+assistant tab, ChatInput picker, and editor skill suggestions with:
+
+```env
+FEATURE_FLAGS="-skills"
+```
+
+Disabling the interface does not remove installed skills or erase existing
+assistant configuration. Re-enable the flag to restore those controls.
+
 ## Install a skill
 
 Use **Install from URL** with an HTTPS URL to a raw Markdown file, a GitHub
