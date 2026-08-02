@@ -1,8 +1,10 @@
 # Agent Skills
 
 ChatHub skills are installable `SKILL.md` instruction bundles. Open Settings ->
-Skills to manage them. The page shows installed metadata in the left panel and
-the selected skill's source, hash, and activation details in the right panel.
+Skills to manage them. On desktop, the page shows installed metadata in the
+left panel and the selected skill's source, hash, and activation details in the
+right panel. On mobile, open Skills from the Settings menu and tap an installed
+skill to open its details.
 
 Skills are enabled by default. Operators can hide the Skills settings,
 assistant tab, ChatInput picker, and editor skill suggestions with:
@@ -16,11 +18,23 @@ assistant configuration. Re-enable the flag to restore those controls.
 
 ## Install a skill
 
-Use **Install from URL** with an HTTPS URL to a raw Markdown file, a GitHub
-repository/blob/tree URL, or a configured registry result. GitHub repository
-and directory links are resolved to `SKILL.md` automatically. The server does
-not follow redirects, rejects URLs with credentials, performs SSRF-safe
-fetching, and limits the document to 128 KiB.
+Select **Install skill**, then choose one of these sources:
+
+- **Local file** uploads a `.skill` package from your laptop. Packages exported
+  by Claude are supported when they contain either `SKILL.md` at the archive
+  root or `<skill-name>/SKILL.md`. The archive can be up to 30 MiB and contain
+  up to 1024 files; `SKILL.md` itself is limited to 128 KiB.
+- **URL** accepts an HTTPS URL to a raw Markdown file, a GitHub
+  repository/blob/tree URL, or a configured registry result. GitHub repository
+  and directory links are resolved to `SKILL.md` automatically. The server does
+  not follow redirects, rejects URLs with credentials, performs SSRF-safe
+  fetching, and limits the document to 128 KiB.
+
+Local packages currently import only the instructions in `SKILL.md`. Bundled
+scripts, references, assets, and other files are skipped, and ChatHub shows a
+warning with the number of skipped files after installation. Skills that depend
+on those files may not work as intended; use an instruction-only package or
+move the required information into `SKILL.md`.
 
 The document needs YAML frontmatter with a valid lowercase identifier, a
 description, and a non-empty Markdown body:
@@ -54,7 +68,9 @@ larger than 128 KiB are also reported as actionable install errors.
 
 An installed skill is not automatically active. Open an assistant's Skills tab
 and enable the skills that assistant may use. During a turn, choose enabled
-skills from the Sparkles picker or use leading slash commands:
+skills from the Sparkles picker in the composer toolbar or use leading slash
+commands. The picker is available in the mobile composer and in regular group
+chats as well as single-assistant desktop chats:
 
 ```text
 /reviewer /summarizer Please inspect this change
@@ -95,6 +111,9 @@ implemented in the chat service and `SkillInstructionsProvider`.
 
 - A skill missing from the picker is either not installed, not enabled for the
   current assistant, or has an invalid identifier in its frontmatter.
+- A `.skill` upload error can indicate an invalid ZIP package, an unsafe archive
+  path, a missing or duplicate `SKILL.md`, a folder/frontmatter name mismatch,
+  invalid UTF-8, or an archive or instruction file over its limit.
 - A URL install error can indicate a non-HTTPS source, a redirect, a private
   network target, oversized content, invalid frontmatter, or a registry/name
   mismatch.
