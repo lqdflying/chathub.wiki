@@ -250,7 +250,10 @@ volumes:
   - ./data/postgres:/var/lib/postgresql/data
 ```
 
-Back up this directory before major upgrades. The application image is stateless; all user data (conversations, settings, uploaded files, OAuth tokens) lives in PostgreSQL.
+Back up this directory before major upgrades. The application image is
+stateless. Relational data such as conversations, settings, file records, and
+OAuth tokens lives in PostgreSQL; uploaded binary objects live in the configured
+S3-compatible storage.
 
 ChatHub also provides a user-level JSON backup under **Settings → Storage**.
 That workflow covers core settings and conversations but intentionally excludes
@@ -308,6 +311,16 @@ and constraint convergence are transactional and idempotent.
 ---
 
 ## Upgrade Procedure
+
+### Moving from a retired browser-local edition
+
+Current images require PostgreSQL and do not open browser PGlite or
+IndexedDB/Dexie databases. Before replacing an old local edition, create its
+JSON export from the original browser profile. After deploying ChatHub and
+signing in, restore the file from **Settings -> Storage**. There is no automatic
+container migration from browser database files. See
+[Data Backup and Restore](Data-Backup-and-Restore) for compatibility and
+credential-key requirements.
 
 1. **Back up your PostgreSQL volume** before upgrading.
 2. Pull the new image: `docker pull docker.io/lqdflying/chathub:latest`

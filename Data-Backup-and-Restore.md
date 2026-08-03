@@ -72,13 +72,30 @@ or missing secret stops the import with a credential-key mismatch error.
 
 - Current version 2 backups include their format, application version, source
   database migration hash, export time, and credential strategy.
-- Known older database backups and legacy configuration exports remain
-  importable.
+- New exports always identify PostgreSQL as their source database.
+- Known version 2 PGlite exports and unversioned version 1 exports from the
+  older IndexedDB/Dexie edition remain importable. This is import compatibility
+  only; ChatHub no longer runs either browser database.
 - Backups from a newer database require upgrading ChatHub first.
 - Unknown migration hashes, future backup formats, unsupported version 2
   tables, and malformed JSON are rejected before import.
 - Non-empty derived tables from old backups are listed as ignored rather than
   reported as restored.
+
+## Moving from an old browser-local edition
+
+The current server cannot read IndexedDB or PGlite data directly from an old
+browser profile. Before clearing or removing the old edition:
+
+1. Open the old edition in the browser profile that contains the data.
+2. Create and retain its JSON export.
+3. Deploy the current ChatHub image with PostgreSQL and sign in as the target
+   account.
+4. Import the JSON file from **Settings -> Storage**.
+
+Do not copy browser database files into the container; there is no automatic
+startup migration for them. When no JSON export exists, use the old application
+version to create one before moving to the current server deployment.
 
 ## Troubleshooting
 

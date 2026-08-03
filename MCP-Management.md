@@ -2,6 +2,10 @@
 
 ChatHub provides a settings page for managing MCP plugins at Settings → MCP library. It uses a two-panel layout (list + detail) for browsing installed plugins.
 
+ChatHub supports Streamable HTTP MCP servers only. The application server owns
+the MCP connection, OAuth credentials, protocol client, and tool-result
+persistence. It does not start local commands or provide stdio MCP transport.
+
 ---
 
 ## Access
@@ -32,6 +36,9 @@ When no plugin is selected, the right panel shows an empty state prompting you t
    - **API Key**: Enter the API key directly.
    - **None**: No authentication required.
 4. Save
+
+Marketplace entries that provide only a local command are not shown. Custom
+manifests without an HTTP URL are rejected.
 
 ---
 
@@ -65,6 +72,10 @@ Click a plugin in the left panel, then click **Edit** in the detail panel. This 
 ## Uninstalling MCP Plugins
 
 Select a plugin, then click **Uninstall** in the detail panel. This removes the plugin from the database and the installed list.
+
+An existing plugin record created by an older desktop edition may still contain
+a stdio command. ChatHub marks that record unsupported and allows it to be
+removed, but it cannot connect to or edit it into a runnable local process.
 
 ---
 

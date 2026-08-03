@@ -1,5 +1,10 @@
 # Database
 
+ChatHub uses PostgreSQL exclusively. The browser and installed PWA are clients
+of the server API; there is no PGlite, IndexedDB/Dexie, or Electron database
+runtime. Old local-edition JSON exports are handled only by the account import
+workflow under **Settings -> Storage**.
+
 ## Migration System
 
 - Migrations live in `packages/database/migrations/` and are baked into the Docker image

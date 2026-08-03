@@ -13,17 +13,15 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **MCP Service**                    | `CHATHUB_DEBUG=1`                             | Tool call timing + counts                                                  | Yes                  |
 | **Chat Router**                    | `CHATHUB_DEBUG=1`                             | Message routing timing                                                     | Yes                  |
 | **MCP OAuth**                      | `DEBUG=lobe-mcp:oauth-service`                | OAuth flow status                                                          | Yes                  |
-| **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for local, MCP, delegated, and server tools | Yes                  |
+| **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
 | **Search**                         | `DEBUG=lobe-search:*`                         | Search request bodies                                                      | No                   |
-| **OIDC**                           | `DEBUG=lobe-oidc:handoff`                     | Handoff route                                                              | Yes                  |
 | **OIDC Adapter**                   | `DEBUG=lobe-oidc:adapter`                     | Session payloads                                                           | No                   |
 | **Group Chat** (browser)           | `NEXT_PUBLIC_CHATHUB_DEBUG=1`                 | Instructions + decisions                                                   | No                   |
 | **Chat input / text suggestions** (browser) | visit any page with `?replacement_debug=1` | On-page overlay of raw input events + suggestion routing decisions | Yes |
 | **Auth Adapter**                   | `DEBUG=lobe-next-auth:api:auth:adapter`       | Adapter request data                                                       | No                   |
-| **Electron IPC**                   | `DEBUG=electron-server-ipc:*`                 | File contents                                                              | No                   |
 | **Provider Streams**               | `DEBUG_OPENAI_CHAT_COMPLETION=1`              | Raw stream chunks                                                          | No                   |
 | **Provider Request Shape**         | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs                         | No                   |
 | **Provider Cache**                 | provider-specific `DEBUG_*_CACHE=1`           | Keyed request/usage correlations and normalized cache status               | Yes                  |
@@ -115,7 +113,7 @@ LOG_LEVEL=warn # Pino stays at warn even if CHATHUB_DEBUG=1
 
 ## CHATHUB_TOOLS_DEBUG (Server — Tool + MCP, PII-Safe)
 
-A single server-side switch for structured, privacy-safe lifecycle events across MCP, application built-ins, default/markdown/standalone plugins, delegated provider tools, and server-agent tools. It works standalone (no need to also set `CHATHUB_DEBUG=1`). It does not lower Pino or auto-enable broad legacy `debug()` namespaces. Set it as a container env var and recreate the service; no rebuild is needed.
+A single server-side switch for structured, privacy-safe lifecycle events across HTTP MCP, application built-ins, default/markdown/standalone plugins, delegated provider tools, and server-agent tools. It works standalone (no need to also set `CHATHUB_DEBUG=1`). It does not lower Pino or auto-enable broad legacy `debug()` namespaces. Set it as a container env var and recreate the service; no rebuild is needed.
 
 ```bash
 CHATHUB_TOOLS_DEBUG=1       # safe set
@@ -345,7 +343,6 @@ The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full 
 | `lobe-server:discover`     | Plugin discovery operations                           |
 | `lobe-mcp:oauth-discovery` | MCP OAuth metadata discovery (URLs only)              |
 | `lobe-mcp:oauth-service`   | MCP OAuth token exchange/refresh (status/timing only) |
-| `lobe-oidc:handoff`        | OIDC handoff route                                    |
 | `config-router`            | Config router operations                              |
 | `lobe-cost:*`              | Cost calculation numbers                              |
 
@@ -360,7 +357,6 @@ The codebase contains 70+ debug namespaces. Many use `%O` or `%o` to print full 
 | `lobe-trpc:*`           | Context params including auth headers              | Auth tokens           |
 | `lobe-chat:*`           | Instructions, agent config, supervisor decisions   | System roles, prompts |
 | `context-engine:*`      | System roles, input templates, vision descriptions | Prompt fragments      |
-| `electron-server-ipc:*` | Request params including file contents             | Base64 file data      |
 
 ---
 

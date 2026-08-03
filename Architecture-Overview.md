@@ -14,6 +14,18 @@ ChatHub is a Next.js 15 + React 19 application using a hybrid App Router + SPA a
 - **Testing**: Vitest + Testing Library (unit), Playwright + Cucumber (e2e)
 - **Monorepo**: pnpm workspaces; use `bun` for scripts, `bunx` for executables
 
+## Runtime Boundary
+
+ChatHub has one deployment mode: the Next.js application server backed by
+PostgreSQL. Browsers, mobile browsers, and installed PWAs all use the same
+server APIs. ChatHub does not ship an Electron desktop client, a PGlite database
+in the browser, or the older IndexedDB/Dexie local edition.
+
+Browser `localStorage` may still hold transient interface preferences, but it is
+not an account database. Durable conversations, settings, plugins, and OAuth
+state belong to PostgreSQL. Legacy JSON exports can be imported into a current
+account; see [Data Backup and Restore](Data-Backup-and-Restore).
+
 ---
 
 ## Repo Layout
