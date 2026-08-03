@@ -104,8 +104,10 @@ After a request is accepted, ChatHub opens the Image Topic, clears the submitted
 prompt, and keeps queued image tiles visible while generation continues in the
 background. On mobile, task-status updates do not pull the viewport away from
 those tiles or beneath the prompt. Topic synchronization and thumbnail polling
-remain active even when the **Image Topics** drawer has never been opened, so a
-completed generation also fills the new topic's thumbnail automatically.
+remain active even when the **Image Topics** drawer has never been opened. New
+topics are registered under their permanent ID before generation starts, so the
+topic opens immediately, its title is generated, queued tiles stay visible, and
+a completed generation fills its thumbnail automatically.
 
 ## Image topics
 
@@ -244,7 +246,7 @@ batch after the new submission is accepted.
 | Regenerate says a stored reference format is ambiguous | The batch predates reference-format tracking. Use **Reuse Settings**, remove and add the reference image again, then submit a new generation. ChatHub leaves the original results unchanged. |
 | Regenerate reports that cleanup failed | The replacement was accepted, but some old failed records may remain. Refresh the Image Topic to reconcile the batch; successful originals are preserved. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
-| Queued tiles or the completed topic thumbnail do not appear on mobile | Upgrade to a current ChatHub image and reopen **Image** once. Current versions keep topic synchronization and generation polling active without opening **Image Topics**. |
+| A new mobile Image Topic stays untitled or generation continues only in the background | Upgrade to a current ChatHub image and reopen **Image** once. Current versions register the permanent topic before title generation and keep its queued tiles active without opening **Image Topics**. |
 | Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
 | `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
