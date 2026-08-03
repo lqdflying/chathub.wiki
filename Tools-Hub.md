@@ -18,7 +18,8 @@ Image and video hosting tool at `/tools/picbed`:
 - Videos may be up to 20 MiB, inclusive; larger videos and unsupported files
   are skipped while valid files in the same batch continue
 - Auto-copies successful URLs to the clipboard, one URL per line
-- Paginated media grid (20 per page) with timestamps
+- Responsive media pagination (20 per page) with numbered desktop controls,
+  compact mobile controls, direct page entry, and first/last-page jumps
 - Lightbox image preview and native inline video controls without autoplay
 - Deleting a media record requires confirmation and reports success or failure; failed items
   remain in the gallery
