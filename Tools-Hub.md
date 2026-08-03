@@ -20,7 +20,8 @@ Image and video hosting tool at `/tools/picbed`:
 - Auto-copies successful URLs to the clipboard, one URL per line
 - Paginated media grid (20 per page) with timestamps
 - Lightbox image preview and native inline video controls without autoplay
-- Deleting a media record requires confirmation
+- Deleting a media record requires confirmation and reports success or failure; failed items
+  remain in the gallery
 - S3-backed storage
 
 Picbed media and upload batches belong to the active account. Signing out or
