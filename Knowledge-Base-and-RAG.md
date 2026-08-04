@@ -22,7 +22,9 @@ Custom models must return exactly 1,024 finite numeric values for every input.
 ## Configure for the deployment
 
 Set all three required variables together. `RAG_EMBEDDING_BASE_URL` is optional
-and must be an HTTP(S) URL.
+and must be a secret-free HTTP(S) API root. Do not place credentials, query
+parameters, or fragments in it; authentication belongs in
+`RAG_EMBEDDING_API_KEY`.
 
 ### OpenAI
 
@@ -77,8 +79,9 @@ Knowledge lists only formats handled by its document loaders:
 - Markdown and LaTeX
 - plain text and supported text/source-code files
 
-Images, audio, video, legacy DOC, XLS/XLSX spreadsheets, unknown binary files,
-and archives do not appear. ZIP may be selected as an upload container, but
+Images, audio, video, legacy DOC, XLS/XLSX spreadsheets, SQLite/database files,
+unknown binary files, and archives do not appear. This includes database files
+mislabeled as plain text. ZIP may be selected as an upload container, but
 ChatHub stores only supported documents extracted from it; the ZIP itself and
 unsupported entries are discarded from that Knowledge upload.
 
@@ -115,8 +118,9 @@ environment is valid.
 ### Test connection fails
 
 Verify the API key, model ID, and base URL. A base URL should be the provider or
-compatible API root; ChatHub adds the embedding path. Custom endpoints must use
-Bearer authentication and return the supported provider response shape with
+compatible API root; ChatHub adds the embedding path. It must not contain URL
+credentials, query parameters, or fragments. Custom endpoints must use Bearer
+authentication and return the supported provider response shape with
 1,024-dimensional vectors.
 
 ### A document has chunks but is not retrieved

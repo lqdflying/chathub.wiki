@@ -18,6 +18,13 @@ for document-chunk nearest-neighbor search. Cached question vectors are not in
 that ANN index. Retrieval orders by cosine distance so PostgreSQL can use
 HNSW. See [Knowledge Base and RAG](Knowledge-Base-and-RAG).
 
+Migration `0053_add_rag_embedding_indexes.sql` creates the HNSW index with
+regular `CREATE INDEX` because Drizzle runs migrations in a transaction and
+PostgreSQL does not allow `CREATE INDEX CONCURRENTLY` there. Reads remain
+available during the build, but writes to `embeddings` are blocked until it
+finishes. Schedule a maintenance window before upgrading a deployment with a
+large embedding table.
+
 ## Migration System
 
 - Migrations live in `packages/database/migrations/` and are baked into the Docker image

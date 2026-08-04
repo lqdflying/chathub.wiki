@@ -205,6 +205,10 @@ RAG_EMBEDDING_API_KEY=sk-...
 # RAG_EMBEDDING_BASE_URL=https://api.openai.com/v1
 ```
 
+The optional base URL must be a secret-free API root without URL credentials,
+query parameters, or fragments. Keep authentication in
+`RAG_EMBEDDING_API_KEY`.
+
 Supported provider values are `openai`, `cohere`, and `voyage`. A deployment
 may omit these variables and let each account configure an encrypted override
 under **Settings -> RAG Provider**, but RAG indexing and retrieval remain
@@ -304,6 +308,13 @@ on an external/managed PostgreSQL service before starting ChatHub. Migration
 1,024-dimensional vector column and HNSW cosine index. If an upgrade reports
 that the extension is missing, install pgvector and restart the application so
 the normal migration entrypoint can retry; do not edit the migration journal.
+
+Migration `0053_add_rag_embedding_indexes.sql` builds the HNSW index with
+regular `CREATE INDEX` inside Drizzle's migration transaction. PostgreSQL keeps
+reads available but blocks writes to `embeddings` for the duration of the
+build; `CREATE INDEX CONCURRENTLY` cannot run in that transaction. For a large
+embedding table, estimate the index-build time and schedule a maintenance
+window before starting the upgrade.
 
 ### Migration Safety Net
 
