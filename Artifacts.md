@@ -22,7 +22,12 @@ is a manual operation with a preview. Choose either:
 
 - **All history** to process every eligible topic.
 - **Older than** to process topics whose latest activity is older than the
-  chosen number of days (30 days by default).
+  selected age. Choose **1 day**, **7 days**, **30 days** (the default), or
+  **Custom** to enter a whole number from 1 through 3650.
+
+The deletion preview updates with the selection. An invalid custom value cannot
+be submitted. Use the help icon beside the dialog title to review what is
+removed, then choose either **Cancel** or **Delete history**.
 
 Topics with a pending or processing generation are skipped. The server
 rechecks candidates while holding topic-row locks before deleting them, so a
