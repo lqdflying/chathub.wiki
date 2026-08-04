@@ -7,7 +7,7 @@ feature is enabled.
 ## Open Image
 
 - On desktop, select **Image** in the left navigation.
-- On mobile, select the middle **Image** tab in the bottom navigation.
+- On mobile, select **Image** in the bottom navigation.
 
 Discover is no longer a primary desktop or mobile action. Existing direct links
 remain available for compatibility.
@@ -121,6 +121,12 @@ Use topics to switch between generation histories or start a new topic.
 Automatically generated topic names are stored and displayed as plain text.
 Current versions also hide surrounding Markdown emphasis left on titles created
 by older versions.
+
+For durable generated-image browsing, use the top-level
+[Artifacts](Artifacts) gallery. Artifacts remain available after an Image Topic
+is removed. The Image Topics overflow menu also provides manual history
+[housekeeping](Artifacts#housekeep-image-history), which removes topic records
+and disposable history media while preserving the generated originals.
 
 ## Manage results and reference images
 

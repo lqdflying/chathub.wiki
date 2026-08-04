@@ -11,6 +11,7 @@
 - [Context Export](Context-Export)
 - [Data Backup and Restore](Data-Backup-and-Restore)
 - [Image Generation](Image-Generation)
+- [Artifacts](Artifacts)
 - [Tools Hub](Tools-Hub)
 - [MCP OAuth](MCP-OAuth)
 - [MCP Management](MCP-Management)
