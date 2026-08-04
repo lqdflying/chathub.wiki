@@ -23,12 +23,16 @@ services:
       # OpenAI-compatible gateway:
       # OPENAICOMPATIBLE_API_KEY=...
       # OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
+      # Dedicated Knowledge Base embeddings (all three are required):
+      # RAG_EMBEDDING_PROVIDER=openai
+      # RAG_EMBEDDING_MODEL=text-embedding-3-small
+      # RAG_EMBEDDING_API_KEY=...
       # S3_ACCESS_KEY_ID=... (required for Picbed)
     ports:
       - '3210:3210'
 
   chathub-db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
@@ -42,7 +46,10 @@ services:
       retries: 5
 ```
 
-Database migrations run automatically on container startup when `DATABASE_URL` is set. No manual setup required for a fresh deployment.
+Database migrations run automatically on container startup when `DATABASE_URL`
+is set. ChatHub uses pgvector for Knowledge Base retrieval, so the database must
+provide the `vector` extension. The Compose image above includes it. See
+[Knowledge Base and RAG](Knowledge-Base-and-RAG) for provider setup.
 
 ## Redeploys and `--force-recreate`
 

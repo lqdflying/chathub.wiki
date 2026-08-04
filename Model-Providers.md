@@ -2,6 +2,10 @@
 
 ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
 
+Knowledge Base embeddings are configured independently from these chat/LLM
+providers. ChatHub does not reuse a chat API key or selected chat model for
+RAG. See [Knowledge Base and RAG](Knowledge-Base-and-RAG).
+
 For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/chathub/blob/main/src/envs/llm.ts).
 
 ## Conventions
@@ -139,9 +143,9 @@ from raw `DEBUG_*_CHAT_COMPLETION` and
 | Azure OpenAI              | `DEBUG_AZURE_CACHE=1`               | Supported usage telemetry and the same trusted-key strategy for eligible models.                                   |
 | OpenAI-compatible         | `DEBUG_OPENAICOMPATIBLE_CACHE=1`    | Existing provider cache matrix remains authoritative.                                                              |
 | Moonshot/Kimi             | `DEBUG_MOONSHOT_CACHE=1`            | Automatic provider cache observability only.                                                                       |
-| DeepSeek                  | `DEBUG_DEEPSEEK_CACHE=1`            | Supported hit/miss cache telemetry from native token usage; no cache hints are invented.                            |
+| DeepSeek                  | `DEBUG_DEEPSEEK_CACHE=1`            | Supported hit/miss cache telemetry from native token usage; no cache hints are invented.                           |
 | MiniMax                   | `DEBUG_MINIMAX_CACHE=1`             | Passive cache observability only.                                                                                  |
-| Anthropic                 | `DEBUG_ANTHROPIC_CACHE=1`           | Reports final `cache_control` breakpoint count and effective TTL without adding markers.                            |
+| Anthropic                 | `DEBUG_ANTHROPIC_CACHE=1`           | Reports final `cache_control` breakpoint count and effective TTL without adding markers.                           |
 | Anthropic-compatible      | `DEBUG_ANTHROPICCOMPATIBLE_CACHE=1` | Reports existing configured compatible behavior only.                                                              |
 | Google Gemini / Vertex AI | `DEBUG_GOOGLE_CACHE=1`              | Automatic cache usage observability; no cached-content resources are created.                                      |
 | Azure AI Inference        | `DEBUG_AZUREAI_CACHE=1`             | Explicitly `unobservable`; no counters are fabricated.                                                             |

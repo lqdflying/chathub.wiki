@@ -37,11 +37,15 @@ services:
       # ANTHROPICCOMPATIBLE_API_KEY=...
       # ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
       # ANTHROPICCOMPATIBLE_AUTH_MODE=bearer  # or 'api-key' (default)
+      # Dedicated Knowledge Base embeddings (all three are required):
+      # RAG_EMBEDDING_PROVIDER=openai
+      # RAG_EMBEDDING_MODEL=text-embedding-3-small
+      # RAG_EMBEDDING_API_KEY=...
     ports:
       - '3210:3210'
 
   chathub-db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
@@ -155,38 +159,58 @@ enforced by another proxy layer or an application failure.
 
 ### Required
 
-| Variable | Description |
-|---|---|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `DATABASE_DRIVER` | Always `node` |
+| Variable            | Description                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`      | PostgreSQL connection string                                                                     |
+| `DATABASE_DRIVER`   | Always `node`                                                                                    |
 | `KEY_VAULTS_SECRET` | Encryption key for stored secrets; preserve the same value when moving or restoring a deployment |
-| `NEXTAUTH_SECRET` | NextAuth session encryption key |
+| `NEXTAUTH_SECRET`   | NextAuth session encryption key                                                                  |
 
 ### Auth (at least one required)
 
-| Variable | Description |
-|---|---|
-| `NEXT_PUBLIC_ENABLE_NEXT_AUTH` | Enable NextAuth (set to `1`) |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Enable Clerk auth |
-| `AUTH_TOKEN` | API Bearer token |
+| Variable                            | Description                  |
+| ----------------------------------- | ---------------------------- |
+| `NEXT_PUBLIC_ENABLE_NEXT_AUTH`      | Enable NextAuth (set to `1`) |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Enable Clerk auth            |
+| `AUTH_TOKEN`                        | API Bearer token             |
 
 The container refuses to start without at least one of these configured.
 
 ### LLM API Keys
 
-| Provider | Env |
-|---|---|
-| OpenAI (GPT) | `OPENAI_API_KEY` |
-| Anthropic (Claude) | `ANTHROPIC_API_KEY` |
-| Google (Gemini) | `GOOGLE_API_KEY` |
-| Moonshot (Kimi) | `MOONSHOT_API_KEY` + optional `MOONSHOT_PROXY_URL` |
-| MiniMax | `MINIMAX_API_KEY` |
-| DeepSeek | `DEEPSEEK_API_KEY` |
-| OpenAI-compatible | `OPENAICOMPATIBLE_API_KEY` + `OPENAICOMPATIBLE_PROXY_URL` |
+| Provider             | Env                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| OpenAI (GPT)         | `OPENAI_API_KEY`                                                                                           |
+| Anthropic (Claude)   | `ANTHROPIC_API_KEY`                                                                                        |
+| Google (Gemini)      | `GOOGLE_API_KEY`                                                                                           |
+| Moonshot (Kimi)      | `MOONSHOT_API_KEY` + optional `MOONSHOT_PROXY_URL`                                                         |
+| MiniMax              | `MINIMAX_API_KEY`                                                                                          |
+| DeepSeek             | `DEEPSEEK_API_KEY`                                                                                         |
+| OpenAI-compatible    | `OPENAICOMPATIBLE_API_KEY` + `OPENAICOMPATIBLE_PROXY_URL`                                                  |
 | Anthropic-compatible | `ANTHROPICCOMPATIBLE_API_KEY` + `ANTHROPICCOMPATIBLE_PROXY_URL` + optional `ANTHROPICCOMPATIBLE_AUTH_MODE` |
-| Ollama | auto-discovered (set `ENABLED_OLLAMA=0` to disable) |
+| Ollama               | auto-discovered (set `ENABLED_OLLAMA=0` to disable)                                                        |
 
 For the complete provider/env map (Azure, Bedrock, OpenRouter, and 40+ others), see `src/envs/llm.ts`.
+
+### Knowledge Base RAG embeddings
+
+Knowledge Base vectors use a dedicated provider, separate from the LLM keys
+above. Set all three required values together:
+
+```env
+RAG_EMBEDDING_PROVIDER=openai
+RAG_EMBEDDING_MODEL=text-embedding-3-small
+RAG_EMBEDDING_API_KEY=sk-...
+# Optional HTTP(S) proxy or compatible endpoint:
+# RAG_EMBEDDING_BASE_URL=https://api.openai.com/v1
+```
+
+Supported provider values are `openai`, `cohere`, and `voyage`. A deployment
+may omit these variables and let each account configure an encrypted override
+under **Settings -> RAG Provider**, but RAG indexing and retrieval remain
+unavailable until one complete configuration exists. Chat provider keys and
+`DEFAULT_FILES_CONFIG` are not fallbacks. See
+[Knowledge Base and RAG](Knowledge-Base-and-RAG).
 
 ### Credentials Login (optional)
 
@@ -273,11 +297,20 @@ restore procedure.
 
 Migrations run automatically on container startup via `scripts/migrateServerDB/docker.cjs`. Drizzle ORM applies pending migrations from `packages/database/migrations/`.
 
+Knowledge Base vector storage requires the PostgreSQL `vector` extension. Use
+`pgvector/pgvector:pg16` for the bundled Compose database, or install pgvector
+on an external/managed PostgreSQL service before starting ChatHub. Migration
+`0005_pgvector.sql` enables the extension and later migrations create the
+1,024-dimensional vector column and HNSW cosine index. If an upgrade reports
+that the extension is missing, install pgvector and restart the application so
+the normal migration entrypoint can retry; do not edit the migration journal.
+
 ### Migration Safety Net
 
 Every migration that adds a table or column also has an idempotent `ensure*` helper. These `CREATE IF NOT EXISTS` / `ALTER TABLE ADD COLUMN IF NOT EXISTS` queries protect against **journal drift** -- deployments where the `__drizzle_migrations` table records a migration as applied but the actual DDL never executed (failed build, restored DB backup, partial transaction).
 
 Relevant files:
+
 - `scripts/migrateServerDB/docker.cjs` -- orchestrates migrate + ensure calls
 - `scripts/migrateServerDB/ensure*.cjs` -- individual safety-net helpers
 - `Dockerfile` -- copies ensure helpers into `/app/`
@@ -347,6 +380,7 @@ Then upgrade by changing the tag and restarting. This avoids surprises from `:la
 ### Migration failed / partial state
 
 If migrations fail mid-way:
+
 1. Check `docker compose logs chathub` for the Drizzle error.
 2. The `ensure*` helpers run after migrations and will create any missing tables/columns regardless of journal state.
 3. Restart the container -- the safety-net queries are idempotent.
@@ -354,6 +388,7 @@ If migrations fail mid-way:
 ### Container won't start
 
 Check:
+
 - `DATABASE_URL` is reachable from the container
 - PostgreSQL healthcheck passes (`pg_isready`)
 - At least one auth method is configured (container refuses to start without it)

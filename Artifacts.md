@@ -15,6 +15,11 @@ download action on its card.
 Artifacts are independent of Image Topics. Removing a topic or cleaning Image
 history does not remove the generated files shown here.
 
+Generated images also stay outside the document-only Knowledge Base. Find them
+in **Image** or **Artifacts**; Knowledge lists only formats its text chunkers
+can parse. Screenshots attached to a chat topic remain with that topic and are
+not moved into Knowledge.
+
 ## Housekeep Image history
 
 Housekeeping is available from the overflow menu in the Image Topics panel. It

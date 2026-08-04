@@ -5,6 +5,19 @@ of the server API; there is no PGlite, IndexedDB/Dexie, or Electron database
 runtime. Old local-edition JSON exports are handled only by the account import
 workflow under **Settings -> Storage**.
 
+## pgvector
+
+Knowledge Base semantic retrieval is backed by the PostgreSQL `vector`
+extension. For Docker Compose, use `pgvector/pgvector:pg16`; for managed
+PostgreSQL, enable pgvector before starting ChatHub. Migration
+`0005_pgvector.sql` runs `CREATE EXTENSION IF NOT EXISTS vector`.
+
+Knowledge embeddings use `vector(1024)`. The database has a B-tree index on
+the account/provider fingerprint and a partial HNSW `vector_cosine_ops` index
+for document-chunk nearest-neighbor search. Cached question vectors are not in
+that ANN index. Retrieval orders by cosine distance so PostgreSQL can use
+HNSW. See [Knowledge Base and RAG](Knowledge-Base-and-RAG).
+
 ## Migration System
 
 - Migrations live in `packages/database/migrations/` and are baked into the Docker image
@@ -36,7 +49,7 @@ If the database was created or altered outside Drizzle's migration chain, fixing
 ## Development Commands
 
 ```bash
-bun run db:generate  # generate migration SQL from schema changes
-bun run db:migrate   # apply migrations locally
-bun run db:studio    # open Drizzle Studio
+bun run db:generate # generate migration SQL from schema changes
+bun run db:migrate  # apply migrations locally
+bun run db:studio   # open Drizzle Studio
 ```
