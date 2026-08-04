@@ -76,7 +76,7 @@ blocked in this state so other provider credentials are not overwritten.
 Knowledge lists only formats handled by its document loaders:
 
 - PDF, DOCX, PPTX, EPUB, and CSV
-- Markdown and LaTeX
+- Markdown, HTML, and LaTeX
 - plain text and supported text/source-code files
 
 Images, audio, video, legacy DOC, XLS/XLSX spreadsheets, SQLite/database files,
@@ -84,6 +84,12 @@ unknown binary files, and archives do not appear. This includes database files
 mislabeled as plain text. ZIP may be selected as an upload container, but
 ChatHub stores only supported documents extracted from it; the ZIP itself and
 unsupported entries are discarded from that Knowledge upload.
+
+**All Files** shows supported documents that are already associated with a
+Knowledge Base by default. Turn off **Show content in Knowledge Base** only when
+you want to hide those rows from the combined list; this does not delete the
+files or remove their Knowledge Base associations. Opening a Knowledge Base
+shows the supported documents associated with that specific base.
 
 This filtering does not delete unrelated media. A screenshot sent in a chat
 topic remains attached to that topic. Images created in the Image workspace
@@ -128,6 +134,14 @@ authentication and return the supported provider response shape with
 Check its embedding task status. Reindex after changing provider identity.
 ChatHub deliberately excludes partial, failed, and stale-fingerprint vectors.
 Low-similarity chunks can also be omitted from a result.
+
+### A document reports that its source file is missing
+
+The database record and Knowledge Base association remain visible so the
+failure can be recovered. Upload the same file again. ChatHub detects that the
+hash record points to a missing object, uploads a fresh copy, and repairs the
+stored reference before parsing resumes. If the document was removed by an
+older ChatHub version, upload it again and add it back to the Knowledge Base.
 
 ### Migration reports that `vector` is unavailable
 
