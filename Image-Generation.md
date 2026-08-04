@@ -118,6 +118,9 @@ topic creates one automatically.
 - Mobile opens **Image Topics** from the list button in the header.
 
 Use topics to switch between generation histories or start a new topic.
+Automatically generated topic names are stored and displayed as plain text.
+Current versions also hide surrounding Markdown emphasis left on titles created
+by older versions.
 
 ## Manage results and reference images
 
@@ -247,6 +250,7 @@ batch after the new submission is accepted.
 | Regenerate reports that cleanup failed | The replacement was accepted, but some old failed records may remain. Refresh the Image Topic to reconcile the batch; successful originals are preserved. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | A new mobile Image Topic stays untitled or generation continues only in the background | Upgrade to a current ChatHub image and reopen **Image** once. Current versions register the permanent topic before title generation and keep its queued tiles active without opening **Image Topics**. |
+| An Image Topic title displays with surrounding `**` markers | Upgrade to a current ChatHub image. New titles are normalized before saving, and historical Markdown-wrapped titles are displayed as plain text. |
 | Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
 | `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
