@@ -102,6 +102,10 @@ when every current chunk has a vector from the active provider identity and the
 embedding task completed successfully. Old vectors from another provider,
 endpoint, or model are not searched.
 
+Successful parsing starts embedding automatically by default. There is no
+per-document UI toggle; a deployment can set `CHUNKS_AUTO_EMBEDDING=0` to stop
+the automatic handoff and use the explicit reindex action later.
+
 Changing provider, endpoint, or model prompts you to **Reindex all documents**
 when existing vectors are present. Rotating only the API key does not change
 vector identity and does not require reindexing. Returning from an account
@@ -111,6 +115,45 @@ Re-parsing a document atomically replaces its previous chunks and vectors.
 Retrieval considers the nearest candidates, applies a minimum similarity, and
 returns a bounded set of relevant chunks to chat. If reindexing is started more
 than once for the same file, only the newest task is allowed to keep writing.
+
+## How Knowledge is used in chat
+
+Knowledge retrieval and query rewriting are automatic when the active assistant
+has Knowledge enabled. ChatHub searches by cosine similarity (up to 24 nearest
+candidates, minimum similarity 0.2, at most 8 selected chunks) and does not use a
+reranker in this path.
+
+Selected chunks are wrapped with the Knowledge instructions and metadata only
+for the active initial model request. This does consume that request's context
+window, but the block is not saved or consolidated into chat history and is not
+carried into later tool continuations. The regular token popover shows the whole
+generated block as **Knowledge Base** while it is active; ChatHub does not run an
+extra retrieval just to estimate it.
+
+If you arm **Context Export Next Request**, a RAG request includes the Knowledge
+Base token allocation and a bounded JSON summary with query-rewrite state,
+scope/candidate/result counts, similarity threshold and selected scores, plus a
+diagnostic ID when enabled. The sanitized Engineered Context contains the
+actual injected block. Group-chat orchestration does not currently add this RAG
+bucket.
+
+## Knowledge Base diagnostics
+
+Set the server/container variable below and recreate the service:
+
+```env
+CHATHUB_KNOWLEDGE_DEBUG=1
+# CHATHUB_KNOWLEDGE_DEBUG=verbose
+```
+
+The safe level writes structured JSON for upload registration and repair,
+Knowledge Base association, chunking, embedding/reindexing, retrieval, and
+prompt injection. `verbose` adds bounded deployment-keyed fingerprints and
+shapes. Neither mode records raw file names, document/chunk/query/prompt text,
+URLs, credentials, private IDs, arbitrary error messages, bodies, or stacks.
+Relevant UI/task failures show an opaque `kb_...` diagnostic ID; search the
+application logs for that exact ID. See [Debug and Diagnostics](Debug-and-Diagnostics)
+for the event and privacy contract.
 
 ## Troubleshooting
 
@@ -134,6 +177,15 @@ authentication and return the supported provider response shape with
 Check its embedding task status. Reindex after changing provider identity.
 ChatHub deliberately excludes partial, failed, and stale-fingerprint vectors.
 Low-similarity chunks can also be omitted from a result.
+
+### A PDF finishes with `NoChunkError`
+
+Typical causes are an image-only scan without an OCR text layer, encryption or
+password protection, malformed/truncated data, an empty document, or PDF
+structures the current loader cannot extract. Run OCR on scans, decrypt the
+file, or re-export it as a clean PDF and upload again. This differs from
+`NoSuchKey`/“source file is missing,” which means object storage cannot find the
+uploaded bytes and is handled by the recovery flow below.
 
 ### A document reports that its source file is missing
 

@@ -15,6 +15,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **MCP OAuth**                      | `DEBUG=lobe-mcp:oauth-service`                | OAuth flow status                                                          | Yes                  |
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
+| **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
 | **Search**                         | `DEBUG=lobe-search:*`                         | Search request bodies                                                      | No                   |
@@ -272,6 +273,50 @@ reports an error or the response status is not successful.
 Use `verbose` only temporarily. If no records appear, verify the live container
 environment with `/proc/1/environ` and recreate the container after changing
 the variable.
+
+---
+
+## CHATHUB_KNOWLEDGE_DEBUG (Server — Knowledge Base/RAG, PII-Safe)
+
+This standalone server switch emits structured lifecycle records without
+changing Pino level or enabling raw debug namespaces:
+
+```bash
+CHATHUB_KNOWLEDGE_DEBUG=1       # safe counts, timing, outcomes, and scores
+CHATHUB_KNOWLEDGE_DEBUG=verbose # safe set + bounded keyed fingerprints/shapes
+```
+
+Unset, `0`, `false`, or `off` disables it; `1`, `true`, `on`, or `safe` enables
+the safe set; `2` or `verbose` enables verbose records. An unknown value fails
+closed and emits one configuration warning without echoing the value.
+
+Records use `[chathub-knowledge-debug:<event>] {JSON}` with `schemaVersion: 1`.
+The lifecycle covers document registration/object repair, Knowledge Base
+association, chunk/embed task dispatch, object reads, parsing, embedding
+batches/provider calls, reindexing, query embedding, scope expansion, vector
+search/retrieval, and prompt injection. Opaque `diagnosticId` (`kb_...`),
+`spanId`, and event sequence fields correlate the stages. The internal
+`x-chathub-knowledge-diagnostic-id` header is trusted only with the matching
+server bearer secret; relevant async-task and chat errors show the same ID.
+
+Safe records may contain counts, timings, dimensions, enumerated outcomes,
+candidate/selected counts, thresholds, and bounded similarity scores. Verbose
+adds HMAC fingerprints and structural summaries keyed by
+`KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`; if neither is available, verbose
+additions are skipped and a warning is written. Both levels omit raw filenames,
+database IDs, document/chunk/query/prompt text, URLs, headers, credentials,
+request/response bodies, arbitrary error messages, and stacks. Every record is
+capped at 16 KiB, and diagnostics never alter RAG selection or task behavior.
+
+After reproducing a failure, copy its `kb_...` ID from the task tooltip or chat
+error and filter the application logs, for example:
+
+```bash
+docker logs lobe-chat 2>&1 | grep 'kb_1234567890abcdef'
+```
+
+Recreate the container after changing the variable. Use `verbose` only while
+needed.
 
 ---
 
@@ -579,6 +624,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | Safe server diagnostics          | `CHATHUB_DEBUG=1`                    | Yes                         |
 | Tool + MCP lifecycle diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Image generation diagnostics     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
+| Knowledge Base diagnostics       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose` | Yes (sanitized)          |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
 | Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |
