@@ -93,14 +93,16 @@ The model gear exposes up to three toggles, gated by what each model actually su
 
 - **Enable Deep Thinking (GLM)** — on supported models (`glm-5.x`, `glm-4.5`/`4.6`/`4.7`), toggles `thinking.type: "enabled" | "disabled"`.
 - **Reasoning Effort (`reasoning_effort`)** — `glm-5.2` and above only. `Max` (deep, default), `High` (enhanced), or `Skip` (bypass thinking, mapped to API `minimal`). Only effective when Deep Thinking is on.
-- **Preserve Historical Thinking (Preserved Thinking)** — toggles `thinking.clear_thinking: false`. Default on (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it off replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost.
+- **Preserve Historical Thinking (Preserved Thinking)** — toggles `thinking.clear_thinking: false`. Default off (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it on replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost. Requires Deep Thinking to be on.
+
+Built-in web search (`web_search` tool) is available on the 7 text models (`glm-5.2`, `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`) via the "Use the model's built-in search engine" toggle in the search panel; `glm-5v-turbo` does not expose it (the Vision request schema has no `web_search` tool). When the toggle is ON, the runtime injects `{ type: "web_search", web_search: { search_engine: "search_pro_jina", enable: true } }` into the `tools` array.
 
 Important GLM-5.2 constraints enforced by the runtime:
 
-- On `glm-5.2`, enabling **built-in web search** or **JSON mode** (`response_format: json_object`) forces `thinking.type` to `disabled`, because Zhipu documents web search and JSON mode as non-thinking-only on GLM-5.2.
+- On `glm-5.2`, enabling **built-in web search** or **JSON mode** (`response_format: json_object`) forces `thinking.type` to `disabled`. This exclusion is **not documented by Zhipu**; it is kept as an empirical guard pending canary verification. If the live API accepts thinking + web_search/JSON, this guard may be removed in a follow-up.
 - `tool_choice` is coerced to `auto`; Zhipu rejects `none`, `required`, and specific-function selection.
 - When `temperature` is `0`, the runtime sends `do_sample: false` (greedy) and omits sampling params.
-- With streaming + function tools, the runtime sets `tool_stream: true` so tool-call arguments stream incrementally.
+- With streaming + function tools, the runtime sets `tool_stream: true` only on `glm-4.6`, `glm-4.7`, and `glm-5` text models (Zhipu documents `tool_stream` for these only). Vision models (`glm-5v-turbo`) and `glm-4.5`/earlier text models omit `tool_stream`.
 
 ## OpenAI-compatible (fixed GPT gateway)
 
