@@ -294,8 +294,9 @@ Records use `[chathub-knowledge-debug:<event>] {JSON}` with `schemaVersion: 1`.
 The lifecycle covers document registration/object repair, Knowledge Base
 association, chunk/embed task dispatch, object reads, parsing, embedding
 batches/provider calls, reindexing, query embedding, scope expansion, vector
-search/retrieval, and prompt injection. Opaque `diagnosticId` (`kb_...`),
-`spanId`, and event sequence fields correlate the stages. The internal
+search/retrieval, prompt injection, and client preparation failures. Opaque
+`diagnosticId` (`kb_...`), `spanId`, and event sequence fields correlate the
+stages. The internal
 `x-chathub-knowledge-diagnostic-id` header is trusted only with the matching
 server bearer secret; relevant async-task and chat errors show the same ID.
 
@@ -308,6 +309,20 @@ database IDs, document/chunk/query/prompt text, URLs, headers, credentials,
 request/response bodies, arbitrary error messages, and stacks. Every record is
 capped at 16 KiB, and diagnostics never alter RAG selection or task behavior.
 
+At the browser preparation boundary, `prompt_injection_reported` includes
+`countMode`: `exact` for successful worker tokenization, `estimated` for the
+non-blocking estimator fallback, or `character` for the final character-length
+fallback. A `client_preparation_failed` record includes one safe
+`failurePhase`: `retrieval`, `prompt_assembly`, `token_accounting`, or
+`message_metadata`. Raw browser exception text is deliberately omitted.
+
+The normal correlated chat chain is retrieval start/settle, prompt injection,
+the provider response, and assistant finalization. Retrieval followed directly
+by `client_preparation_failed` identifies a client preparation failure; the
+persisted assistant error carries the same `kb_...` ID instead of remaining at
+`...`. A tokenizer problem by itself should produce an `estimated` or
+`character` prompt-injection event and continue to the provider.
+
 After reproducing a failure, copy its `kb_...` ID from the task tooltip or chat
 error and filter the application logs, for example:
 
@@ -316,7 +331,8 @@ docker logs lobe-chat 2>&1 | grep 'kb_1234567890abcdef'
 ```
 
 Recreate the container after changing the variable. Use `verbose` only while
-needed.
+needed. Do not enable raw provider completion logging for this lifecycle check;
+those switches can contain full prompts and responses.
 
 ---
 

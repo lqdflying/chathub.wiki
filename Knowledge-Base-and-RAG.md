@@ -128,12 +128,16 @@ for the active initial model request. This does consume that request's context
 window, but the block is not saved or consolidated into chat history and is not
 carried into later tool continuations. The regular token popover shows the whole
 generated block as **Knowledge Base** while it is active; ChatHub does not run an
-extra retrieval just to estimate it.
+extra retrieval just to estimate it. Token counting is best-effort and never
+blocks the answer: ChatHub uses exact browser-worker counting when available,
+then an estimated count, and finally character length if both tokenizer paths
+fail.
 
 If you arm **Context Export Next Request**, a RAG request includes the Knowledge
 Base token allocation and a bounded JSON summary with query-rewrite state,
 scope/candidate/result counts, similarity threshold and selected scores, plus a
-diagnostic ID when enabled. The sanitized Engineered Context contains the
+diagnostic ID when enabled. `countMode` identifies the allocation as `exact`,
+`estimated`, or `character`. The sanitized Engineered Context contains the
 actual injected block. Group-chat orchestration does not currently add this RAG
 bucket.
 
@@ -155,7 +159,27 @@ Relevant UI/task failures show an opaque `kb_...` diagnostic ID; search the
 application logs for that exact ID. See [Debug and Diagnostics](Debug-and-Diagnostics)
 for the event and privacy contract.
 
+For chat requests, `prompt_injection_reported` includes the token `countMode`.
+If preparation fails, `client_preparation_failed` includes a categorical
+`failurePhase`: `retrieval`, `prompt_assembly`, `token_accounting`, or
+`message_metadata`.
+
 ## Troubleshooting
+
+### A Knowledge chat stays at `...`, especially on iPhone or an installed PWA
+
+Current ChatHub versions fall back automatically when the browser tokenizer
+worker is unavailable, so a tokenizer failure must not stop the model request.
+Any other client preparation failure replaces the assistant placeholder with a
+persistent error. Reload the conversation and copy its `kb_...` diagnostic ID,
+then search the safe Knowledge logs.
+
+For a healthy request, the correlated records proceed from retrieval through
+`prompt_injection_reported`, followed by the normal provider response and
+assistant finalization. If `retrieval_settled` is followed by
+`client_preparation_failed`, use `failurePhase` to locate the browser-side
+boundary. Raw provider completion debug switches are not needed for this check
+and may expose prompts or responses.
 
 ### The Knowledge warning remains visible
 
