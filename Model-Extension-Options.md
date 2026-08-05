@@ -11,6 +11,7 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 | `anthropic` / `anthropiccompatible` | `AnthropicOptions` | Prompt cache, enable deep thinking, reasoning intensity (`output_config.effort` for adaptive-capable Claude models), thinking token / adaptive vs fixed budget |
 | `openai` / `openaicompatible` | `OpenAIOptions` | `reasoning_effort` (o-style), model-specific GPT-5 reasoning effort, text verbosity |
 | `deepseek` | `DeepSeekOptions` | Enable reasoning toggle |
+| `zhipu` | `ZhipuOptions` | GLM deep thinking (`thinking.type`), `reasoning_effort` (`glm-5.2+` only: Max/High/Skip), Preserved Thinking (`thinking.clear_thinking`) |
 
 ## UX Conventions
 
@@ -20,7 +21,8 @@ The gear icon appears when the current model lists `settings.extendParams` in th
 - **GPT-5 reasoning effort** uses model-specific stable slider positions: `gpt-5.6-sol` exposes `none`, `low`, `medium`, `high`, `xhigh`, `max`; GPT-5.5 exposes `low` through `xhigh`; earlier GPT-5 models expose `minimal` through `high`. A saved value unsupported by the newly selected model displays and sends `medium`, except GPT-5.5 keeps compatibility by mapping saved `none`/`minimal` to `low`.
 - **Compatible providers** (`openaicompatible`, `anthropiccompatible`) reuse the native provider panels only for model-bank-declared `extendParams`. They use fixed built-in model lists and hide arbitrary model add/fetch UI. Native model search is **opt-in**: model cards keep `abilities.search: false` (not auto-tagged as search models) but retain `settings.searchImpl: 'params'`, so the "Use the model's built-in search engine" toggle appears in the search panel. When the toggle is OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway API. OpenAI-compatible Responses API mode is opt-in and should be enabled only for gateways that implement `/v1/responses` plus typed Responses streaming/tool semantics.
 - **DeepSeek** reasoning toggle gates `reasoning_effort` behind `enableReasoning` and forwards `thinking.type` to the API for proper disable behavior.
-- **Fetched provider models** can receive read-time-only `settings.extendParams` when the remote model table lacks settings storage. This is provider-scoped: DeepSeek V4 gets `enableReasoning` + `reasoningEffort`, MiniMax M-series gets `minimaxReasoningSplit`, Moonshot K2.5/K2.6 get their documented controls, and Kimi K2.7 Code intentionally gets no toggle because its thinking/preserved reasoning behavior is forced by the provider.
+- **Zhipu** GLM panel gates `reasoning_effort` (Max/High/Skip, mapped to `minimal` when Skip) and Preserved Thinking behind `enableReasoning`; on `glm-5.2`, built-in web search or JSON mode forces `thinking.type: "disabled"`. The runtime strips Anthropic-style `budget_tokens` and Moonshot-style `keep` before sending, coerces `tool_choice` to `auto`, and sets `do_sample: false` when `temperature` is `0`.
+- **Fetched provider models** can receive read-time-only `settings.extendParams` when the remote model table lacks settings storage. This is provider-scoped: DeepSeek V4 gets `enableReasoning` + `reasoningEffort`, MiniMax M-series gets `minimaxReasoningSplit`, Moonshot K2.5/K2.6 get their documented controls, Zhipu reasoning models get `enableReasoning` + `zhipuClearThinking` (plus `zhipuReasoningEffort` on `glm-5.2` and above), and Kimi K2.7 Code intentionally gets no toggle because its thinking/preserved reasoning behavior is forced by the provider.
 
 ## Legacy Sampling Controls
 

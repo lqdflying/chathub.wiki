@@ -1,6 +1,6 @@
 # Model Providers
 
-ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
+ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek / Zhipu), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
 
 Knowledge Base embeddings are configured independently from these chat/LLM
 providers. ChatHub does not reuse a chat API key or selected chat model for
@@ -74,6 +74,33 @@ DEEPSEEK_API_KEY=...
 ```
 
 The built-in DeepSeek list tracks the V4 models (`deepseek-v4-pro` and `deepseek-v4-flash`). Fetched DeepSeek V4 models are normalized as reasoning and function-calling capable, and the model gear exposes the reasoning toggle plus `reasoning_effort`.
+
+## Zhipu (智谱 / GLM)
+
+```env
+ZHIPU_API_KEY=...
+# Optional custom HTTP endpoint (defaults to the China API):
+# ZHIPU_PROXY_URL=https://open.bigmodel.cn/api/paas/v4
+# International endpoint:
+# ZHIPU_PROXY_URL=https://api.z.ai/api/paas/v4/
+# Optional troubleshooting:
+# DEBUG_ZHIPU_CHAT_COMPLETION=1
+```
+
+The built-in model bank ships `glm-5.2` (the enabled default, 1M-token context, 65K default / 128K max output, text-only), plus `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`, and the multimodal `glm-5v-turbo`. Fetched Zhipu models are normalized so reasoning-capable GLM ids are detected as reasoning and function-calling.
+
+The model gear exposes up to three toggles, gated by what each model actually supports:
+
+- **Enable Deep Thinking (GLM)** — on supported models (`glm-5.x`, `glm-4.5`/`4.6`/`4.7`), toggles `thinking.type: "enabled" | "disabled"`.
+- **Reasoning Effort (`reasoning_effort`)** — `glm-5.2` and above only. `Max` (deep, default), `High` (enhanced), or `Skip` (bypass thinking, mapped to API `minimal`). Only effective when Deep Thinking is on.
+- **Preserve Historical Thinking (Preserved Thinking)** — toggles `thinking.clear_thinking: false`. Default on (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it off replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost.
+
+Important GLM-5.2 constraints enforced by the runtime:
+
+- On `glm-5.2`, enabling **built-in web search** or **JSON mode** (`response_format: json_object`) forces `thinking.type` to `disabled`, because Zhipu documents web search and JSON mode as non-thinking-only on GLM-5.2.
+- `tool_choice` is coerced to `auto`; Zhipu rejects `none`, `required`, and specific-function selection.
+- When `temperature` is `0`, the runtime sends `do_sample: false` (greedy) and omits sampling params.
+- With streaming + function tools, the runtime sets `tool_stream: true` so tool-call arguments stream incrementally.
 
 ## OpenAI-compatible (fixed GPT gateway)
 
