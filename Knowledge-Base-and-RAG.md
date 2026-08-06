@@ -85,6 +85,50 @@ mislabeled as plain text. ZIP may be selected as an upload container, but
 ChatHub stores only supported documents extracted from it; the ZIP itself and
 unsupported entries are discarded from that Knowledge upload.
 
+Deploying a [MarkItDown sidecar](#converting-any-document-to-markdown) widens
+this list considerably, and converts everything to Markdown before chunking.
+
+## Converting any document to Markdown
+
+By default each format is parsed by its own loader, and PDF and PPTX documents
+are split one chunk per page or slide. Pointing ChatHub at a
+[MarkItDown](https://github.com/microsoft/markitdown) sidecar instead converts
+every upload to Markdown first, then splits it on Markdown structure, so
+headings and tables stay intact in the embedded chunks:
+
+```sh
+MARKITDOWN_SERVICE_URL=http://markitdown:5000
+```
+
+Run the sidecar from the repository — it is a separate container because
+MarkItDown is Python and the ChatHub image ships only Node:
+
+```sh
+docker compose -f docker/markitdown/docker-compose.yml up -d --build
+```
+
+`docker/markitdown/README.md` covers the image, its options, and how to add
+LLM-vision OCR or Azure Document Intelligence.
+
+Once configured, Knowledge also accepts XLSX and XLS (one Markdown table per
+sheet), Outlook `.msg`, Jupyter notebooks, ZIP archives, RSS/Atom feeds, images
+and audio. Legacy DOC, DOCM and database files remain unsupported — MarkItDown
+has no converter for them either.
+
+MarkItDown becomes the preferred converter for every format, and the built-in
+loaders remain the fallback: if the sidecar is unreachable, or has no converter
+for a format, parsing continues as it did before. Route individual formats
+explicitly with `FILE_TYPE_CHUNKING_RULES`, which matches on either the file
+extension or the MIME subtype:
+
+```sh
+# keep spreadsheets on MarkItDown, but parse PDFs with Unstructured
+FILE_TYPE_CHUNKING_RULES="xlsx=markitdown;pdf=unstructured,default"
+```
+
+Existing documents keep the chunks they were parsed with. Reindex a document to
+re-chunk it through MarkItDown.
+
 **All Files** shows supported documents that are already associated with a
 Knowledge Base by default. Turn off **Show content in Knowledge Base** only when
 you want to hide those rows from the combined list; this does not delete the
@@ -211,6 +255,10 @@ file, or re-export it as a clean PDF and upload again. This differs from
 `NoSuchKey`/“source file is missing,” which means object storage cannot find the
 uploaded bytes and is handled by the recovery flow below.
 
+A MarkItDown sidecar can OCR scans for you — see the scanned-documents section
+of `docker/markitdown/README.md`. Uploading an image or scan without OCR
+configured produces only EXIF metadata, which also reports as `NoChunkError`.
+
 ### A document reports that its source file is missing
 
 The database record and Knowledge Base association remain visible so the
@@ -228,6 +276,9 @@ migration as complete.
 
 ### A picture or spreadsheet disappeared from Knowledge
 
-This is expected: Knowledge is a document-chunking surface. The original file
-is not deleted merely because it is filtered from Knowledge. Topic screenshots
-remain in their topic; generated images remain in Image and Artifacts.
+Expected without a MarkItDown sidecar: Knowledge is a document-chunking surface,
+and its loaders cannot read those formats. The original file is not deleted
+merely because it is filtered from Knowledge. Topic screenshots remain in their
+topic; generated images remain in Image and Artifacts.
+
+Set `MARKITDOWN_SERVICE_URL` to ingest spreadsheets and images too.
