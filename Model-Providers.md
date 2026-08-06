@@ -99,10 +99,10 @@ Built-in web search (`web_search` tool) is available on the 7 text models (`glm-
 
 Important GLM-5.2 constraints enforced by the runtime:
 
-- On `glm-5.2`, enabling **built-in web search** or **JSON mode** (`response_format: json_object`) forces `thinking.type` to `disabled`. This exclusion is **not documented by Zhipu**; it is kept as an empirical guard pending canary verification. If the live API accepts thinking + web_search/JSON, this guard may be removed in a follow-up.
+- Built-in web search and JSON mode no longer disable thinking. The thinking field is omitted (stays enabled), which keeps the request body byte-stable so implicit prefix caching keeps working. The earlier "thinking + search/JSON are mutually exclusive" guard was never documented by Zhipu and is treated as unproven.
 - `tool_choice` is coerced to `auto`; Zhipu rejects `none`, `required`, and specific-function selection.
 - When `temperature` is `0`, the runtime sends `do_sample: false` (greedy) and omits sampling params.
-- With streaming + function tools, the runtime sets `tool_stream: true` only on `glm-4.6`, `glm-4.7`, and `glm-5` text models (Zhipu documents `tool_stream` for these only). Vision models (`glm-5v-turbo`) and `glm-4.5`/earlier text models omit `tool_stream`.
+- `tool_stream` is never sent. Some gateway backends reject it with HTTP 400, so tool-call arguments arrive as one chunk instead of being incrementally streamed (on native Zhipu too).
 
 ## OpenAI-compatible (fixed GPT gateway)
 
