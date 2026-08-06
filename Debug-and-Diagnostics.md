@@ -601,6 +601,25 @@ TTL; short conversations may never reach that threshold. Use
 `cachedTokens: 0` points at the provider (TTL, shard/warmup, or sub-threshold
 prefix).
 
+### GLM through a custom gateway: intermittent 400s (`thinking` / `reasoning_effort`)
+
+If GLM runs through a non-native OpenAI-compatible gateway (e.g. LiteLLM → vLLM)
+rather than `open.bigmodel.cn` / `api.z.ai`, some GLM-native fields can be
+rejected with `400 Bad Request` — and the rejection is **intermittent**: the
+same gateway has been observed to accept a field on tool-call requests while
+rejecting it on plain chat requests, and to change behavior when its backend
+pool rotates. ChatHub avoids the entire class by never sending the rejected
+shapes (probe-verified 2026-08-06):
+
+- thinking **on** → the `thinking` field is **omitted** (the official API
+  defaults to enabled); **off** → `thinking: { "type": "disabled" }`
+- Preserved Thinking → `thinking: { "clear_thinking": false }` with no `type`
+- Reasoning Effort **Skip** → `reasoning_effort: "none"` (not `"minimal"`)
+
+If a custom gateway still 400s on GLM, capture the payload with
+`DEBUG_ZHIPU_CHAT_COMPLETION=1` and compare it against the shapes above —
+anything beyond them is coming from the gateway side, not ChatHub.
+
 If the redacted fingerprints still do not explain a cache miss, use `DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1` or `DEBUG_OPENAICOMPATIBLE_RESPONSES=1` for exact payload/stream inspection. Those full debug modes can expose prompt, tool, and file context.
 
 ---
