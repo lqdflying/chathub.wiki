@@ -178,6 +178,7 @@ from raw `DEBUG_*_CHAT_COMPLETION` and
 | Anthropic-compatible      | `DEBUG_ANTHROPICCOMPATIBLE_CACHE=1` | Reports existing configured compatible behavior only.                                                              |
 | Google Gemini / Vertex AI | `DEBUG_GOOGLE_CACHE=1`              | Automatic cache usage observability; no cached-content resources are created.                                      |
 | Azure AI Inference        | `DEBUG_AZUREAI_CACHE=1`             | Explicitly `unobservable`; no counters are fabricated.                                                             |
+| Zhipu (GLM)               | `DEBUG_ZHIPU_CACHE=1`               | Implicit prefix caching; reads `usage.prompt_tokens_details.cached_tokens`; no request fields are sent.            |
 
 These switches emit bounded `request`, `usage`, `usage_missing`, and
 `terminal_error` JSON. They require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`

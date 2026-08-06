@@ -550,6 +550,7 @@ DEBUG_ANTHROPIC_CACHE=1
 DEBUG_ANTHROPICCOMPATIBLE_CACHE=1
 DEBUG_GOOGLE_CACHE=1
 DEBUG_OPENAICOMPATIBLE_CACHE=1
+DEBUG_ZHIPU_CACHE=1
 ```
 
 These switches emit compact `request`, `usage`, `usage_missing`, and
@@ -586,6 +587,19 @@ Native OpenAI and Azure OpenAI ignore client-supplied `prompt_cache_key`.
 Eligible GPT-5.6-or-later requests receive a stable opaque key derived
 server-side from authenticated user plus topic/session scope. OpenAI-compatible
 continues to use its configured provider matrix.
+
+Zhipu (GLM) uses **implicit prefix caching**: caching is automatic, needs no
+request field, and reports hits in `usage.prompt_tokens_details.cached_tokens`.
+Matching requires a byte-stable prompt prefix, so ChatHub skips volatile
+system-prompt placeholders (`{{time}}`, `{{datetime}}`, `{{timestamp}}`,
+`{{random*}}`, `{{uuid*}}`, etc.) for `zhipu` — an agent system role that injects
+a fresh time/random value every round would otherwise never hit. A hit also
+requires a repeated prefix of at least 512 tokens within the provider's cache
+TTL; short conversations may never reach that threshold. Use
+`DEBUG_ZHIPU_CACHE=1` and compare `requestHash` across rounds: a changing
+`requestHash` means the prefix is drifting; a stable `requestHash` with
+`cachedTokens: 0` points at the provider (TTL, shard/warmup, or sub-threshold
+prefix).
 
 If the redacted fingerprints still do not explain a cache miss, use `DEBUG_OPENAICOMPATIBLE_CHAT_COMPLETION=1` or `DEBUG_OPENAICOMPATIBLE_RESPONSES=1` for exact payload/stream inspection. Those full debug modes can expose prompt, tool, and file context.
 
