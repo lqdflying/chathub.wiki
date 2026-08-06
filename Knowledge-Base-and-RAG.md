@@ -100,15 +100,10 @@ headings and tables stay intact in the embedded chunks:
 MARKITDOWN_SERVICE_URL=http://markitdown:5000
 ```
 
-Run the sidecar from the repository — it is a separate container because
-MarkItDown is Python and the ChatHub image ships only Node:
-
-```sh
-docker compose -f docker/markitdown/docker-compose.yml up -d --build
-```
-
-`docker/markitdown/README.md` covers the image, its options, and how to add
-LLM-vision OCR or Azure Document Intelligence.
+The sidecar is a separate container because MarkItDown is Python and the ChatHub
+image ships only Node. [MarkItDown Sidecar](MarkItDown-Sidecar) has the files to
+build it, how to run and update it, its options, and how to add LLM-vision OCR or
+Azure Document Intelligence.
 
 Once configured, Knowledge also accepts XLSX and XLS (one Markdown table per
 sheet), Outlook `.msg`, Jupyter notebooks, ZIP archives, RSS/Atom feeds, images
@@ -255,9 +250,10 @@ file, or re-export it as a clean PDF and upload again. This differs from
 `NoSuchKey`/“source file is missing,” which means object storage cannot find the
 uploaded bytes and is handled by the recovery flow below.
 
-A MarkItDown sidecar can OCR scans for you — see the scanned-documents section
-of `docker/markitdown/README.md`. Uploading an image or scan without OCR
-configured produces only EXIF metadata, which also reports as `NoChunkError`.
+A MarkItDown sidecar can OCR scans for you — see
+[MarkItDown Sidecar → Scanned documents](MarkItDown-Sidecar#scanned-documents).
+Uploading an image or scan without OCR configured produces only EXIF metadata,
+which also reports as `NoChunkError`.
 
 ### A document reports that its source file is missing
 

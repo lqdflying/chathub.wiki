@@ -1,0 +1,558 @@
+# MarkItDown sidecar
+
+An optional companion container that converts uploaded documents to Markdown
+before the [Knowledge Base](Knowledge-Base-and-RAG) chunks and embeds them. It
+widens the set of formats Knowledge accepts, and makes the formats that already
+worked arrive as structured Markdown — headings and tables survive chunking
+instead of collapsing into flat text.
+
+It wraps [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 0.1.7 in
+a two-endpoint HTTP API.
+
+## Why it is a separate container
+
+MarkItDown is Python. The ChatHub runtime image is distroless — `FROM scratch`
+plus busybox and a copied `node` binary, with no interpreter and no package
+manager. MarkItDown's full converter set also needs `lxml`, `pandas`, `pdfminer`,
+`pdfplumber` and Magika's ONNX model, plus `ffmpeg` and `exiftool` as system
+binaries for audio transcription and image metadata.
+
+| Image | Size |
+| --- | --- |
+| `lqdflying/chathub` | 564 MB |
+| MarkItDown sidecar | 1.07 GB |
+
+Folding it in would roughly triple the ChatHub image for every user, including
+those who never upload a spreadsheet, and would mean giving up distroless. So it
+runs alongside instead, and deployments that do not set `MARKITDOWN_SERVICE_URL`
+never build or pull it.
+
+This mirrors how ChatHub already treats `UNSTRUCTURED_SERVER_URL`.
+
+## What it adds
+
+Formats the Knowledge Base accepts **only** when this service is configured:
+
+| Kind | Formats |
+| --- | --- |
+| Spreadsheets | `.xlsx` `.xls` — one Markdown table per sheet |
+| Mail | `.msg` (Outlook) |
+| Notebooks | `.ipynb` — cells as fenced code blocks |
+| Archives | `.zip` — converts each member and concatenates |
+| Feeds | `.rss` `.atom` `.xml` |
+| Images | `.png` `.jpg` `.jpeg` — EXIF metadata, plus captions/OCR when an LLM is configured |
+| Audio | `.wav` `.mp3` `.m4a` `.mp4` — metadata plus speech transcription |
+| Other | `.htm` `.jsonl` `.text` |
+
+Formats that already worked keep working, now via MarkItDown: PDF (with geometric
+table detection), `.docx` (including equations, as LaTeX), `.pptx` (per-slide
+headings, speaker notes, chart data), `.epub`, `.csv`, `.html`.
+
+`.doc` and `.docm` remain unsupported — MarkItDown has no converter for legacy
+Word either.
+
+> This table is the authority for which extensions ChatHub offers in its upload
+> picker. `MARKITDOWN_EXTENSIONS` in `packages/utils/src/isChunkableFile.ts`
+> mirrors it; if you change what the sidecar converts, update that set too.
+
+## Build it
+
+Create a directory with these four files. Nothing else is needed, and it does not
+have to live inside the ChatHub checkout.
+
+### `Dockerfile`
+
+```dockerfile
+# MarkItDown conversion sidecar for the ChatHub Knowledge Base.
+#
+# Build from the directory holding these files:
+#   docker build -t chathub-markitdown .
+FROM python:3.12-slim-bookworm
+
+ARG USE_CN_MIRROR
+
+# `exiftool` supplies image and audio metadata; `ffmpeg` lets pydub transcode
+# mp3/mp4 to wav for speech transcription. Without them those converters still
+# run, they just have far less to report.
+RUN \
+    if [ "${USE_CN_MIRROR:-false}" = "true" ]; then \
+        sed -i "s/deb.debian.org/mirrors.ustc.edu.cn/g" /etc/apt/sources.list.d/debian.sources; \
+    fi \
+    && apt-get update \
+    && apt-get install --no-install-recommends -y exiftool ffmpeg \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+ENV EXIFTOOL_PATH="/usr/bin/exiftool" \
+    PIP_DISABLE_PIP_VERSION_CHECK="1" \
+    PIP_NO_CACHE_DIR="1" \
+    PYTHONDONTWRITEBYTECODE="1" \
+    PYTHONUNBUFFERED="1"
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# LLM-vision OCR for scanned PDFs and pictures embedded in Office documents.
+# Off by default: it is installed from a git subdirectory and pulls PyMuPDF, so
+# it should not be able to break the base build.
+ARG INSTALL_OCR_PLUGIN=false
+RUN if [ "${INSTALL_OCR_PLUGIN}" = "true" ]; then \
+        pip install --no-cache-dir \
+        "markitdown-ocr @ git+https://github.com/microsoft/markitdown.git@v0.1.7#subdirectory=packages/markitdown-ocr"; \
+    fi
+
+COPY server.py ./
+
+# Conversion reads whatever the process can reach, so drop privileges and keep
+# no writable application directory.
+USER nobody:nogroup
+
+EXPOSE 5000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=4).status == 200 else 1)"
+
+CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5000"]
+```
+
+### `requirements.txt`
+
+```
+# Pinned so the converter behaviour matches what this page documents.
+markitdown[all]==0.1.7
+
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# Used only when MARKITDOWN_LLM_* is configured, for image captioning and — with
+# the markitdown-ocr plugin — OCR of scanned pages.
+openai==1.68.2
+```
+
+### `server.py`
+
+```python
+"""HTTP wrapper around Microsoft MarkItDown for the ChatHub Knowledge Base.
+
+MarkItDown is a Python library and the ChatHub runtime image is distroless
+(node only), so conversion runs here, out of process. ChatHub POSTs a document
+to /convert and embeds the Markdown that comes back.
+
+Configuration (all optional except where noted):
+  MARKITDOWN_API_KEY        Bearer token required on /convert when set.
+  MARKITDOWN_MAX_FILE_SIZE  Reject larger uploads, in bytes. Default 100 MiB.
+  MARKITDOWN_ENABLE_PLUGINS Load third-party `markitdown.plugin` entry points.
+  MARKITDOWN_KEEP_DATA_URIS Inline images as base64 data URIs. Off by default:
+                            base64 blobs waste embedding tokens.
+  MARKITDOWN_LLM_BASE_URL   OpenAI-compatible endpoint used to caption images
+  MARKITDOWN_LLM_API_KEY    and, with the markitdown-ocr plugin installed, to
+  MARKITDOWN_LLM_MODEL      OCR scanned PDFs and embedded pictures.
+  MARKITDOWN_LLM_PROMPT     Override the captioning prompt.
+  AZURE_DOC_INTEL_ENDPOINT  Route supported formats through Azure Document
+                            Intelligence (prebuilt-layout) instead.
+  AZURE_CU_ENDPOINT         Azure Content Understanding endpoint, and
+  AZURE_CU_ANALYZER_ID      an optional custom analyzer id.
+"""
+
+from __future__ import annotations
+
+import io
+import logging
+import os
+import threading
+import time
+
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from markitdown import (
+    FileConversionException,
+    MarkItDown,
+    MissingDependencyException,
+    StreamInfo,
+    UnsupportedFormatException,
+    __version__ as markitdown_version,
+)
+
+logging.basicConfig(level=os.environ.get("MARKITDOWN_LOG_LEVEL", "INFO"))
+logger = logging.getLogger("markitdown-server")
+
+
+def _flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+API_KEY = os.environ.get("MARKITDOWN_API_KEY") or None
+MAX_FILE_SIZE = int(os.environ.get("MARKITDOWN_MAX_FILE_SIZE") or 100 * 1024 * 1024)
+ENABLE_PLUGINS = _flag("MARKITDOWN_ENABLE_PLUGINS")
+KEEP_DATA_URIS = _flag("MARKITDOWN_KEEP_DATA_URIS")
+
+app = FastAPI(
+    description="Converts documents to Markdown for the ChatHub Knowledge Base.",
+    title="MarkItDown service",
+)
+
+# One MarkItDown per worker thread. Each instance loads a Magika ONNX model, so
+# it is too expensive to build per request, and sharing one across threads would
+# mean sharing its detector. FastAPI reuses threadpool threads, so this warms up
+# once per thread and then costs nothing.
+_local = threading.local()
+
+
+def _build_llm_client():
+    """An OpenAI-compatible client for image captioning, if one is configured."""
+    base_url = os.environ.get("MARKITDOWN_LLM_BASE_URL")
+    api_key = os.environ.get("MARKITDOWN_LLM_API_KEY")
+    model = os.environ.get("MARKITDOWN_LLM_MODEL")
+
+    if not (api_key and model):
+        return None, None
+
+    try:
+        from openai import OpenAI
+    except ImportError:
+        logger.warning("MARKITDOWN_LLM_* is set but the openai package is missing")
+        return None, None
+
+    return OpenAI(api_key=api_key, base_url=base_url or None), model
+
+
+def _converter() -> MarkItDown:
+    existing = getattr(_local, "markitdown", None)
+    if existing is not None:
+        return existing
+
+    kwargs: dict[str, object] = {"enable_plugins": ENABLE_PLUGINS}
+
+    llm_client, llm_model = _build_llm_client()
+    if llm_client is not None:
+        kwargs["llm_client"] = llm_client
+        kwargs["llm_model"] = llm_model
+        prompt = os.environ.get("MARKITDOWN_LLM_PROMPT")
+        if prompt:
+            kwargs["llm_prompt"] = prompt
+
+    docintel_endpoint = os.environ.get("AZURE_DOC_INTEL_ENDPOINT")
+    if docintel_endpoint:
+        kwargs["docintel_endpoint"] = docintel_endpoint
+
+    cu_endpoint = os.environ.get("AZURE_CU_ENDPOINT")
+    if cu_endpoint:
+        kwargs["cu_endpoint"] = cu_endpoint
+        analyzer_id = os.environ.get("AZURE_CU_ANALYZER_ID")
+        if analyzer_id:
+            kwargs["cu_analyzer_id"] = analyzer_id
+
+    instance = MarkItDown(**kwargs)
+    _local.markitdown = instance
+    logger.info(
+        "MarkItDown ready (plugins=%s, llm=%s, docintel=%s, content_understanding=%s)",
+        ENABLE_PLUGINS,
+        bool(llm_client),
+        bool(docintel_endpoint),
+        bool(cu_endpoint),
+    )
+    return instance
+
+
+def require_api_key(authorization: str | None = Header(default=None)) -> None:
+    if not API_KEY:
+        return
+    expected = f"Bearer {API_KEY}"
+    if authorization != expected:
+        raise HTTPException(status_code=401, detail="invalid or missing bearer token")
+
+
+@app.get("/health")
+def health() -> dict[str, object]:
+    return {
+        "keepDataUris": KEEP_DATA_URIS,
+        "maxFileSize": MAX_FILE_SIZE,
+        "plugins": ENABLE_PLUGINS,
+        "status": "ok",
+        "version": markitdown_version,
+    }
+
+
+# Deliberately a `def`, not `async def`: MarkItDown blocks, and FastAPI runs sync
+# endpoints in its threadpool so one slow PDF cannot stall the event loop.
+@app.post("/convert", dependencies=[Depends(require_api_key)])
+def convert(
+    file: UploadFile = File(...),
+    filename: str | None = Form(default=None),
+    mime_type: str | None = Form(default=None),
+) -> dict[str, object]:
+    data = file.file.read()
+
+    if not data:
+        raise HTTPException(status_code=400, detail="empty upload")
+
+    if len(data) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"{len(data)} bytes exceeds MARKITDOWN_MAX_FILE_SIZE ({MAX_FILE_SIZE})",
+        )
+
+    name = filename or file.filename or "document"
+    # StreamInfo wants the extension with its leading dot, and an empty string
+    # would be treated as a real hint, so normalise to None instead.
+    _, _, tail = name.rpartition(".")
+    extension = f".{tail.lower()}" if tail and tail != name else None
+    mimetype = (mime_type or file.content_type or "").split(";")[0].strip() or None
+
+    stream_info = StreamInfo(
+        extension=extension,
+        filename=name,
+        mimetype=mimetype,
+    )
+
+    started = time.monotonic()
+    try:
+        result = _converter().convert_stream(
+            io.BytesIO(data),
+            keep_data_uris=KEEP_DATA_URIS,
+            stream_info=stream_info,
+        )
+    except UnsupportedFormatException as error:
+        logger.info("unsupported format for %s: %s", name, error)
+        raise HTTPException(status_code=415, detail=f"unsupported format: {error}") from error
+    except MissingDependencyException as error:
+        logger.error("missing dependency converting %s: %s", name, error)
+        raise HTTPException(status_code=501, detail=str(error)) from error
+    except FileConversionException as error:
+        logger.error("failed to convert %s: %s", name, error)
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+    markdown = result.markdown or ""
+    duration_ms = int((time.monotonic() - started) * 1000)
+    logger.info(
+        "converted %s (%s bytes, %s) to %s chars in %sms",
+        name,
+        len(data),
+        mimetype or extension or "unknown type",
+        len(markdown),
+        duration_ms,
+    )
+
+    return {
+        "chars": len(markdown),
+        "durationMs": duration_ms,
+        "markdown": markdown,
+        "title": result.title,
+    }
+```
+
+### `docker-compose.yml`
+
+```yaml
+# Standalone MarkItDown sidecar. Run it next to ChatHub, then point ChatHub at
+# it with MARKITDOWN_SERVICE_URL.
+#
+#   docker compose up -d --build
+#
+# If ChatHub already runs under Compose, copy the `markitdown` service into that
+# file instead so both containers share a network, and use the service name in
+# the URL (MARKITDOWN_SERVICE_URL=http://markitdown:5000).
+services:
+  markitdown:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Set to "true" to add LLM-vision OCR for scanned PDFs and embedded images.
+        INSTALL_OCR_PLUGIN: 'false'
+    container_name: chathub-markitdown
+    restart: always
+    ports:
+      # Bound to loopback: the service has no authentication unless
+      # MARKITDOWN_API_KEY is set, and it converts whatever it is given.
+      - '127.0.0.1:5000:5000'
+    environment:
+      - MARKITDOWN_API_KEY=${MARKITDOWN_API_KEY:-}
+      - MARKITDOWN_MAX_FILE_SIZE=${MARKITDOWN_MAX_FILE_SIZE:-104857600}
+      - MARKITDOWN_ENABLE_PLUGINS=${MARKITDOWN_ENABLE_PLUGINS:-false}
+      - MARKITDOWN_KEEP_DATA_URIS=${MARKITDOWN_KEEP_DATA_URIS:-false}
+      # Optional: caption images and OCR scanned pages via an OpenAI-compatible API.
+      - MARKITDOWN_LLM_BASE_URL=${MARKITDOWN_LLM_BASE_URL:-}
+      - MARKITDOWN_LLM_API_KEY=${MARKITDOWN_LLM_API_KEY:-}
+      - MARKITDOWN_LLM_MODEL=${MARKITDOWN_LLM_MODEL:-}
+      # Optional: Azure Document Intelligence / Content Understanding.
+      - AZURE_DOC_INTEL_ENDPOINT=${AZURE_DOC_INTEL_ENDPOINT:-}
+      - AZURE_CU_ENDPOINT=${AZURE_CU_ENDPOINT:-}
+      - AZURE_API_KEY=${AZURE_API_KEY:-}
+    # The converters need no inbound network of their own; egress is only used by
+    # the optional YouTube/Azure/LLM paths.
+    security_opt:
+      - no-new-privileges:true
+```
+
+## Run it
+
+From the directory holding those files:
+
+```bash
+docker compose up -d --build
+```
+
+Then point ChatHub at it and restart ChatHub. **The URL depends on where ChatHub
+itself runs**, because the Compose file binds the port to the host's loopback
+interface only:
+
+| ChatHub runs… | `MARKITDOWN_SERVICE_URL` |
+| --- | --- |
+| in a container on the **same** Docker network (recommended — copy the `markitdown` service into your ChatHub Compose file) | `http://markitdown:5000` |
+| directly on the host (`pnpm dev`, or `node` outside Docker) | `http://127.0.0.1:5000` |
+
+Do **not** use `http://127.0.0.1:5000` from a containerized ChatHub: inside a
+container that address is the container itself, so the request never reaches the
+sidecar. The Docker bridge gateway (`172.17.0.1`) does not work either while the
+port is bound to `127.0.0.1` — put both containers on one network instead, or
+change the binding and set `MARKITDOWN_API_KEY`.
+
+Verify it is up:
+
+```bash
+curl -s http://127.0.0.1:5000/health
+curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
+```
+
+Once `MARKITDOWN_SERVICE_URL` is set, MarkItDown becomes the preferred converter
+for every upload, with the built-in loaders kept as the fallback. Existing
+documents keep the chunks they were parsed with — reindex a document to re-chunk
+it through MarkItDown.
+
+## Update it
+
+MarkItDown is pinned in `requirements.txt` so conversion output does not change
+under you. To move to a newer release:
+
+1. Check what changed upstream in the
+   [MarkItDown releases](https://github.com/microsoft/markitdown/releases) —
+   converter output can shift between versions, which changes the chunks that get
+   embedded.
+2. Bump the pin, e.g. `markitdown[all]==0.1.8`. If you build with
+   `INSTALL_OCR_PLUGIN=true`, bump the `@v0.1.7` git ref in the `Dockerfile` to
+   match, or the plugin and the library will disagree.
+3. Rebuild without the layer cache, so pip actually re-resolves:
+
+   ```bash
+   docker compose build --no-cache
+   docker compose up -d
+   ```
+
+4. Confirm the running version:
+
+   ```bash
+   curl -s http://127.0.0.1:5000/health   # "version" must show the new release
+   ```
+
+5. Re-convert a document of each format you rely on, and reindex anything whose
+   output you want re-embedded.
+
+Configuration is read at container start, not per request, so changing
+`MARKITDOWN_ENABLE_PLUGINS`, `MARKITDOWN_KEEP_DATA_URIS` or any
+`MARKITDOWN_LLM_*` value needs `docker compose up -d --force-recreate`, not just
+a new environment file.
+
+To stop it — and note that a container started from a Compose file you have since
+moved or deleted must be removed by name:
+
+```bash
+docker compose down          # from the directory with docker-compose.yml
+docker rm -f chathub-markitdown   # if the Compose file is no longer there
+```
+
+## The HTTP contract
+
+ChatHub's client (`src/libs/markitdown/index.ts`) depends on this wire format. It
+is not covered by any test in the ChatHub repository — the client's tests mock
+`fetch`, and the chunking tests mock the client — so **changing either side
+silently breaks conversion while every test still passes.** Treat it as frozen
+unless you change both.
+
+`GET /health` — no authentication, so it is safe as a container healthcheck.
+
+```json
+{"status":"ok","version":"0.1.7","plugins":false,"keepDataUris":false,"maxFileSize":104857600}
+```
+
+`POST /convert` — multipart request:
+
+| Field | Required | Purpose |
+| --- | --- | --- |
+| `file` | yes | The document bytes |
+| `filename` | no | Extension hint; improves format detection |
+| `mime_type` | no | MIME hint; improves format detection |
+
+Send `Authorization: Bearer $MARKITDOWN_API_KEY` when that variable is set.
+Response:
+
+```json
+{"markdown":"## Sheet1\n| Alpha | Beta |\n| --- | --- |\n...","title":null,"chars":808,"durationMs":78}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Empty upload |
+| `401` | Missing or wrong bearer token |
+| `413` | Larger than `MARKITDOWN_MAX_FILE_SIZE` |
+| `415` | No converter for this format |
+| `422` | Conversion failed |
+| `501` | A converter's optional dependency is missing |
+
+ChatHub treats every one of them as "fall back to the built-in loaders", and
+carries the reason into the error it surfaces, so a sidecar that is down reports
+as unreachable rather than as an unsupported file type.
+
+## Configure it
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MARKITDOWN_API_KEY` | — | Require this bearer token on `/convert` |
+| `MARKITDOWN_MAX_FILE_SIZE` | `104857600` | Reject larger uploads (bytes) |
+| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load `markitdown.plugin` entry points |
+| `MARKITDOWN_KEEP_DATA_URIS` | `false` | Inline images as base64. Leave off: base64 blobs waste embedding tokens |
+| `MARKITDOWN_LOG_LEVEL` | `INFO` | Server log level |
+| `MARKITDOWN_LLM_BASE_URL` | — | OpenAI-compatible endpoint for image captioning |
+| `MARKITDOWN_LLM_API_KEY` | — | Captioning requires both the key and the model |
+| `MARKITDOWN_LLM_MODEL` | — | e.g. `gpt-4o` |
+| `MARKITDOWN_LLM_PROMPT` | MarkItDown's default | Override the captioning prompt |
+| `AZURE_DOC_INTEL_ENDPOINT` | — | Use Azure Document Intelligence `prebuilt-layout` |
+| `AZURE_CU_ENDPOINT` | — | Use Azure Content Understanding |
+| `AZURE_CU_ANALYZER_ID` | — | Custom Content Understanding analyzer |
+| `AZURE_API_KEY` | — | Credential for either Azure service |
+
+On the ChatHub side, see the
+[Knowledge Base and RAG](Knowledge-Base-and-RAG) page for
+`MARKITDOWN_SERVICE_URL`, `MARKITDOWN_API_KEY`, `MARKITDOWN_MAX_FILE_SIZE`,
+`MARKITDOWN_TIMEOUT` and per-format routing with `FILE_TYPE_CHUNKING_RULES`.
+
+`exiftool` and `ffmpeg` are installed in the image, so image/audio metadata and
+speech transcription work without further setup.
+
+### Scanned documents
+
+Images and scanned PDFs carry no extractable text. Without OCR, MarkItDown
+returns only EXIF metadata for an image — often nothing — and ChatHub reports
+`NoChunkError`. Two ways to fix that:
+
+1. Set `MARKITDOWN_LLM_*` and rebuild with `INSTALL_OCR_PLUGIN=true`, which adds
+   LLM-vision OCR for scanned pages and pictures embedded in Office documents.
+2. Set `AZURE_DOC_INTEL_ENDPOINT` to use Azure's OCR instead.
+
+## Security
+
+Conversion reads whatever the process can reach, so treat this as an internal
+service:
+
+- The Compose file binds it to `127.0.0.1` and drops privileges to
+  `nobody:nogroup`. Do not expose it publicly.
+- Set `MARKITDOWN_API_KEY` if anything other than ChatHub can route to it — the
+  service is unauthenticated otherwise.
+- Audio transcription sends audio to Google's free Web Speech endpoint, and the
+  YouTube converter fetches transcripts, so those paths leave your network.
+  Everything else converts locally.

@@ -6,6 +6,7 @@
 - [Authentication](Authentication)
 - [Model Providers](Model-Providers)
 - [Knowledge Base and RAG](Knowledge-Base-and-RAG)
+- [MarkItDown Sidecar](MarkItDown-Sidecar)
 - [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix)
 - [Model Extension Options](Model-Extension-Options)
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
