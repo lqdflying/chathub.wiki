@@ -87,11 +87,11 @@ ZHIPU_API_KEY=...
 # DEBUG_ZHIPU_CHAT_COMPLETION=1
 ```
 
-The built-in model bank ships `glm-5.2` (the enabled default, 1M-token context, 65K default / 128K max output, text-only), plus `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`, and the multimodal `glm-5v-turbo`. Fetched Zhipu models are normalized so reasoning-capable GLM ids are detected as reasoning and function-calling.
+The built-in model bank ships `glm-5.2` (the enabled default, 1M-token context, text-only), plus `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`, and the multimodal `glm-5v-turbo`. Per the Zhipu API reference, `glm-5.2`/`5.1`/`5`/`5-turbo`/`4.7`/`4.6` support 128K (131,072) max output, `glm-4.5` supports 96K (98,304), and `glm-5v-turbo` supports 128K (131,072); the shipped `maxOutput` values match. Fetched Zhipu models are normalized so reasoning-capable GLM ids are detected as reasoning and function-calling.
 
 The model gear exposes up to three toggles, gated by what each model actually supports:
 
-- **Enable Deep Thinking (GLM)** — on supported models (`glm-5.x`, `glm-4.5`/`4.6`/`4.7`), toggles `thinking.type: "enabled" | "disabled"`.
+- **Enable Deep Thinking (GLM)** — on supported models (`glm-5.x`, `glm-4.5`/`4.6`), toggles `thinking.type: "enabled" | "disabled"`. **`glm-4.7` does not expose this toggle** because Zhipu forces thinking on it ("GLM-4.7 will think compulsorily"); sending `disabled` is a no-op, so the card ships without `enableReasoning` to avoid a misleading control (same precedent as Moonshot K3).
 - **Reasoning Effort (`reasoning_effort`)** — `glm-5.2` and above only. `Max` (deep, default), `High` (enhanced), or `Skip` (bypass thinking, mapped to API `minimal`). Only effective when Deep Thinking is on.
 - **Preserve Historical Thinking (Preserved Thinking)** — toggles `thinking.clear_thinking: false`. Default off (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it on replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost. Requires Deep Thinking to be on.
 
