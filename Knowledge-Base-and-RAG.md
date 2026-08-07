@@ -155,6 +155,27 @@ Retrieval considers the nearest candidates, applies a minimum similarity, and
 returns a bounded set of relevant chunks to chat. If reindexing is started more
 than once for the same file, only the newest task is allowed to keep writing.
 
+## Reviewing retrieved chunks and source documents
+
+When an assistant message cites retrieved Knowledge chunks, expand the
+**Reference Chunks** card under the message and click any chunk to open the
+**File Preview** popup. The popup has two tabs when opened from a chat
+citation:
+
+- **Chunk** — paginates the chunks retrieved for that message, one chunk per
+  page. It opens on the chunk you clicked; use the numbered pager (or the
+  first/last jumpers) to move between the other retrieved chunks without
+  loading the whole document into one scrollable panel.
+- **File** — paginates every chunk of the source file, one chunk per page,
+  starting from the first chunk. PDF and image files keep their native
+  renderers (PDF.js paginates by PDF page; images render directly).
+
+Opening a file from the Files library shows only the **File** tab, paginated
+the same way for text-like documents. The whole-document raw view that earlier
+versions dumped into a single scrollable panel is replaced by this
+chunk-by-chunk paging so very large Knowledge documents stay navigable. PDF and
+image documents are unaffected.
+
 ## How Knowledge is used in chat
 
 Knowledge retrieval and query rewriting are automatic when the active assistant
