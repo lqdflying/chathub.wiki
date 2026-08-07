@@ -610,11 +610,17 @@ curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
 
 Then in ChatHub, upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base
 file. The picker now accepts formats the built-in loaders rejected. Open the
-chunk view of a converted file — `metadata.converted_by` reads `markitdown`
-and `type` is `MarkItDownElement`.
+file's chunk view — click the **Chunks** tag on the file row to open the chunk
+drawer. Each chunk carries a provenance badge (`MarkItDown` when it came from
+the sidecar, `LangChain` for the built-in loader), and clicking a chunk opens a
+detail modal with the full chunk text plus its metadata — `converted_by` reads
+`markitdown` and `type` is `MarkItDownElement`.
 
-Existing documents do not auto-migrate — reindex one to re-chunk it through
-MarkItDown.
+Existing documents do not auto-migrate. To re-chunk an already-uploaded file
+through MarkItDown, open the file row's actions menu (**⋯**) and choose
+**Re-parse chunks** — the file is re-parsed via the configured routing
+(MarkItDown first, with the built-in loaders as fallback) and its existing
+chunks are replaced.
 
 ---
 
