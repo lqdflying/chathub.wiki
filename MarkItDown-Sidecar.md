@@ -109,10 +109,11 @@ MARKITDOWN_API_KEY=
 # MARKITDOWN_KEEP_DATA_URIS=false
 
 # ===== OPTIONAL — image captioning + (with the OCR plugin) scanned-PDF OCR =====
-# Set _BASE_URL/_API_KEY/_MODEL together, or none are used. Scanned-PDF OCR
-# additionally requires the image built with INSTALL_OCR_PLUGIN=true AND
-# MARKITDOWN_ENABLE_PLUGINS=true — see "Build-time only" under Configuration
-# reference.
+# Set MARKITDOWN_LLM_API_KEY and MARKITDOWN_LLM_MODEL together.
+# Set MARKITDOWN_LLM_BASE_URL only for a non-OpenAI-compatible endpoint.
+# Scanned-PDF OCR additionally requires the image built with
+# INSTALL_OCR_PLUGIN=true AND MARKITDOWN_ENABLE_PLUGINS=true — see
+# "Build-time only" under Configuration reference.
 # MARKITDOWN_LLM_BASE_URL=
 # MARKITDOWN_LLM_API_KEY=
 # MARKITDOWN_LLM_MODEL=
@@ -682,7 +683,8 @@ Set each group fully, or not at all.
 | Group | Variables | What it enables |
 | --- | --- | --- |
 | Auth | `MARKITDOWN_API_KEY` (alone) | Bearer-protected `/convert`. |
-| LLM vision | `MARKITDOWN_ENABLE_PLUGINS=true` + `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` if non-OpenAI). `MARKITDOWN_LLM_PROMPT` is always optional. | Image captioning for standalone images; plus (when the image was built with `INSTALL_OCR_PLUGIN=true`) OCR of scanned PDFs and embedded pictures. |
+| Standalone image captioning | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` only for a non-OpenAI-compatible endpoint). `MARKITDOWN_LLM_PROMPT` is always optional. | Captions standalone PNG/JPEG via MarkItDown's built-in `ImageConverter`. No plugin or rebuild needed. |
+| OCR plugin (scanned PDFs + embedded pictures) | Same LLM vars as standalone captioning, **plus** `MARKITDOWN_ENABLE_PLUGINS=true`, and the image must have been built with `INSTALL_OCR_PLUGIN=true`. | OCRs scanned PDFs and pictures embedded in PDF/DOCX/PPTX/XLSX via the `markitdown-ocr` plugin. Does not affect standalone images. |
 | Azure Doc Intel | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path. |
 | Azure Content Understanding | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured. | Azure's multimodal analyzer. |
 
@@ -774,10 +776,16 @@ Two independent paths exist, with **different coverage**:
 ### Path 1 — `markitdown-ocr` plugin (LLM-vision OCR)
 
 Requires **all three**: build with `INSTALL_OCR_PLUGIN=true` (Debian recipe),
-runtime `MARKITDOWN_ENABLE_PLUGINS=true`, and runtime `MARKITDOWN_LLM_*`. This
-is the only path that OCRs pictures **embedded in DOCX/PPTX/XLSX** — its Office
-converters extract embedded images and send them to the vision LLM. It also
-OCRs scanned PDFs and standalone images.
+runtime `MARKITDOWN_ENABLE_PLUGINS=true`, and runtime `MARKITDOWN_LLM_*`. The
+plugin registers enhanced converters for **PDF, DOCX, PPTX, and XLSX only**,
+so it OCRs scanned PDFs and pictures embedded in those document types. It
+does **not** register a standalone PNG/JPEG converter — standalone images are
+handled separately by MarkItDown's built-in `ImageConverter` when an LLM
+client and model are configured (see the "Standalone image captioning" row
+under [Conditional feature groups](#conditional-feature-groups)). The
+distinction matters: standalone image output is an LLM-generated description
+from the built-in converter, while document-image OCR comes from
+`markitdown-ocr`.
 
 ### Path 2 — Azure Document Intelligence
 
