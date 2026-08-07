@@ -24,14 +24,14 @@ binaries for audio transcription and image metadata.
 | MarkItDown sidecar — Debian build, `INSTALL_OCR_PLUGIN=true` | ~1.15 GB |
 | MarkItDown sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv, default args) | ~730 MB |
 
-The size depends on the base image and whether the OCR plugin is baked in. The
+The size depends on the base image and on the optional OCR plugin. The
 Debian slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and
 building with `INSTALL_OCR_PLUGIN=true` (which pulls PyMuPDF) adds ~80 MB on
-top of either base. Note that `INSTALL_OCR_PLUGIN=false` is the **default** —
-both the Dockerfile `ARG` and the Compose `args:` value default to it — so the
-OCR plugin is **not** in the wiki's documented default build; it is opt-in.
-See [What's not in alternative images](#whats-not-in-alternative-images) for
-the one functional gap, which is shared by every default-args build.
+top of either base. `INSTALL_OCR_PLUGIN=false` is the **default** in both
+the Dockerfile `ARG` and the Compose `args:` — the OCR plugin is an
+optional feature, not something any default build ships. See [OCR for
+scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
+for when you would turn it on.
 
 Folding it in would roughly triple the ChatHub image for every user, including
 those who never upload a spreadsheet, and would mean giving up distroless. So it
@@ -228,51 +228,31 @@ In ChatHub:
 Existing documents do not auto-migrate — reindex one to re-chunk it through
 MarkItDown.
 
-### What's not in alternative images (and the default Debian build)
+### Alternative images (Chainguard Wolfi, multi-stage, prebuilt, CVE-pinned)
 
-The page's Debian Dockerfile is one recipe; prebuilt or Chainguard-Wolfi /
+The page's Debian Dockerfile is one recipe. Prebuilt or Chainguard-Wolfi /
 multi-stage variants (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`)
-produce a smaller, often 0-CVE image with the **same HTTP contract**. They
-are a valid drop-in replacement with one functional caveat — **the same
-caveat that applies to the Debian build at its default args.**
-
-The `markitdown-ocr` plugin (PyMuPDF / `fitz`) is opt-in everywhere: the
-Debian Dockerfile's `ARG INSTALL_OCR_PLUGIN=false` and the Compose
-`args: INSTALL_OCR_PLUGIN: 'false'` both default it off. So the wiki's
-default `docker compose up -d --build` produces an image **without** the
-plugin, exactly like the alternative recipes. A prebuilt/CVE-pinned image
-that also omits it is missing nothing the default Debian build has — only
-the explicit `INSTALL_OCR_PLUGIN=true` rebuild adds the plugin on either
-side.
+produce a smaller, often 0-CVE image with the **same HTTP contract** and are
+a valid drop-in replacement. The optional OCR feature below is off by
+default in every recipe — the Debian build's `ARG INSTALL_OCR_PLUGIN=false`
+and the Compose `args: INSTALL_OCR_PLUGIN: 'false'` both default it off — so
+a default-args alternative image is missing nothing the default Debian build
+has.
 
 | Component | Where it comes from | In any default-args build (Debian or alternative) |
 | --- | --- | --- |
 | All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | `markitdown[all]==0.1.7` | ✓ present |
 | Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present |
-| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present |
-| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present |
-| **Scanned-PDF / embedded-raster OCR** | `markitdown-ocr` plugin (requires build arg `INSTALL_OCR_PLUGIN=true`; pulls PyMuPDF/`fitz`) | **absent — the plugin is opt-in on every recipe** |
+| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present (runtime opt-in) |
+| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present (runtime opt-in) |
+| Scanned-PDF / embedded-raster OCR | `markitdown-ocr` plugin (build arg `INSTALL_OCR_PLUGIN=true`; pulls PyMuPDF/`fitz`) | optional — off by default on every recipe |
 
-The only gap is the last row. Without it:
-
-- **Native-text PDFs and Office documents** behave identically to a
-  plugin-enabled build — verified by importing every converter inside the
-  running container.
-- **Scanned PDFs and raster pictures embedded in Office docs** return only
-  metadata or empty text → ChatHub reports `NoChunkError`.
-- **Standalone `.png`/`.jpg`** are still captioned when `MARKITDOWN_LLM_*` is
-  set — the missing plugin only affects the OCR layer over PDF pages.
-
-Recovery paths for raster input:
-
-1. **No rebuild.** Set `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` in
-   `markitdown.env`. Azure Document Intelligence does the OCR for scanned
-   PDFs; the missing plugin is irrelevant. This is the zero-effort path.
-2. **Rebuild with the plugin.** Re-run the Debian build with
-   `INSTALL_OCR_PLUGIN=true` (or your alternative recipe's equivalent) and
-   also set `MARKITDOWN_LLM_*` for the LLM call that drives the OCR — the
-   plugin adds the capability to call the LLM against page images; it does
-   not OCR standalone.
+A default-args build handles every native-text format identically to a
+plugin-enabled build — verified by importing every converter inside the
+running container. Picture/raster handling is a purely optional capability
+layered on top; see [OCR for scanned documents and
+pictures](#ocr-for-scanned-documents-and-pictures) for the only inputs it
+affects and how to enable it.
 
 To probe an existing image for the plugin without converting a file:
 
@@ -834,13 +814,13 @@ images, which MarkItDown's local converters cannot do on their own.
 
 ### Build-time only
 
-`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env. Setting
-`MARKITDOWN_LLM_*` at runtime enables captioning of standalone images and
-Office-embedded pictures, but **not** full-page OCR of scanned PDFs unless the
-image was built with `INSTALL_OCR_PLUGIN=true`. `/health` does not surface
-whether the plugin is installed — it only reports the MarkItDown library
-version. So a prebuilt image without the arg leaves scanned-PDF OCR off
-regardless of the LLM env you set; your only OCR path is then
+`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env, and is off by
+default on every recipe. Setting `MARKITDOWN_LLM_*` at runtime enables
+captioning of standalone images and Office-embedded pictures, but **not**
+full-page OCR of scanned PDFs unless the image was also built with
+`INSTALL_OCR_PLUGIN=true`. `/health` does not surface whether the plugin is
+installed — it only reports the MarkItDown library version — so the only
+runtime OCR path that does not require a matching build is
 `AZURE_DOC_INTEL_ENDPOINT`.
 
 If you are unsure how your image was built, the fastest probe is to convert a
@@ -869,15 +849,21 @@ rather than degrading to the built-in loaders.
 `exiftool` and `ffmpeg` are installed in the image, so image/audio metadata and
 speech transcription work without further setup.
 
-### Scanned documents
+### OCR for scanned documents and pictures
 
-Images and scanned PDFs carry no extractable text. Without OCR, MarkItDown
-returns only EXIF metadata for an image — often nothing — and ChatHub reports
-`NoChunkError`. Two ways to fix that:
+OCR of scanned PDFs and raster pictures embedded in Office documents is the
+**only** input class that any default build does not handle — MarkItDown's
+local converters extract no text from image-only pages, so without OCR a
+scanned PDF comes back with only EXIF metadata (often nothing) and ChatHub
+reports `NoChunkError`. This is an optional capability: if your deployment
+never ingests scanned or picture-only input, you can ignore this section
+entirely and the sidecar is complete as built.
+
+To enable OCR, pick one of two independent paths:
 
 1. Set `MARKITDOWN_LLM_*` and rebuild with `INSTALL_OCR_PLUGIN=true`, which adds
    LLM-vision OCR for scanned pages and pictures embedded in Office documents.
-2. Set `AZURE_DOC_INTEL_ENDPOINT` to use Azure's OCR instead.
+2. Set `AZURE_DOC_INTEL_ENDPOINT` to use Azure's OCR instead (no rebuild).
 
 ## Security
 
