@@ -26,13 +26,13 @@ binaries for audio transcription and image metadata.
 
 The size depends on the base image and on the optional OCR plugin. The
 Debian slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and
-building with `INSTALL_OCR_PLUGIN=true` (which adds the `markitdown-ocr`
-plugin, including its PyMuPDF rendering dependency) adds ~80 MB on top of
-either base. `INSTALL_OCR_PLUGIN=false` is the **default** in both the
-Dockerfile `ARG` and the Compose `args:` — the OCR plugin is an optional
-feature, not something any default build ships. See [OCR for scanned
-documents and pictures](#ocr-for-scanned-documents-and-pictures) for when
-you would turn it on.
+building the Debian recipe with `INSTALL_OCR_PLUGIN=true` (which adds the
+`markitdown-ocr` plugin, including its PyMuPDF rendering dependency) adds
+~80 MB. `INSTALL_OCR_PLUGIN=false` is the default in the Debian Dockerfile
+`ARG` and the Compose `args:`; the current prebuilt Wolfi image does not
+define that arg at all, so it ships without the plugin too. See [OCR for
+scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
+for when you would turn it on.
 
 Folding it in would roughly triple the ChatHub image for every user, including
 those who never upload a spreadsheet, and would mean giving up distroless. So it
@@ -234,21 +234,22 @@ MarkItDown.
 The page's Debian Dockerfile is one recipe. Prebuilt or Chainguard-Wolfi /
 multi-stage variants (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`)
 produce a smaller, often 0-CVE image with the **same HTTP contract** and are
-a valid drop-in replacement. The optional OCR feature below is off by
-default in every recipe — the Debian build's `ARG INSTALL_OCR_PLUGIN=false`
-and the Compose `args: INSTALL_OCR_PLUGIN: 'false'` both default it off — so
-a default-args alternative image is missing nothing the default Debian build
-has.
+a valid drop-in replacement. The `INSTALL_OCR_PLUGIN` build arg is defined
+only by the Debian Dockerfile on this page; the current prebuilt Wolfi
+image does not contain the OCR plugin, and its Wolfi build recipe must be
+extended before that build arg can be used. So a default-args Debian build
+and the current Wolfi image are both without the plugin; only the Debian
+recipe can opt into it via the documented arg.
 
-| Component | Where it comes from | In any default-args build (Debian or alternative) |
-| --- | --- | --- |
-| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | `markitdown[all]==0.1.7` | ✓ present |
-| Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present |
-| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present (runtime opt-in) |
-| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present (runtime opt-in) |
-| Scanned-PDF / embedded-raster OCR | `markitdown-ocr` plugin (build arg `INSTALL_OCR_PLUGIN=true`; the LLM vision model is the OCR engine, PyMuPDF only renders pages) | optional — off by default on every recipe |
+| Component | Where it comes from | Debian default build | Current Wolfi prebuilt image |
+| --- | --- | --- | --- |
+| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | `markitdown[all]==0.1.7` | ✓ present | ✓ present |
+| Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present | ✓ present |
+| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
+| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
+| Scanned-PDF / embedded-raster OCR (LLM-vision path) | `markitdown-ocr` plugin | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
 
-A default-args build handles every native-text format identically to a
+A default build handles every native-text format identically to a
 plugin-enabled build — verified by importing every converter inside the
 running container. Picture/raster handling is a purely optional capability
 layered on top; see [OCR for scanned documents and
@@ -348,15 +349,18 @@ python-multipart==0.0.20
 openai==1.68.2
 ```
 
-The pins exist for reproducibility, not correctness. The HTTP wire format
-(multipart `POST /convert`, JSON `{markdown,title,…}` response, the status
-codes in [the HTTP contract](#the-http-contract)) is stable across these
-minor versions, so **unpinning for CVE hygiene is valid and produces a
-working image.** A build that resolves `fastapi` to a later 0.x (e.g.
-`0.141.1`) or `python-multipart`/`openai` to newer patches converts files
-identically. Pin when you need byte-for-byte identical conversion output;
-float when you need a clean CVE scan — ChatHub only depends on the wire
-format above, which has not changed.
+The HTTP wire format (multipart `POST /convert`, JSON `{markdown,title,…}`
+response, the status codes in [the HTTP contract](#the-http-contract))
+that ChatHub depends on is the stable surface; the dependency versions are
+not part of that contract. Dependency upgrades for CVE remediation are
+supported, but the resulting image must be validated with HTTP-contract
+tests, representative conversion fixtures, and a fresh vulnerability scan —
+FastAPI, Starlette, Pydantic, OpenAI, MarkItDown and their transitive
+dependencies may change behaviour between minor versions, so identical
+conversion output cannot be assumed. Top-level version pins alone do not
+guarantee byte-for-byte reproducibility either; that requires a complete
+dependency lock, a pinned base-image digest, a pinned upstream source
+revision, and a controlled build environment.
 
 ### `server.py`
 
@@ -818,23 +822,49 @@ images, which MarkItDown's local converters cannot do on their own.
 
 ### Build-time only
 
-`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env, and is off by
-default on every recipe. The plugin's OCR engine is an OpenAI-compatible
-vision LLM (configured at runtime via `MARKITDOWN_LLM_*`); PyMuPDF is only a
-page-rendering dependency, not the OCR engine itself. The full scanned-PDF
-OCR path therefore needs **both**: the build arg `INSTALL_OCR_PLUGIN=true`
-*and* runtime `MARKITDOWN_LLM_*`. Building with the plugin but leaving
-`MARKITDOWN_LLM_*` unset produces no OCR — there is no engine to call.
-Conversely, setting `MARKITDOWN_LLM_*` at runtime without the plugin still
-captions standalone images (`.png`/`.jpg`) via the LLM, but cannot get text
-out of scanned PDFs because the page-rendering pipeline is absent.
+`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env. It is defined
+by the Debian Dockerfile on this page (default `false`); the current
+prebuilt Wolfi image does not define it, so passing
+`--build-arg INSTALL_OCR_PLUGIN=true` to that recipe has no effect until the
+Wolfi Dockerfile is extended.
+
+Installing the plugin alone is not enough — it is discovered via the
+`markitdown.plugin` entry point, and MarkItDown only loads entry points when
+`enable_plugins=True`. The sidecar sets that from
+`MARKITDOWN_ENABLE_PLUGINS`, which defaults to `false`. The plugin's OCR
+engine is an OpenAI-compatible vision LLM (configured at runtime via
+`MARKITDOWN_LLM_*`); PyMuPDF is only a page-rendering dependency, not the
+OCR engine itself. The full scanned-PDF OCR path therefore needs **all
+three**:
+
+```env
+# Build time (Debian recipe)
+INSTALL_OCR_PLUGIN=true
+
+# Runtime
+MARKITDOWN_ENABLE_PLUGINS=true
+MARKITDOWN_LLM_API_KEY=...
+MARKITDOWN_LLM_MODEL=...
+# Required only for a non-OpenAI-compatible endpoint:
+# MARKITDOWN_LLM_BASE_URL=...
+```
+
+Without `MARKITDOWN_ENABLE_PLUGINS=true`, the installed `markitdown-ocr`
+entry point is never registered, so scanned-PDF OCR does not run. Building
+with the plugin but leaving `MARKITDOWN_LLM_*` unset also produces no OCR —
+there is no engine to call. Conversely, setting `MARKITDOWN_LLM_*` at
+runtime without the plugin still captions standalone images (`.png`/`.jpg`)
+via the LLM, but cannot get text out of scanned PDFs because the
+page-rendering pipeline is absent.
+
 `/health` does not surface whether the plugin is installed — it only reports
-the MarkItDown library version — so the only runtime OCR path that does not
-require a matching build is `AZURE_DOC_INTEL_ENDPOINT`.
+the MarkItDown library version — so the only OCR path that does not require
+a matching build is `AZURE_DOC_INTEL_ENDPOINT` (scoped as described under
+[OCR for scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)).
 
 If you are unsure how your image was built, the fastest probe is to convert a
-scanned PDF and check whether the returned Markdown has body text or just
-metadata.
+scanned PDF and check whether the returned Markdown has body text or is
+empty.
 
 ### On the ChatHub side
 
@@ -861,18 +891,41 @@ speech transcription work without further setup.
 ### OCR for scanned documents and pictures
 
 OCR of scanned PDFs and raster pictures embedded in Office documents is the
-**only** input class that any default build does not handle — MarkItDown's
-local converters extract no text from image-only pages, so without OCR a
-scanned PDF comes back with only EXIF metadata (often nothing) and ChatHub
-reports `NoChunkError`. This is an optional capability: if your deployment
-never ingests scanned or picture-only input, you can ignore this section
+**only** input class that any default build does not handle. The behaviour
+without OCR differs by input:
+
+- A **scanned PDF** (image-only pages) typically produces empty Markdown —
+  the text extractors (pdfminer/pdfplumber/pypdfium2) find no text layer.
+  Verified output of the current production image for an image-only PDF:
+  `{"chars": 0, "markdown": "", "title": null}`. ChatHub reports
+  `NoChunkError` on the empty result.
+- A **standalone PNG or JPEG** may return only EXIF or image-size metadata
+  (via the `exiftool` converter), since there is no text layer to extract.
+
+EXIF metadata is an image-input concept, not a PDF one — do not expect it
+from a scanned PDF. This whole section is an optional capability: if your
+deployment never ingests scanned or picture-only input, you can ignore it
 entirely and the sidecar is complete as built.
 
-To enable OCR, pick one of two independent paths:
+Two independent paths exist, with **different coverage**:
 
-1. Set `MARKITDOWN_LLM_*` and rebuild with `INSTALL_OCR_PLUGIN=true`, which adds
-   LLM-vision OCR for scanned pages and pictures embedded in Office documents.
-2. Set `AZURE_DOC_INTEL_ENDPOINT` to use Azure's OCR instead (no rebuild).
+1. **markitdown-ocr plugin** (LLM-vision OCR). Requires **all three**:
+   build with `INSTALL_OCR_PLUGIN=true` (Debian recipe), runtime
+   `MARKITDOWN_ENABLE_PLUGINS=true`, and runtime `MARKITDOWN_LLM_*`. This is
+   the only path that OCRs pictures **embedded in DOCX/PPTX/XLSX** — its
+   Office converters extract embedded images and send them to the vision
+   LLM. It also OCRs scanned PDFs and standalone images.
+2. **Azure Document Intelligence** (`AZURE_DOC_INTEL_ENDPOINT` +
+   `AZURE_API_KEY`). No rebuild. This OCRs **scanned PDFs and supported
+   standalone images** (PDF/JPEG/PNG/BMP/TIFF), but it is **not equivalent
+   to markitdown-ocr** for pictures embedded in Office documents — in
+   MarkItDown v0.1.7 the `DocumentIntelligenceFileType` enum runs DOCX, PPTX,
+   XLSX and HTML through Azure with OCR explicitly disabled (the enum marks
+   them `# No OCR`), so embedded Office images are not OCR'd via this path.
+
+Azure **Content Understanding** (`AZURE_CU_ENDPOINT`) is a separate
+multimodal path and should not be described as identical to Document
+Intelligence; treat it as its own capability with its own coverage.
 
 ## Security
 
