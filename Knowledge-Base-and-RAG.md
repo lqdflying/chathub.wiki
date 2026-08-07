@@ -122,7 +122,10 @@ FILE_TYPE_CHUNKING_RULES="xlsx=markitdown;pdf=unstructured,default"
 ```
 
 Existing documents keep the chunks they were parsed with. Reindex a document to
-re-chunk it through MarkItDown.
+re-chunk it through MarkItDown. In particular, re-parse an older document if a
+stored table displays literal pipes or has a separator row detached from its
+header: table blocks are preserved by the current Markdown splitting path only
+when the file is parsed again.
 
 **All Files** shows supported documents that are already associated with a
 Knowledge Base by default. Turn off **Show content in Knowledge Base** only when
@@ -175,6 +178,13 @@ the same way for text-like documents. The whole-document raw view that earlier
 versions dumped into a single scrollable panel is replaced by this
 chunk-by-chunk paging so very large Knowledge documents stay navigable. PDF and
 image documents are unaffected.
+
+Inside a Knowledge Base, the file **Chunks** drawer uses the same one-chunk-per-
+page Markdown viewer and compact responsive pager. Its provenance header and
+detail action follow the selected page. Office documents always open this drawer
+because Microsoft Office Online cannot access private self-hosted file URLs; a
+file with no chunks shows a **Parse** action and refreshes the drawer when the
+parse finishes, rather than opening a blank external preview.
 
 ## How Knowledge is used in chat
 

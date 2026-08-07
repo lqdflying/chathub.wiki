@@ -19,12 +19,12 @@ manager. MarkItDown's full converter set also needs `lxml`, `pandas`,
 `pdfminer`, `pdfplumber` and Magika's ONNX model, plus `ffmpeg` and `exiftool`
 as system binaries for audio transcription and image metadata.
 
-| Image | Size (uncompressed virtual) |
-| --- | --- |
-| `lqdflying/chathub` | 564 MB |
-| Sidecar — Debian build (this page's Dockerfile, default args) | ~1.07 GB |
-| Sidecar — Debian build, `INSTALL_OCR_PLUGIN=true` | ~1.15 GB |
-| Sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv) | ~730 MB |
+| Image                                                                   | Size (uncompressed virtual) |
+| ----------------------------------------------------------------------- | --------------------------- |
+| `lqdflying/chathub`                                                     | 564 MB                      |
+| Sidecar — Debian build (this page's Dockerfile, default args)           | ~1.07 GB                    |
+| Sidecar — Debian build, `INSTALL_OCR_PLUGIN=true`                       | ~1.15 GB                    |
+| Sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv) | ~730 MB                     |
 
 The size depends on the base image and on the optional OCR plugin. The Debian
 slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and building
@@ -48,16 +48,16 @@ already treats `UNSTRUCTURED_SERVER_URL`.
 
 Formats the Knowledge Base accepts **only** when this service is configured:
 
-| Kind | Formats |
-| --- | --- |
-| Spreadsheets | `.xlsx` `.xls` — one Markdown table per sheet |
-| Mail | `.msg` (Outlook) |
-| Notebooks | `.ipynb` — cells as fenced code blocks |
-| Archives | `.zip` — converts each member and concatenates |
-| Feeds | `.rss` `.atom` `.xml` |
-| Images | `.png` `.jpg` `.jpeg` — EXIF metadata, plus an LLM-generated description when configured; OCR is available separately through supported Azure paths |
-| Audio | `.wav` `.mp3` `.m4a` `.mp4` — metadata plus speech transcription |
-| Other | `.htm` `.jsonl` `.text` |
+| Kind         | Formats                                                                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spreadsheets | `.xlsx` `.xls` — one Markdown table per sheet                                                                                                       |
+| Mail         | `.msg` (Outlook)                                                                                                                                    |
+| Notebooks    | `.ipynb` — cells as fenced code blocks                                                                                                              |
+| Archives     | `.zip` — converts each member and concatenates                                                                                                      |
+| Feeds        | `.rss` `.atom` `.xml`                                                                                                                               |
+| Images       | `.png` `.jpg` `.jpeg` — EXIF metadata, plus an LLM-generated description when configured; OCR is available separately through supported Azure paths |
+| Audio        | `.wav` `.mp3` `.m4a` `.mp4` — metadata plus speech transcription                                                                                    |
+| Other        | `.htm` `.jsonl` `.text`                                                                                                                             |
 
 Formats that already worked keep working, now via MarkItDown: PDF (with
 geometric table detection), `.docx` (including equations, as LaTeX), `.pptx`
@@ -137,7 +137,7 @@ MARKITDOWN_API_KEY=
 # markitdown.env beside this file so the compose carries no secrets.
 services:
   markitdown:
-    image: img.aksg.net/markitdown/markitdown:0.1.7   # or your own registry
+    image: img.aksg.net/markitdown/markitdown:0.1.7 # or your own registry
     container_name: chathub-markitdown
     restart: always
     env_file:
@@ -550,11 +550,11 @@ Once the sidecar is running, point ChatHub at it and restart ChatHub.
 The URL depends on where ChatHub itself runs, because the Compose files above
 bind the sidecar port to the host's loopback interface only.
 
-| ChatHub runs… | `MARKITDOWN_SERVICE_URL` |
-| --- | --- |
-| in a container on the **same** Docker network (recommended — copy the `markitdown` service into ChatHub's compose) | `http://markitdown:5000` |
-| directly on the host (`pnpm dev`, or `node` outside Docker) | `http://127.0.0.1:5000` |
-| in a container but you cannot join networks | `http://<host-LAN-IP>:5000` — must drop the `127.0.0.1:` port binding AND set `MARKITDOWN_API_KEY` |
+| ChatHub runs…                                                                                                      | `MARKITDOWN_SERVICE_URL`                                                                           |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| in a container on the **same** Docker network (recommended — copy the `markitdown` service into ChatHub's compose) | `http://markitdown:5000`                                                                           |
+| directly on the host (`pnpm dev`, or `node` outside Docker)                                                        | `http://127.0.0.1:5000`                                                                            |
+| in a container but you cannot join networks                                                                        | `http://<host-LAN-IP>:5000` — must drop the `127.0.0.1:` port binding AND set `MARKITDOWN_API_KEY` |
 
 Do **not** use `http://127.0.0.1:5000` from a containerized ChatHub: inside a
 container that address is the container itself, so the request never reaches
@@ -592,7 +592,7 @@ rather than degrading to the built-in loaders.
 ### Restart and verify
 
 ```bash
-docker compose up -d --force-recreate chathub   # or your equivalent restart
+docker compose up -d --force-recreate chathub # or your equivalent restart
 ```
 
 Server config is read at process start, so a plain restart is enough on
@@ -604,7 +604,7 @@ are read at container start, not per request).
 Verify the sidecar is alive and converting:
 
 ```bash
-curl -s http://127.0.0.1:5000/health          # should print "version":"0.1.7"
+curl -s http://127.0.0.1:5000/health # should print "version":"0.1.7"
 curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
 ```
 
@@ -620,22 +620,28 @@ content — not the original document:
   file when the sidecar is configured): re-parses the file through MarkItDown
   and opens the converted content. Use it to (re)convert a specific file via
   MarkItDown.
-- **Chunks tag** on the file row: opens the chunk drawer. Each chunk carries a
+- **Chunks tag** on the file row: opens the chunk drawer. It displays one
+  Markdown-rendered chunk per page, with a compact numbered pager and first/last
+  jumpers. Headings, emphasis, lists, and well-formed GFM tables render as
+  document content instead of literal Markdown punctuation. Each page has a
   provenance badge (`MarkItDown` when it came from the sidecar, `LangChain` for
-  the built-in loader), and clicking a chunk opens a detail modal with the full
-  chunk text plus its metadata — `converted_by` reads `markitdown` and `type`
-  is `MarkItDownElement`.
-- The chunk drawer is a **content-only viewer** — it shows the chunked /
-  converted text, not the original file. Office documents (`.docx`, `.pptx`,
-  `.xlsx`) are no longer previewed via Microsoft Office Online (which needs a
-  publicly reachable file URL and fails on a private host); clicking such a
-  file's name opens the converted-content viewer directly once it has chunks.
+  the built-in loader), and its detail button opens the full chunk text plus
+  metadata — `converted_by` reads `markitdown` and `type` is
+  `MarkItDownElement`.
+- The chunk drawer is a **content-only viewer** — it shows chunked / converted
+  text, not the original file. Office documents (`.docx`, `.pptx`, `.xlsx`)
+  always open this viewer instead of Microsoft Office Online, which needs a
+  publicly reachable file URL and fails on a private host. If an Office file
+  has not been parsed yet, the viewer presents a **Parse** action rather than a
+  blank preview.
 
 Existing documents do not auto-migrate. To re-chunk an already-uploaded file
 through MarkItDown, click its **MarkItDown icon**, or open the file row's
 actions menu (**⋯**) and choose **Re-parse chunks** — the file is re-parsed via
 the configured routing (MarkItDown first, with the built-in loaders as
-fallback) and its existing chunks are replaced.
+fallback) and its existing chunks are replaced. Re-parse files whose stored
+tables show literal pipes or a detached separator row: the table-preserving
+split applies to newly parsed Markdown and cannot repair already-stored chunks.
 
 ---
 
@@ -650,13 +656,13 @@ The `INSTALL_OCR_PLUGIN` build arg is defined only by the Debian Dockerfile;
 the current prebuilt Wolfi image does not contain the OCR plugin, and its Wolfi
 build recipe must be extended before that build arg can be used.
 
-| Component | Debian default build | Current Wolfi prebuilt image |
-| --- | --- | --- |
-| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | ✓ present | ✓ present |
-| Audio transcription + image/audio metadata | ✓ present | ✓ present |
-| Image captioning via OpenAI-compatible API (`openai` + `MARKITDOWN_LLM_*`) | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
-| Azure OCR (`azure`/`msal` + `AZURE_*`) | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
-| Scanned-PDF / embedded-raster OCR (`markitdown-ocr` plugin) | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
+| Component                                                                                                    | Debian default build                                  | Current Wolfi prebuilt image                       |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | -------------------------------------------------- |
+| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | ✓ present                                             | ✓ present                                          |
+| Audio transcription + image/audio metadata                                                                   | ✓ present                                             | ✓ present                                          |
+| Image captioning via OpenAI-compatible API (`openai` + `MARKITDOWN_LLM_*`)                                   | ✓ present (runtime opt-in)                            | ✓ present (runtime opt-in)                         |
+| Azure OCR (`azure`/`msal` + `AZURE_*`)                                                                       | ✓ present (runtime opt-in)                            | ✓ present (runtime opt-in)                         |
+| Scanned-PDF / embedded-raster OCR (`markitdown-ocr` plugin)                                                  | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
 
 A default build supports the same native-text input formats as a
 plugin-enabled build. Enabling the plugin adds raster/OCR processing; use
@@ -691,8 +697,8 @@ some mandatory.
 
 ### Mandatory
 
-| Variable | When mandatory | Purpose |
-| --- | --- | --- |
+| Variable             | When mandatory                                                                                                                                   | Purpose                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `MARKITDOWN_API_KEY` | When the port is reachable by anything other than ChatHub alone — i.e. you dropped the `127.0.0.1:` port prefix, or another host can route to it | Bearer token required on `/convert`. Must equal ChatHub's `MARKITDOWN_API_KEY`. |
 
 If the sidecar is bound to loopback **and** only ChatHub (on the same host)
@@ -703,26 +709,26 @@ sufficient and the sidecar refuses nothing on its own.
 
 Set each group fully, or not at all.
 
-| Group | Variables | What it enables |
-| --- | --- | --- |
-| Auth | `MARKITDOWN_API_KEY` (alone) | Bearer-protected `/convert`. |
-| Standalone image captioning | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` only for a custom or non-OpenAI endpoint that exposes an OpenAI-compatible API). `MARKITDOWN_LLM_PROMPT` is always optional. | Captions standalone PNG/JPEG via MarkItDown's built-in `ImageConverter`. No plugin or rebuild needed. |
-| OCR plugin (scanned PDFs + embedded pictures) | Same LLM vars as standalone captioning, **plus** `MARKITDOWN_ENABLE_PLUGINS=true`, and the image must have been built with `INSTALL_OCR_PLUGIN=true`. | OCRs scanned PDFs and pictures embedded in PDF/DOCX/PPTX/XLSX via the `markitdown-ocr` plugin. Does not affect standalone images. |
-| Azure Doc Intel | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path. |
-| Azure Content Understanding | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured. | Azure's multimodal analyzer. |
+| Group                                         | Variables                                                                                                                                                                                                   | What it enables                                                                                                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Auth                                          | `MARKITDOWN_API_KEY` (alone)                                                                                                                                                                                | Bearer-protected `/convert`.                                                                                                      |
+| Standalone image captioning                   | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` only for a custom or non-OpenAI endpoint that exposes an OpenAI-compatible API). `MARKITDOWN_LLM_PROMPT` is always optional. | Captions standalone PNG/JPEG via MarkItDown's built-in `ImageConverter`. No plugin or rebuild needed.                             |
+| OCR plugin (scanned PDFs + embedded pictures) | Same LLM vars as standalone captioning, **plus** `MARKITDOWN_ENABLE_PLUGINS=true`, and the image must have been built with `INSTALL_OCR_PLUGIN=true`.                                                       | OCRs scanned PDFs and pictures embedded in PDF/DOCX/PPTX/XLSX via the `markitdown-ocr` plugin. Does not affect standalone images. |
+| Azure Doc Intel                               | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY`                                                                                                                                                                | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path.                                   |
+| Azure Content Understanding                   | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured.                                                                                                       | Azure's multimodal analyzer.                                                                                                      |
 
 The LLM and Azure paths are **mutually independent** — run both, either, or
 neither.
 
 ### Non-mandatory
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `MARKITDOWN_MAX_FILE_SIZE` | `104857600` (100 MiB) | Reject larger uploads, in bytes. Enforced twice — once by a `content-length` middleware, once by a byte-count read. Keep ChatHub's `MARKITDOWN_MAX_FILE_SIZE` ≤ this sidecar's, or ChatHub will ship files the sidecar refuses. |
-| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load third-party `markitdown.plugin` entry points. Required `true` for the `markitdown-ocr` plugin to register. |
-| `MARKITDOWN_KEEP_DATA_URIS` | `false` | Inline images as base64 data URIs in the Markdown. Off: base64 blobs waste embedding tokens. Turn on only if you need to render the converted Markdown with images intact. |
-| `MARKITDOWN_LOG_LEVEL` | `INFO` | Python log level (`DEBUG` / `INFO` / `WARNING` / `ERROR`). `DEBUG` logs each conversion with duration and size — useful when diagnosing. |
-| `AZURE_CU_ANALYZER_ID` | (Azure-supplied default) | Custom Content Understanding analyzer. Only meaningful when `AZURE_CU_ENDPOINT` is set. |
+| Variable                    | Default                  | Purpose                                                                                                                                                                                                                         |
+| --------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MARKITDOWN_MAX_FILE_SIZE`  | `104857600` (100 MiB)    | Reject larger uploads, in bytes. Enforced twice — once by a `content-length` middleware, once by a byte-count read. Keep ChatHub's `MARKITDOWN_MAX_FILE_SIZE` ≤ this sidecar's, or ChatHub will ship files the sidecar refuses. |
+| `MARKITDOWN_ENABLE_PLUGINS` | `false`                  | Load third-party `markitdown.plugin` entry points. Required `true` for the `markitdown-ocr` plugin to register.                                                                                                                 |
+| `MARKITDOWN_KEEP_DATA_URIS` | `false`                  | Inline images as base64 data URIs in the Markdown. Off: base64 blobs waste embedding tokens. Turn on only if you need to render the converted Markdown with images intact.                                                      |
+| `MARKITDOWN_LOG_LEVEL`      | `INFO`                   | Python log level (`DEBUG` / `INFO` / `WARNING` / `ERROR`). `DEBUG` logs each conversion with duration and size — useful when diagnosing.                                                                                        |
+| `AZURE_CU_ANALYZER_ID`      | (Azure-supplied default) | Custom Content Understanding analyzer. Only meaningful when `AZURE_CU_ENDPOINT` is set.                                                                                                                                         |
 
 ### Build-time only
 
@@ -764,12 +770,12 @@ get text out of scanned PDFs because the page-rendering pipeline is absent.
 ChatHub reads four vars, set in ChatHub's own env — the `.env` next to ChatHub's
 compose, distinct from the sidecar's `markitdown.env`:
 
-| Variable | Required? | Purpose |
-| --- | --- | --- |
-| `MARKITDOWN_SERVICE_URL` | **Yes**, to switch MarkItDown on | Where ChatHub POSTs conversion requests. Switches `enabledMarkItDown` in `GlobalServerConfig`, which is what makes the upload picker offer the extra formats. |
-| `MARKITDOWN_API_KEY` | Yes when the sidecar sets it | Bearer token; must match the sidecar's `MARKITDOWN_API_KEY` exactly. |
-| `MARKITDOWN_MAX_FILE_SIZE` | No (default `104857600`) | Skip conversion above this size. Keep ≤ the sidecar's cap. |
-| `MARKITDOWN_TIMEOUT` | No (default `180000`) | Give up after this many ms. |
+| Variable                   | Required?                        | Purpose                                                                                                                                                       |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MARKITDOWN_SERVICE_URL`   | **Yes**, to switch MarkItDown on | Where ChatHub POSTs conversion requests. Switches `enabledMarkItDown` in `GlobalServerConfig`, which is what makes the upload picker offer the extra formats. |
+| `MARKITDOWN_API_KEY`       | Yes when the sidecar sets it     | Bearer token; must match the sidecar's `MARKITDOWN_API_KEY` exactly.                                                                                          |
+| `MARKITDOWN_MAX_FILE_SIZE` | No (default `104857600`)         | Skip conversion above this size. Keep ≤ the sidecar's cap.                                                                                                    |
+| `MARKITDOWN_TIMEOUT`       | No (default `180000`)            | Give up after this many ms.                                                                                                                                   |
 
 `exiftool` and `ffmpeg` are installed in the image, so image/audio metadata and
 speech transcription work without further setup.
@@ -840,35 +846,46 @@ frozen unless you change both.
 No authentication — safe as a container healthcheck.
 
 ```json
-{"status":"ok","version":"0.1.7","plugins":false,"keepDataUris":false,"maxFileSize":104857600}
+{
+  "keepDataUris": false,
+  "maxFileSize": 104857600,
+  "plugins": false,
+  "status": "ok",
+  "version": "0.1.7"
+}
 ```
 
 ### `POST /convert`
 
 Multipart request:
 
-| Field | Required | Purpose |
-| --- | --- | --- |
-| `file` | yes | The document bytes |
-| `filename` | no | Extension hint; improves format detection |
-| `mime_type` | no | MIME hint; improves format detection |
+| Field       | Required | Purpose                                   |
+| ----------- | -------- | ----------------------------------------- |
+| `file`      | yes      | The document bytes                        |
+| `filename`  | no       | Extension hint; improves format detection |
+| `mime_type` | no       | MIME hint; improves format detection      |
 
 Send `Authorization: Bearer $MARKITDOWN_API_KEY` when that variable is set.
 
 Response:
 
 ```json
-{"markdown":"## Sheet1\n| Alpha | Beta |\n| --- | --- |\n...","title":null,"chars":808,"durationMs":78}
+{
+  "chars": 808,
+  "durationMs": 78,
+  "markdown": "## Sheet1\n| Alpha | Beta |\n| --- | --- |\n...",
+  "title": null
+}
 ```
 
-| Status | Meaning |
-| --- | --- |
-| `400` | Empty upload |
-| `401` | Missing or wrong bearer token |
-| `413` | Larger than `MARKITDOWN_MAX_FILE_SIZE` |
-| `415` | No converter for this format |
-| `422` | Conversion failed |
-| `501` | A converter's optional dependency is missing |
+| Status | Meaning                                      |
+| ------ | -------------------------------------------- |
+| `400`  | Empty upload                                 |
+| `401`  | Missing or wrong bearer token                |
+| `413`  | Larger than `MARKITDOWN_MAX_FILE_SIZE`       |
+| `415`  | No converter for this format                 |
+| `422`  | Conversion failed                            |
+| `501`  | A converter's optional dependency is missing |
 
 With the default routing, ChatHub treats every one of them as "fall back to the
 built-in loaders"; when that fallback also fails, the sidecar's reason is
@@ -901,7 +918,7 @@ under you. To move to a newer release:
 4. Confirm the running version:
 
    ```bash
-   curl -s http://127.0.0.1:5000/health   # "version" must show the new release
+   curl -s http://127.0.0.1:5000/health # "version" must show the new release
    ```
 
 5. Re-convert a document of each format you rely on, and reindex anything whose
@@ -915,8 +932,8 @@ To stop the sidecar — note that a container started from a Compose file you
 have since moved or deleted must be removed by name:
 
 ```bash
-docker compose down              # from the directory with docker-compose.yml
-docker rm -f chathub-markitdown  # if the Compose file is no longer there
+docker compose down             # from the directory with docker-compose.yml
+docker rm -f chathub-markitdown # if the Compose file is no longer there
 ```
 
 ---
