@@ -6,40 +6,43 @@ widens the set of formats Knowledge accepts, and makes the formats that already
 worked arrive as structured Markdown — headings and tables survive chunking
 instead of collapsing into flat text.
 
-It wraps [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 0.1.7 in
-a two-endpoint HTTP API.
+It wraps [Microsoft MarkItDown](https://github.com/microsoft/markitdown) 0.1.7
+in a two-endpoint HTTP API.
+
+---
 
 ## Why it is a separate container
 
 MarkItDown is Python. The ChatHub runtime image is distroless — `FROM scratch`
 plus busybox and a copied `node` binary, with no interpreter and no package
-manager. MarkItDown's full converter set also needs `lxml`, `pandas`, `pdfminer`,
-`pdfplumber` and Magika's ONNX model, plus `ffmpeg` and `exiftool` as system
-binaries for audio transcription and image metadata.
+manager. MarkItDown's full converter set also needs `lxml`, `pandas`,
+`pdfminer`, `pdfplumber` and Magika's ONNX model, plus `ffmpeg` and `exiftool`
+as system binaries for audio transcription and image metadata.
 
 | Image | Size (uncompressed virtual) |
 | --- | --- |
 | `lqdflying/chathub` | 564 MB |
-| MarkItDown sidecar — Debian build (this page's Dockerfile, default args) | ~1.07 GB |
-| MarkItDown sidecar — Debian build, `INSTALL_OCR_PLUGIN=true` | ~1.15 GB |
-| MarkItDown sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv, default args) | ~730 MB |
+| Sidecar — Debian build (this page's Dockerfile, default args) | ~1.07 GB |
+| Sidecar — Debian build, `INSTALL_OCR_PLUGIN=true` | ~1.15 GB |
+| Sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv) | ~730 MB |
 
-The size depends on the base image and on the optional OCR plugin. The
-Debian slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and
-building the Debian recipe with `INSTALL_OCR_PLUGIN=true` (which adds the
+The size depends on the base image and on the optional OCR plugin. The Debian
+slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and building
+the Debian recipe with `INSTALL_OCR_PLUGIN=true` (which adds the
 `markitdown-ocr` plugin, including its PyMuPDF rendering dependency) adds
 ~80 MB. `INSTALL_OCR_PLUGIN=false` is the default in the Debian Dockerfile
-`ARG` and the Compose `args:`; the current prebuilt Wolfi image does not
-define that arg at all, so it ships without the plugin too. See [OCR for
-scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
-for when you would turn it on.
+`ARG` and the Compose `args:`; the current prebuilt Wolfi image does not define
+that arg at all, so it ships without the plugin too. See [OCR for scanned
+documents and pictures](#ocr-for-scanned-documents-and-pictures) for when you
+would turn it on.
 
 Folding it in would roughly triple the ChatHub image for every user, including
-those who never upload a spreadsheet, and would mean giving up distroless. So it
-runs alongside instead, and deployments that do not set `MARKITDOWN_SERVICE_URL`
-never build or pull it.
+those who never upload a spreadsheet, and would mean giving up distroless. So
+it runs alongside instead, and deployments that do not set
+`MARKITDOWN_SERVICE_URL` never build or pull it. This mirrors how ChatHub
+already treats `UNSTRUCTURED_SERVER_URL`.
 
-This mirrors how ChatHub already treats `UNSTRUCTURED_SERVER_URL`.
+---
 
 ## What it adds
 
@@ -56,9 +59,9 @@ Formats the Knowledge Base accepts **only** when this service is configured:
 | Audio | `.wav` `.mp3` `.m4a` `.mp4` — metadata plus speech transcription |
 | Other | `.htm` `.jsonl` `.text` |
 
-Formats that already worked keep working, now via MarkItDown: PDF (with geometric
-table detection), `.docx` (including equations, as LaTeX), `.pptx` (per-slide
-headings, speaker notes, chart data), `.epub`, `.csv`, `.html`.
+Formats that already worked keep working, now via MarkItDown: PDF (with
+geometric table detection), `.docx` (including equations, as LaTeX), `.pptx`
+(per-slide headings, speaker notes, chart data), `.epub`, `.csv`, `.html`.
 
 `.doc` and `.docm` remain unsupported — MarkItDown has no converter for legacy
 Word either.
@@ -67,22 +70,20 @@ Word either.
 > picker. `MARKITDOWN_EXTENSIONS` in `packages/utils/src/isChunkableFile.ts`
 > mirrors it; if you change what the sidecar converts, update that set too.
 
-## Run a prebuilt image
+---
 
-If you already have a built image (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`),
-skip the build below — pull and run it. Mirror ChatHub's component-scoped env
-convention: keep every sidecar variable in a `markitdown.env` file beside the
-sidecar compose, then load it with `env_file:`. ChatHub's own env (which adds
-`MARKITDOWN_SERVICE_URL` etc.) stays in ChatHub's existing `.env` next to its
-own compose, so each component owns its vars and the compose carries no
-secrets.
+## Quick start
+
+Two ways to run the sidecar. Both use the same `markitdown.env` for runtime
+configuration and the same [ChatHub-side wiring](#connect-chathub). Pick one.
 
 ### `markitdown.env`
 
-Everything here is **optional from the sidecar's perspective** — the image boots
-with built-in defaults. Mandatory/not depends on your topology and which
-capabilities you want on; see [Configure it](#configure-it) for the full
-breakdown and the conditional feature groups.
+Every sidecar variable lives in this file beside the Compose file. Nothing
+here is mandatory from the image's perspective — it boots with built-in
+defaults. What becomes mandatory depends on your topology and which
+capabilities you turn on; see [Configuration reference](#configuration-reference)
+for the full breakdown.
 
 ```env
 # ===== MANDATORY — when the port is reachable beyond loopback =====
@@ -109,8 +110,9 @@ MARKITDOWN_API_KEY=
 
 # ===== OPTIONAL — image captioning + (with the OCR plugin) scanned-PDF OCR =====
 # Set _BASE_URL/_API_KEY/_MODEL together, or none are used. Scanned-PDF OCR
-# additionally requires the image built with INSTALL_OCR_PLUGIN=true — see
-# "Build-time only" under Configure it.
+# additionally requires the image built with INSTALL_OCR_PLUGIN=true AND
+# MARKITDOWN_ENABLE_PLUGINS=true — see "Build-time only" under Configuration
+# reference.
 # MARKITDOWN_LLM_BASE_URL=
 # MARKITDOWN_LLM_API_KEY=
 # MARKITDOWN_LLM_MODEL=
@@ -126,14 +128,14 @@ MARKITDOWN_API_KEY=
 # AZURE_API_KEY=
 ```
 
-### `markitdown.compose.yml`
+### Option A — Run a prebuilt image
 
 ```yaml
-# Pull a prebuilt image. Env comes from markitdown.env beside this file so the
-# compose itself carries no secrets.
+# markitdown.compose.yml — pull a prebuilt image. Env comes from
+# markitdown.env beside this file so the compose carries no secrets.
 services:
   markitdown:
-    image: img.aksg.net/markitdown/markitdown:0.1.7   # or your own registry path
+    image: img.aksg.net/markitdown/markitdown:0.1.7   # or your own registry
     container_name: chathub-markitdown
     restart: always
     env_file:
@@ -146,137 +148,24 @@ services:
       - no-new-privileges:true
 ```
 
-Pull and start:
-
 ```bash
 docker pull img.aksg.net/markitdown/markitdown:0.1.7
 docker compose -f markitdown.compose.yml up -d
 ```
 
-If ChatHub already runs under Compose, drop this `markitdown` service block into
+If ChatHub already runs under Compose, copy the `markitdown` service into
 ChatHub's compose (alongside `chathub` / `chathub-db`) and put both containers
-on one network — then ChatHub can reach the sidecar at `http://markitdown:5000`
+on one network — then ChatHub reaches the sidecar at `http://markitdown:5000`
 and you can drop the `ports:` publish entirely. Keep `env_file: [markitdown.env]`
-when you copy the block in: component-scoped env stays per-service even inside a
-shared compose file.
+when you copy the block in: component-scoped env stays per-service even inside
+a shared compose file.
 
-### Point ChatHub at it
+### Option B — Build from source
 
-Add to ChatHub's own env (the `.env` next to ChatHub's compose — distinct from
-`markitdown.env`):
+Create a directory with these four files. Nothing else is needed, and it does
+not have to live inside the ChatHub checkout.
 
-```env
-# Required — switches MarkItDown on as the preferred converter with the
-# built-in loaders kept as the fallback. This also flips enabledMarkItDown
-# in GlobalServerConfig, which is what makes the upload picker offer the
-# extra formats.
-MARKITDOWN_SERVICE_URL=http://markitdown:5000
-
-# Required only when markitdown.env set MARKITDOWN_API_KEY. Must match exactly.
-MARKITDOWN_API_KEY=<same-value-as-in-markitdown.env>
-
-# Both default to sensible values; uncomment to override.
-# MARKITDOWN_MAX_FILE_SIZE=104857600   # bytes (100 MiB); keep ≤ the sidecar's cap
-# MARKITDOWN_TIMEOUT=180000            # ms (3 min)
-```
-
-Then restart ChatHub:
-
-```bash
-docker compose up -d --force-recreate chathub   # or your equivalent restart
-```
-
-Server config is read at process start, so a plain restart is enough on ChatHub's
-side. The sidecar itself only needs `--force-recreate` when its own env changes
-(`MARKITDOWN_ENABLE_PLUGINS`, `MARKITDOWN_KEEP_DATA_URIS`, any `MARKITDOWN_LLM_*`
-or `AZURE_*` value — these are read at container start, not per request).
-
-### Network topology
-
-The URL ChatHub uses depends on where ChatHub itself runs, because the compose
-above binds the sidecar port to the host's loopback interface only:
-
-| ChatHub runs… | `MARKITDOWN_SERVICE_URL` |
-| --- | --- |
-| in a container on the **same** Docker network (recommended — copy the `markitdown` service into ChatHub's compose) | `http://markitdown:5000` |
-| directly on the host (`pnpm dev`, or `node` outside Docker) | `http://127.0.0.1:5000` |
-| in a container but you cannot join networks | `http://<host-LAN-IP>:5000` — must drop the `127.0.0.1:` port binding AND set `MARKITDOWN_API_KEY` |
-
-Do **not** use `http://127.0.0.1:5000` from a containerized ChatHub: inside a
-container that address is the container itself, so the request never reaches the
-sidecar. The Docker bridge gateway (`172.17.0.1`) does not work either while the
-port is bound to `127.0.0.1` — put both containers on one network instead, or
-change the binding and set `MARKITDOWN_API_KEY`.
-
-### Verify
-
-From the host:
-
-```bash
-# Sidecar is alive — should print "version":"0.1.7"
-curl -s http://127.0.0.1:5000/health
-# Conversion works — xlsx → markdown pipe table
-curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
-```
-
-In ChatHub:
-
-- Upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base file. The picker
-  now accepts formats the built-in loaders rejected.
-- Open the chunk view of a converted file — `metadata.converted_by` reads
-  `markitdown` and `type` is `MarkItDownElement`.
-
-Existing documents do not auto-migrate — reindex one to re-chunk it through
-MarkItDown.
-
-### Alternative images (Chainguard Wolfi, multi-stage, prebuilt, CVE-pinned)
-
-The page's Debian Dockerfile is one recipe. Prebuilt or Chainguard-Wolfi /
-multi-stage variants (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`)
-produce a smaller, often 0-CVE image with the **same HTTP contract** and are
-a valid drop-in replacement. The `INSTALL_OCR_PLUGIN` build arg is defined
-only by the Debian Dockerfile on this page; the current prebuilt Wolfi
-image does not contain the OCR plugin, and its Wolfi build recipe must be
-extended before that build arg can be used. So a default-args Debian build
-and the current Wolfi image are both without the plugin; only the Debian
-recipe can opt into it via the documented arg.
-
-| Component | Where it comes from | Debian default build | Current Wolfi prebuilt image |
-| --- | --- | --- | --- |
-| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | `markitdown[all]==0.1.7` | ✓ present | ✓ present |
-| Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present | ✓ present |
-| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
-| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
-| Scanned-PDF / embedded-raster OCR (LLM-vision path) | `markitdown-ocr` plugin | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
-
-A default build handles every native-text format identically to a
-plugin-enabled build — verified by importing every converter inside the
-running container. Picture/raster handling is a purely optional capability
-layered on top; see [OCR for scanned documents and
-pictures](#ocr-for-scanned-documents-and-pictures) for the only inputs it
-affects and how to enable it.
-
-To probe an existing image for the plugin without converting a file, check
-for the plugin's own module (not just PyMuPDF, which is only a rendering
-dependency and may resolve differently across recipes):
-
-```bash
-docker run --rm img.aksg.net/markitdown/markitdown:0.1.7 \
-  /opt/venv/bin/python -c "import markitdown_ocr" 2>&1 | head -1
-# ImportError: No module named 'markitdown_ocr'  → plugin not baked in
-# (silent)                                         → plugin present
-```
-
-`/health` does not surface the plugin's presence — it only reports the
-MarkItDown library version — so a missing plugin is otherwise invisible
-until a scanned PDF is uploaded.
-
-## Build it
-
-Create a directory with these four files. Nothing else is needed, and it does not
-have to live inside the ChatHub checkout.
-
-### `Dockerfile`
+#### `Dockerfile`
 
 ```dockerfile
 # MarkItDown conversion sidecar for the ChatHub Knowledge Base.
@@ -334,9 +223,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "5000"]
 ```
 
-### `requirements.txt`
+#### `requirements.txt`
 
-```
+```text
 # Pinned so the converter behaviour matches what this page documents.
 markitdown[all]==0.1.7
 
@@ -350,19 +239,19 @@ openai==1.68.2
 ```
 
 The HTTP wire format (multipart `POST /convert`, JSON `{markdown,title,…}`
-response, the status codes in [the HTTP contract](#the-http-contract))
-that ChatHub depends on is the stable surface; the dependency versions are
-not part of that contract. Dependency upgrades for CVE remediation are
-supported, but the resulting image must be validated with HTTP-contract
-tests, representative conversion fixtures, and a fresh vulnerability scan —
-FastAPI, Starlette, Pydantic, OpenAI, MarkItDown and their transitive
-dependencies may change behaviour between minor versions, so identical
-conversion output cannot be assumed. Top-level version pins alone do not
-guarantee byte-for-byte reproducibility either; that requires a complete
-dependency lock, a pinned base-image digest, a pinned upstream source
-revision, and a controlled build environment.
+response, the status codes in [the HTTP contract](#the-http-contract)) that
+ChatHub depends on is the stable surface; the dependency versions are not part
+of that contract. Dependency upgrades for CVE remediation are supported, but
+the resulting image must be validated with HTTP-contract tests, representative
+conversion fixtures, and a fresh vulnerability scan — FastAPI, Starlette,
+Pydantic, OpenAI, MarkItDown and their transitive dependencies may change
+behaviour between minor versions, so identical conversion output cannot be
+assumed. Top-level version pins alone do not guarantee byte-for-byte
+reproducibility either; that requires a complete dependency lock, a pinned
+base-image digest, a pinned upstream source revision, and a controlled build
+environment.
 
-### `server.py`
+#### `server.py`
 
 ```python
 """HTTP wrapper around Microsoft MarkItDown for the ChatHub Knowledge Base.
@@ -609,181 +498,172 @@ def convert(
     }
 ```
 
-### `docker-compose.yml`
+#### `docker-compose.yml`
+
+Runtime configuration comes from `markitdown.env` (shared with Option A). The
+build arg `INSTALL_OCR_PLUGIN` stays here because it is a build-time concern,
+not a runtime env.
 
 ```yaml
-# Standalone MarkItDown sidecar. Run it next to ChatHub, then point ChatHub at
-# it with MARKITDOWN_SERVICE_URL.
+# Build and run from source. Runtime env comes from markitdown.env.
 #
 #   docker compose up -d --build
 #
-# If ChatHub already runs under Compose, copy the `markitdown` service into that
-# file instead so both containers share a network, and use the service name in
-# the URL (MARKITDOWN_SERVICE_URL=http://markitdown:5000).
+# If ChatHub already runs under Compose, copy the `markitdown` service into
+# that file instead so both containers share a network, and use the service
+# name in the URL (MARKITDOWN_SERVICE_URL=http://markitdown:5000).
 services:
   markitdown:
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        # Set to "true" to add LLM-vision OCR for scanned PDFs and embedded images.
-        INSTALL_OCR_PLUGIN: 'false'
+        # Set to "true" to bake in LLM-vision OCR (needs MARKITDOWN_ENABLE_PLUGINS=true
+        # and MARKITDOWN_LLM_* at runtime — see OCR for scanned documents and pictures).
+        INSTALL_OCR_PLUGIN: ${INSTALL_OCR_PLUGIN:-false}
     container_name: chathub-markitdown
     restart: always
+    env_file:
+      - markitdown.env
     ports:
       # Bound to loopback: the service has no authentication unless
       # MARKITDOWN_API_KEY is set, and it converts whatever it is given.
       - '127.0.0.1:5000:5000'
-    environment:
-      - MARKITDOWN_API_KEY=${MARKITDOWN_API_KEY:-}
-      - MARKITDOWN_MAX_FILE_SIZE=${MARKITDOWN_MAX_FILE_SIZE:-104857600}
-      - MARKITDOWN_ENABLE_PLUGINS=${MARKITDOWN_ENABLE_PLUGINS:-false}
-      - MARKITDOWN_KEEP_DATA_URIS=${MARKITDOWN_KEEP_DATA_URIS:-false}
-      - MARKITDOWN_LOG_LEVEL=${MARKITDOWN_LOG_LEVEL:-INFO}
-      # Optional: caption images and OCR scanned pages via an OpenAI-compatible API.
-      - MARKITDOWN_LLM_BASE_URL=${MARKITDOWN_LLM_BASE_URL:-}
-      - MARKITDOWN_LLM_API_KEY=${MARKITDOWN_LLM_API_KEY:-}
-      - MARKITDOWN_LLM_MODEL=${MARKITDOWN_LLM_MODEL:-}
-      - MARKITDOWN_LLM_PROMPT=${MARKITDOWN_LLM_PROMPT:-}
-      # Optional: Azure Document Intelligence / Content Understanding.
-      - AZURE_DOC_INTEL_ENDPOINT=${AZURE_DOC_INTEL_ENDPOINT:-}
-      - AZURE_CU_ENDPOINT=${AZURE_CU_ENDPOINT:-}
-      - AZURE_CU_ANALYZER_ID=${AZURE_CU_ANALYZER_ID:-}
-      - AZURE_API_KEY=${AZURE_API_KEY:-}
-    # The converters need no inbound network of their own; egress is only used by
-    # the optional YouTube/Azure/LLM paths.
     security_opt:
       - no-new-privileges:true
 ```
-
-## Run it
-
-From the directory holding those files:
 
 ```bash
 docker compose up -d --build
 ```
 
-Then point ChatHub at it and restart ChatHub. **The URL depends on where ChatHub
-itself runs**, because the Compose file binds the port to the host's loopback
-interface only:
+---
+
+## Connect ChatHub
+
+Once the sidecar is running, point ChatHub at it and restart ChatHub.
+
+### Network topology
+
+The URL depends on where ChatHub itself runs, because the Compose files above
+bind the sidecar port to the host's loopback interface only.
 
 | ChatHub runs… | `MARKITDOWN_SERVICE_URL` |
 | --- | --- |
-| in a container on the **same** Docker network (recommended — copy the `markitdown` service into your ChatHub Compose file) | `http://markitdown:5000` |
+| in a container on the **same** Docker network (recommended — copy the `markitdown` service into ChatHub's compose) | `http://markitdown:5000` |
 | directly on the host (`pnpm dev`, or `node` outside Docker) | `http://127.0.0.1:5000` |
+| in a container but you cannot join networks | `http://<host-LAN-IP>:5000` — must drop the `127.0.0.1:` port binding AND set `MARKITDOWN_API_KEY` |
 
 Do **not** use `http://127.0.0.1:5000` from a containerized ChatHub: inside a
-container that address is the container itself, so the request never reaches the
-sidecar. The Docker bridge gateway (`172.17.0.1`) does not work either while the
-port is bound to `127.0.0.1` — put both containers on one network instead, or
-change the binding and set `MARKITDOWN_API_KEY`.
+container that address is the container itself, so the request never reaches
+the sidecar. The Docker bridge gateway (`172.17.0.1`) does not work either
+while the port is bound to `127.0.0.1` — put both containers on one network
+instead, or change the binding and set `MARKITDOWN_API_KEY`.
 
-Verify it is up:
+### ChatHub-side environment
+
+Add to ChatHub's own env — the `.env` next to ChatHub's compose, distinct from
+the sidecar's `markitdown.env`:
+
+```env
+# Required — switches MarkItDown on as the preferred converter with the
+# built-in loaders kept as the fallback. This also flips enabledMarkItDown
+# in GlobalServerConfig, which is what makes the upload picker offer the
+# extra formats.
+MARKITDOWN_SERVICE_URL=http://markitdown:5000
+
+# Required only when markitdown.env set MARKITDOWN_API_KEY. Must match exactly.
+MARKITDOWN_API_KEY=<same-value-as-in-markitdown.env>
+
+# Both default to sensible values; uncomment to override.
+# MARKITDOWN_MAX_FILE_SIZE=104857600   # bytes (100 MiB); keep ≤ the sidecar's cap
+# MARKITDOWN_TIMEOUT=180000            # ms (3 min)
+```
+
+See [Knowledge Base and RAG](Knowledge-Base-and-RAG) for
+`FILE_TYPE_CHUNKING_RULES` to override the default routing per format — e.g.
+pin `pdf=unstructured,default`, or `xlsx=markitdown` to skip the fallback for
+spreadsheets. A `FILE_TYPE_CHUNKING_RULES` entry that pins a format to
+`markitdown` alone opts out of the fallback, so its errors surface directly
+rather than degrading to the built-in loaders.
+
+### Restart and verify
 
 ```bash
-curl -s http://127.0.0.1:5000/health
+docker compose up -d --force-recreate chathub   # or your equivalent restart
+```
+
+Server config is read at process start, so a plain restart is enough on
+ChatHub's side. The sidecar itself only needs `--force-recreate` when its own
+`markitdown.env` changes (`MARKITDOWN_ENABLE_PLUGINS`,
+`MARKITDOWN_KEEP_DATA_URIS`, any `MARKITDOWN_LLM_*` or `AZURE_*` value — these
+are read at container start, not per request).
+
+Verify the sidecar is alive and converting:
+
+```bash
+curl -s http://127.0.0.1:5000/health          # should print "version":"0.1.7"
 curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
 ```
 
-Once `MARKITDOWN_SERVICE_URL` is set, MarkItDown becomes the preferred converter
-for every upload, with the built-in loaders kept as the fallback. Existing
-documents keep the chunks they were parsed with — reindex a document to re-chunk
-it through MarkItDown.
+Then in ChatHub, upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base
+file. The picker now accepts formats the built-in loaders rejected. Open the
+chunk view of a converted file — `metadata.converted_by` reads `markitdown`
+and `type` is `MarkItDownElement`.
 
-## Update it
+Existing documents do not auto-migrate — reindex one to re-chunk it through
+MarkItDown.
 
-MarkItDown is pinned in `requirements.txt` so conversion output does not change
-under you. To move to a newer release:
+---
 
-1. Check what changed upstream in the
-   [MarkItDown releases](https://github.com/microsoft/markitdown/releases) —
-   converter output can shift between versions, which changes the chunks that get
-   embedded.
-2. Bump the pin, e.g. `markitdown[all]==0.1.8`. If you build with
-   `INSTALL_OCR_PLUGIN=true`, bump the `@v0.1.7` git ref in the `Dockerfile` to
-   match, or the plugin and the library will disagree.
-3. Rebuild without the layer cache, so pip actually re-resolves:
+## Alternative images
 
-   ```bash
-   docker compose build --no-cache
-   docker compose up -d
-   ```
+The Debian Dockerfile above is one recipe. Prebuilt or Chainguard-Wolfi /
+multi-stage variants (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`) produce
+a smaller, often 0-CVE image with the **same HTTP contract** and are a valid
+drop-in replacement.
 
-4. Confirm the running version:
+The `INSTALL_OCR_PLUGIN` build arg is defined only by the Debian Dockerfile;
+the current prebuilt Wolfi image does not contain the OCR plugin, and its Wolfi
+build recipe must be extended before that build arg can be used.
 
-   ```bash
-   curl -s http://127.0.0.1:5000/health   # "version" must show the new release
-   ```
+| Component | Debian default build | Current Wolfi prebuilt image |
+| --- | --- | --- |
+| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | ✓ present | ✓ present |
+| Audio transcription + image/audio metadata | ✓ present | ✓ present |
+| Image captioning via OpenAI-compatible API (`openai` + `MARKITDOWN_LLM_*`) | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
+| Azure OCR (`azure`/`msal` + `AZURE_*`) | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
+| Scanned-PDF / embedded-raster OCR (`markitdown-ocr` plugin) | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
 
-5. Re-convert a document of each format you rely on, and reindex anything whose
-   output you want re-embedded.
+A default build handles every native-text format identically to a
+plugin-enabled build — verified by importing every converter inside the running
+container. Picture/raster handling is a purely optional capability; see [OCR
+for scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
+for the only inputs it affects.
 
-Configuration is read at container start, not per request, so changing
-`MARKITDOWN_ENABLE_PLUGINS`, `MARKITDOWN_KEEP_DATA_URIS` or any
-`MARKITDOWN_LLM_*` value needs `docker compose up -d --force-recreate`, not just
-a new environment file.
-
-To stop it — and note that a container started from a Compose file you have since
-moved or deleted must be removed by name:
+To probe an existing image for the plugin without converting a file, check for
+the plugin's own module (not just PyMuPDF, which is only a rendering
+dependency):
 
 ```bash
-docker compose down          # from the directory with docker-compose.yml
-docker rm -f chathub-markitdown   # if the Compose file is no longer there
+docker run --rm img.aksg.net/markitdown/markitdown:0.1.7 \
+  /opt/venv/bin/python -c "import markitdown_ocr" 2>&1 | head -1
+# ImportError: No module named 'markitdown_ocr'  → plugin not baked in
+# (silent)                                         → plugin present
 ```
 
-## The HTTP contract
+`/health` does not surface the plugin's presence — it only reports the
+MarkItDown library version — so a missing plugin is otherwise invisible until a
+scanned PDF is uploaded.
 
-ChatHub's client (`src/libs/markitdown/index.ts`) depends on this wire format. It
-is not covered by any test in the ChatHub repository — the client's tests mock
-`fetch`, and the chunking tests mock the client — so **changing either side
-silently breaks conversion while every test still passes.** Treat it as frozen
-unless you change both.
+---
 
-`GET /health` — no authentication, so it is safe as a container healthcheck.
+## Configuration reference
 
-```json
-{"status":"ok","version":"0.1.7","plugins":false,"keepDataUris":false,"maxFileSize":104857600}
-```
-
-`POST /convert` — multipart request:
-
-| Field | Required | Purpose |
-| --- | --- | --- |
-| `file` | yes | The document bytes |
-| `filename` | no | Extension hint; improves format detection |
-| `mime_type` | no | MIME hint; improves format detection |
-
-Send `Authorization: Bearer $MARKITDOWN_API_KEY` when that variable is set.
-Response:
-
-```json
-{"markdown":"## Sheet1\n| Alpha | Beta |\n| --- | --- |\n...","title":null,"chars":808,"durationMs":78}
-```
-
-| Status | Meaning |
-| --- | --- |
-| `400` | Empty upload |
-| `401` | Missing or wrong bearer token |
-| `413` | Larger than `MARKITDOWN_MAX_FILE_SIZE` |
-| `415` | No converter for this format |
-| `422` | Conversion failed |
-| `501` | A converter's optional dependency is missing |
-
-With the default routing, ChatHub treats every one of them as "fall back to the
-built-in loaders"; when that fallback also fails, the sidecar's reason is carried
-into the surfaced error, so a sidecar that is down reports as unreachable rather
-than as an unsupported file type. A `FILE_TYPE_CHUNKING_RULES` entry that pins a
-format to `markitdown` alone opts out of the fallback — its errors surface
-directly.
-
-## Configure it
-
-All sidecar vars live in a component-scoped `markitdown.env` next to the sidecar
-compose (see [Run a prebuilt image](#run-a-prebuilt-image) for the template).
-Every variable is **optional from the sidecar's perspective** — the image boots
-with built-in defaults — but your topology and which capabilities you turn on
-make some mandatory.
+All sidecar vars live in `markitdown.env` (see [Quick start](#quick-start)).
+Every variable is optional from the image's perspective — it boots with
+built-in defaults — but your topology and which capabilities you turn on make
+some mandatory.
 
 ### Mandatory
 
@@ -802,46 +682,43 @@ Set each group fully, or not at all.
 | Group | Variables | What it enables |
 | --- | --- | --- |
 | Auth | `MARKITDOWN_API_KEY` (alone) | Bearer-protected `/convert`. |
-| LLM vision | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` if non-OpenAI). `MARKITDOWN_LLM_PROMPT` is always optional. | Image captioning for standalone images; plus (when the image was built with `INSTALL_OCR_PLUGIN=true`) OCR of scanned PDFs and embedded pictures. |
+| LLM vision | `MARKITDOWN_ENABLE_PLUGINS=true` + `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` if non-OpenAI). `MARKITDOWN_LLM_PROMPT` is always optional. | Image captioning for standalone images; plus (when the image was built with `INSTALL_OCR_PLUGIN=true`) OCR of scanned PDFs and embedded pictures. |
 | Azure Doc Intel | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path. |
 | Azure Content Understanding | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured. | Azure's multimodal analyzer. |
 
 The LLM and Azure paths are **mutually independent** — run both, either, or
-neither. Both exist for the same problem: extracting text from scanned PDFs and
-images, which MarkItDown's local converters cannot do on their own.
+neither.
 
 ### Non-mandatory
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MARKITDOWN_MAX_FILE_SIZE` | `104857600` (100 MiB) | Reject larger uploads, in bytes. Enforced twice — once by a `content-length` middleware, once by a byte-count read. Keep ChatHub's `MARKITDOWN_MAX_FILE_SIZE` ≤ this sidecar's, or ChatHub will ship files the sidecar refuses. |
-| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load third-party `markitdown.plugin` entry points. Off by default — third-party converters are not vetted. |
+| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load third-party `markitdown.plugin` entry points. Required `true` for the `markitdown-ocr` plugin to register. |
 | `MARKITDOWN_KEEP_DATA_URIS` | `false` | Inline images as base64 data URIs in the Markdown. Off: base64 blobs waste embedding tokens. Turn on only if you need to render the converted Markdown with images intact. |
 | `MARKITDOWN_LOG_LEVEL` | `INFO` | Python log level (`DEBUG` / `INFO` / `WARNING` / `ERROR`). `DEBUG` logs each conversion with duration and size — useful when diagnosing. |
 | `AZURE_CU_ANALYZER_ID` | (Azure-supplied default) | Custom Content Understanding analyzer. Only meaningful when `AZURE_CU_ENDPOINT` is set. |
 
 ### Build-time only
 
-`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env. It is defined
-by the Debian Dockerfile on this page (default `false`); the current
-prebuilt Wolfi image does not define it, so passing
-`--build-arg INSTALL_OCR_PLUGIN=true` to that recipe has no effect until the
-Wolfi Dockerfile is extended.
+`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env. It is defined by
+the Debian Dockerfile (default `false`); the current prebuilt Wolfi image does
+not define it, so passing `--build-arg INSTALL_OCR_PLUGIN=true` to that recipe
+has no effect until the Wolfi Dockerfile is extended.
 
 Installing the plugin alone is not enough — it is discovered via the
 `markitdown.plugin` entry point, and MarkItDown only loads entry points when
-`enable_plugins=True`. The sidecar sets that from
-`MARKITDOWN_ENABLE_PLUGINS`, which defaults to `false`. The plugin's OCR
-engine is an OpenAI-compatible vision LLM (configured at runtime via
-`MARKITDOWN_LLM_*`); PyMuPDF is only a page-rendering dependency, not the
-OCR engine itself. The full scanned-PDF OCR path therefore needs **all
-three**:
+`enable_plugins=True`. The sidecar sets that from `MARKITDOWN_ENABLE_PLUGINS`,
+which defaults to `false`. The plugin's OCR engine is an OpenAI-compatible
+vision LLM (configured at runtime via `MARKITDOWN_LLM_*`); PyMuPDF is only a
+page-rendering dependency, not the OCR engine itself. The full scanned-PDF OCR
+path therefore needs **all three**:
 
 ```env
 # Build time (Debian recipe)
 INSTALL_OCR_PLUGIN=true
 
-# Runtime
+# Runtime (markitdown.env)
 MARKITDOWN_ENABLE_PLUGINS=true
 MARKITDOWN_LLM_API_KEY=...
 MARKITDOWN_LLM_MODEL=...
@@ -849,91 +726,176 @@ MARKITDOWN_LLM_MODEL=...
 # MARKITDOWN_LLM_BASE_URL=...
 ```
 
-Without `MARKITDOWN_ENABLE_PLUGINS=true`, the installed `markitdown-ocr`
-entry point is never registered, so scanned-PDF OCR does not run. Building
-with the plugin but leaving `MARKITDOWN_LLM_*` unset also produces no OCR —
-there is no engine to call. Conversely, setting `MARKITDOWN_LLM_*` at
-runtime without the plugin still captions standalone images (`.png`/`.jpg`)
-via the LLM, but cannot get text out of scanned PDFs because the
-page-rendering pipeline is absent.
+Without `MARKITDOWN_ENABLE_PLUGINS=true`, the installed `markitdown-ocr` entry
+point is never registered, so scanned-PDF OCR does not run. Building with the
+plugin but leaving `MARKITDOWN_LLM_*` unset also produces no OCR — there is no
+engine to call. Conversely, setting `MARKITDOWN_LLM_*` at runtime without the
+plugin still captions standalone images (`.png`/`.jpg`) via the LLM, but cannot
+get text out of scanned PDFs because the page-rendering pipeline is absent.
 
-`/health` does not surface whether the plugin is installed — it only reports
-the MarkItDown library version — so the only OCR path that does not require
-a matching build is `AZURE_DOC_INTEL_ENDPOINT` (scoped as described under
-[OCR for scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)).
-
-If you are unsure how your image was built, the fastest probe is to convert a
-scanned PDF and check whether the returned Markdown has body text or is
-empty.
-
-### On the ChatHub side
+### ChatHub-side variables
 
 ChatHub reads four vars, set in ChatHub's own env — the `.env` next to ChatHub's
 compose, distinct from the sidecar's `markitdown.env`:
 
 | Variable | Required? | Purpose |
 | --- | --- | --- |
-| `MARKITDOWN_SERVICE_URL` | **Yes**, to switch MarkItDown on | Where ChatHub POSTs conversion requests. Switches `enabledMarkItDown` to true in `GlobalServerConfig`, which is what makes the upload picker offer the extra formats. |
+| `MARKITDOWN_SERVICE_URL` | **Yes**, to switch MarkItDown on | Where ChatHub POSTs conversion requests. Switches `enabledMarkItDown` in `GlobalServerConfig`, which is what makes the upload picker offer the extra formats. |
 | `MARKITDOWN_API_KEY` | Yes when the sidecar sets it | Bearer token; must match the sidecar's `MARKITDOWN_API_KEY` exactly. |
 | `MARKITDOWN_MAX_FILE_SIZE` | No (default `104857600`) | Skip conversion above this size. Keep ≤ the sidecar's cap. |
 | `MARKITDOWN_TIMEOUT` | No (default `180000`) | Give up after this many ms. |
 
-See [Knowledge Base and RAG](Knowledge-Base-and-RAG) for
-`FILE_TYPE_CHUNKING_RULES` to override the default routing per format — e.g.
-pin `pdf=unstructured,default`, or `xlsx=markitdown` to skip the fallback for
-spreadsheets. A `FILE_TYPE_CHUNKING_RULES` entry that pins a format to
-`markitdown` alone opts out of the fallback, so its errors surface directly
-rather than degrading to the built-in loaders.
-
 `exiftool` and `ffmpeg` are installed in the image, so image/audio metadata and
 speech transcription work without further setup.
 
-### OCR for scanned documents and pictures
+---
+
+## OCR for scanned documents and pictures
 
 OCR of scanned PDFs and raster pictures embedded in Office documents is the
 **only** input class that any default build does not handle. The behaviour
 without OCR differs by input:
 
-- A **scanned PDF** (image-only pages) typically produces empty Markdown —
-  the text extractors (pdfminer/pdfplumber/pypdfium2) find no text layer.
-  Verified output of the current production image for an image-only PDF:
+- A **scanned PDF** (image-only pages) typically produces empty Markdown — the
+  text extractors (pdfminer/pdfplumber/pypdfium2) find no text layer. Verified
+  output of the current production image for an image-only PDF:
   `{"chars": 0, "markdown": "", "title": null}`. ChatHub reports
   `NoChunkError` on the empty result.
 - A **standalone PNG or JPEG** may return only EXIF or image-size metadata
   (via the `exiftool` converter), since there is no text layer to extract.
 
-EXIF metadata is an image-input concept, not a PDF one — do not expect it
-from a scanned PDF. This whole section is an optional capability: if your
-deployment never ingests scanned or picture-only input, you can ignore it
-entirely and the sidecar is complete as built.
+EXIF metadata is an image-input concept, not a PDF one — do not expect it from
+a scanned PDF. This whole section is an optional capability: if your deployment
+never ingests scanned or picture-only input, you can ignore it entirely and the
+sidecar is complete as built.
 
 Two independent paths exist, with **different coverage**:
 
-1. **markitdown-ocr plugin** (LLM-vision OCR). Requires **all three**:
-   build with `INSTALL_OCR_PLUGIN=true` (Debian recipe), runtime
-   `MARKITDOWN_ENABLE_PLUGINS=true`, and runtime `MARKITDOWN_LLM_*`. This is
-   the only path that OCRs pictures **embedded in DOCX/PPTX/XLSX** — its
-   Office converters extract embedded images and send them to the vision
-   LLM. It also OCRs scanned PDFs and standalone images.
-2. **Azure Document Intelligence** (`AZURE_DOC_INTEL_ENDPOINT` +
-   `AZURE_API_KEY`). No rebuild. This OCRs **scanned PDFs and supported
-   standalone images** (PDF/JPEG/PNG/BMP/TIFF), but it is **not equivalent
-   to markitdown-ocr** for pictures embedded in Office documents — in
-   MarkItDown v0.1.7 the `DocumentIntelligenceFileType` enum runs DOCX, PPTX,
-   XLSX and HTML through Azure with OCR explicitly disabled (the enum marks
-   them `# No OCR`), so embedded Office images are not OCR'd via this path.
+### Path 1 — `markitdown-ocr` plugin (LLM-vision OCR)
 
-Azure **Content Understanding** (`AZURE_CU_ENDPOINT`) is a separate
-multimodal path and should not be described as identical to Document
-Intelligence; treat it as its own capability with its own coverage.
+Requires **all three**: build with `INSTALL_OCR_PLUGIN=true` (Debian recipe),
+runtime `MARKITDOWN_ENABLE_PLUGINS=true`, and runtime `MARKITDOWN_LLM_*`. This
+is the only path that OCRs pictures **embedded in DOCX/PPTX/XLSX** — its Office
+converters extract embedded images and send them to the vision LLM. It also
+OCRs scanned PDFs and standalone images.
+
+### Path 2 — Azure Document Intelligence
+
+Set `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` in `markitdown.env`. No
+rebuild. This OCRs **scanned PDFs and supported standalone images**
+(PDF/JPEG/PNG/BMP/TIFF), but it is **not equivalent to markitdown-ocr** for
+pictures embedded in Office documents — in MarkItDown v0.1.7 the
+`DocumentIntelligenceFileType` enum runs DOCX, PPTX, XLSX and HTML through
+Azure with OCR explicitly disabled (the enum marks them `# No OCR`), so
+embedded Office images are not OCR'd via this path.
+
+Azure **Content Understanding** (`AZURE_CU_ENDPOINT`) is a separate multimodal
+path and should not be described as identical to Document Intelligence; treat
+it as its own capability with its own coverage.
+
+---
+
+## The HTTP contract
+
+ChatHub's client (`src/libs/markitdown/index.ts`) depends on this wire format.
+It is not covered by any test in the ChatHub repository — the client's tests
+mock `fetch`, and the chunking tests mock the client — so **changing either
+side silently breaks conversion while every test still passes.** Treat it as
+frozen unless you change both.
+
+### `GET /health`
+
+No authentication — safe as a container healthcheck.
+
+```json
+{"status":"ok","version":"0.1.7","plugins":false,"keepDataUris":false,"maxFileSize":104857600}
+```
+
+### `POST /convert`
+
+Multipart request:
+
+| Field | Required | Purpose |
+| --- | --- | --- |
+| `file` | yes | The document bytes |
+| `filename` | no | Extension hint; improves format detection |
+| `mime_type` | no | MIME hint; improves format detection |
+
+Send `Authorization: Bearer $MARKITDOWN_API_KEY` when that variable is set.
+
+Response:
+
+```json
+{"markdown":"## Sheet1\n| Alpha | Beta |\n| --- | --- |\n...","title":null,"chars":808,"durationMs":78}
+```
+
+| Status | Meaning |
+| --- | --- |
+| `400` | Empty upload |
+| `401` | Missing or wrong bearer token |
+| `413` | Larger than `MARKITDOWN_MAX_FILE_SIZE` |
+| `415` | No converter for this format |
+| `422` | Conversion failed |
+| `501` | A converter's optional dependency is missing |
+
+With the default routing, ChatHub treats every one of them as "fall back to the
+built-in loaders"; when that fallback also fails, the sidecar's reason is
+carried into the surfaced error, so a sidecar that is down reports as
+unreachable rather than as an unsupported file type. A
+`FILE_TYPE_CHUNKING_RULES` entry that pins a format to `markitdown` alone opts
+out of the fallback — its errors surface directly.
+
+---
+
+## Update it
+
+MarkItDown is pinned in `requirements.txt` so conversion output does not change
+under you. To move to a newer release:
+
+1. Check what changed upstream in the
+   [MarkItDown releases](https://github.com/microsoft/markitdown/releases) —
+   converter output can shift between versions, which changes the chunks that
+   get embedded.
+2. Bump the pin, e.g. `markitdown[all]==0.1.8`. If you build with
+   `INSTALL_OCR_PLUGIN=true`, bump the `@v0.1.7` git ref in the `Dockerfile`
+   to match, or the plugin and the library will disagree.
+3. Rebuild without the layer cache, so pip actually re-resolves:
+
+   ```bash
+   docker compose build --no-cache
+   docker compose up -d
+   ```
+
+4. Confirm the running version:
+
+   ```bash
+   curl -s http://127.0.0.1:5000/health   # "version" must show the new release
+   ```
+
+5. Re-convert a document of each format you rely on, and reindex anything whose
+   output you want re-embedded.
+
+Configuration is read at container start, not per request, so changing
+`markitdown.env` values needs `docker compose up -d --force-recreate`, not just
+editing the file.
+
+To stop the sidecar — note that a container started from a Compose file you
+have since moved or deleted must be removed by name:
+
+```bash
+docker compose down              # from the directory with docker-compose.yml
+docker rm -f chathub-markitdown  # if the Compose file is no longer there
+```
+
+---
 
 ## Security
 
 Conversion reads whatever the process can reach, so treat this as an internal
 service:
 
-- The Compose file binds it to `127.0.0.1` and drops privileges to
-  `nobody:nogroup`. Do not expose it publicly.
+- The Compose files bind the port to `127.0.0.1` and the Debian image drops
+  privileges to `nobody:nogroup`. Do not expose it publicly.
 - Set `MARKITDOWN_API_KEY` if anything other than ChatHub can route to it — the
   service is unauthenticated otherwise.
 - Audio transcription sends audio to Google's free Web Speech endpoint, and the
