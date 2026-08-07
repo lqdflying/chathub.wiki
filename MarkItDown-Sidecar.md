@@ -147,6 +147,7 @@ Configuration (all optional except where noted):
   MARKITDOWN_ENABLE_PLUGINS Load third-party `markitdown.plugin` entry points.
   MARKITDOWN_KEEP_DATA_URIS Inline images as base64 data URIs. Off by default:
                             base64 blobs waste embedding tokens.
+  MARKITDOWN_LOG_LEVEL      Server log level. Default INFO.
   MARKITDOWN_LLM_BASE_URL   OpenAI-compatible endpoint used to caption images
   MARKITDOWN_LLM_API_KEY    and, with the markitdown-ocr plugin installed, to
   MARKITDOWN_LLM_MODEL      OCR scanned PDFs and embedded pictures.
@@ -162,10 +163,12 @@ from __future__ import annotations
 import io
 import logging
 import os
+import secrets
 import threading
 import time
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from markitdown import (
     FileConversionException,
     MarkItDown,
@@ -175,7 +178,7 @@ from markitdown import (
     __version__ as markitdown_version,
 )
 
-logging.basicConfig(level=os.environ.get("MARKITDOWN_LOG_LEVEL", "INFO"))
+logging.basicConfig(level=os.environ.get("MARKITDOWN_LOG_LEVEL") or "INFO")
 logger = logging.getLogger("markitdown-server")
 
 
@@ -195,6 +198,23 @@ app = FastAPI(
     description="Converts documents to Markdown for the ChatHub Knowledge Base.",
     title="MarkItDown service",
 )
+
+
+# Refuse a body whose declared size is already over the cap before the form
+# parser consumes it — this is what keeps an oversized upload from being spooled
+# to disk at all. Multipart framing adds a little on top of the file itself,
+# hence the slack; the exact cap is enforced on the file bytes in `convert`,
+# which also catches chunked bodies that carry no Content-Length.
+@app.middleware("http")
+async def reject_declared_oversize(request: Request, call_next):
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > MAX_FILE_SIZE + 1_048_576:
+        return JSONResponse(
+            {"detail": f"{declared} bytes exceeds MARKITDOWN_MAX_FILE_SIZE ({MAX_FILE_SIZE})"},
+            status_code=413,
+        )
+    return await call_next(request)
+
 
 # One MarkItDown per worker thread. Each instance loads a Magika ONNX model, so
 # it is too expensive to build per request, and sharing one across threads would
@@ -263,7 +283,12 @@ def require_api_key(authorization: str | None = Header(default=None)) -> None:
     if not API_KEY:
         return
     expected = f"Bearer {API_KEY}"
-    if authorization != expected:
+    # Compare as bytes: only compare_digest gives the constant-time path, and its
+    # str form raises on non-ASCII input, which a caller controls.
+    if not (
+        authorization
+        and secrets.compare_digest(authorization.encode("utf-8"), expected.encode("utf-8"))
+    ):
         raise HTTPException(status_code=401, detail="invalid or missing bearer token")
 
 
@@ -286,16 +311,24 @@ def convert(
     filename: str | None = Form(default=None),
     mime_type: str | None = Form(default=None),
 ) -> dict[str, object]:
-    data = file.file.read()
+    # The framework has already spooled the body (memory below ~1 MiB, disk
+    # above), so read it back in bounded pieces: the cap is enforced as bytes
+    # accumulate, and an over-cap upload — or one whose Content-Length lied past
+    # the middleware — is refused without ever sitting in RAM in one piece.
+    pieces: list[bytes] = []
+    received = 0
+    while chunk := file.file.read(1024 * 1024):
+        received += len(chunk)
+        if received > MAX_FILE_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail=f"file exceeds MARKITDOWN_MAX_FILE_SIZE ({MAX_FILE_SIZE})",
+            )
+        pieces.append(chunk)
+    data = b"".join(pieces)
 
     if not data:
         raise HTTPException(status_code=400, detail="empty upload")
-
-    if len(data) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail=f"{len(data)} bytes exceeds MARKITDOWN_MAX_FILE_SIZE ({MAX_FILE_SIZE})",
-        )
 
     name = filename or file.filename or "document"
     # StreamInfo wants the extension with its leading dot, and an empty string
@@ -376,13 +409,16 @@ services:
       - MARKITDOWN_MAX_FILE_SIZE=${MARKITDOWN_MAX_FILE_SIZE:-104857600}
       - MARKITDOWN_ENABLE_PLUGINS=${MARKITDOWN_ENABLE_PLUGINS:-false}
       - MARKITDOWN_KEEP_DATA_URIS=${MARKITDOWN_KEEP_DATA_URIS:-false}
+      - MARKITDOWN_LOG_LEVEL=${MARKITDOWN_LOG_LEVEL:-INFO}
       # Optional: caption images and OCR scanned pages via an OpenAI-compatible API.
       - MARKITDOWN_LLM_BASE_URL=${MARKITDOWN_LLM_BASE_URL:-}
       - MARKITDOWN_LLM_API_KEY=${MARKITDOWN_LLM_API_KEY:-}
       - MARKITDOWN_LLM_MODEL=${MARKITDOWN_LLM_MODEL:-}
+      - MARKITDOWN_LLM_PROMPT=${MARKITDOWN_LLM_PROMPT:-}
       # Optional: Azure Document Intelligence / Content Understanding.
       - AZURE_DOC_INTEL_ENDPOINT=${AZURE_DOC_INTEL_ENDPOINT:-}
       - AZURE_CU_ENDPOINT=${AZURE_CU_ENDPOINT:-}
+      - AZURE_CU_ANALYZER_ID=${AZURE_CU_ANALYZER_ID:-}
       - AZURE_API_KEY=${AZURE_API_KEY:-}
     # The converters need no inbound network of their own; egress is only used by
     # the optional YouTube/Azure/LLM paths.
@@ -504,9 +540,12 @@ Response:
 | `422` | Conversion failed |
 | `501` | A converter's optional dependency is missing |
 
-ChatHub treats every one of them as "fall back to the built-in loaders", and
-carries the reason into the error it surfaces, so a sidecar that is down reports
-as unreachable rather than as an unsupported file type.
+With the default routing, ChatHub treats every one of them as "fall back to the
+built-in loaders"; when that fallback also fails, the sidecar's reason is carried
+into the surfaced error, so a sidecar that is down reports as unreachable rather
+than as an unsupported file type. A `FILE_TYPE_CHUNKING_RULES` entry that pins a
+format to `markitdown` alone opts out of the fallback — its errors surface
+directly.
 
 ## Configure it
 
