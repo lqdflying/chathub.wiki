@@ -17,10 +17,18 @@ manager. MarkItDown's full converter set also needs `lxml`, `pandas`, `pdfminer`
 `pdfplumber` and Magika's ONNX model, plus `ffmpeg` and `exiftool` as system
 binaries for audio transcription and image metadata.
 
-| Image | Size |
+| Image | Size (uncompressed virtual) |
 | --- | --- |
 | `lqdflying/chathub` | 564 MB |
-| MarkItDown sidecar | 1.07 GB |
+| MarkItDown sidecar — Debian build (this page's Dockerfile), `INSTALL_OCR_PLUGIN=true` | ~1.07 GB |
+| MarkItDown sidecar — Debian build, no OCR plugin | ~990 MB |
+| MarkItDown sidecar — alternative recipe (Chainguard Wolfi base + multi-stage venv, no OCR plugin) | ~730 MB |
+
+The size depends on the base image and whether the OCR plugin is baked in. The
+Debian slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and
+`INSTALL_OCR_PLUGIN=true` (which pulls PyMuPDF) adds ~80 MB. The HTTP contract
+is identical across recipes — see [What's not in alternative
+images](#whats-not-in-alternative-images) for the one functional gap.
 
 Folding it in would roughly triple the ChatHub image for every user, including
 those who never upload a spreadsheet, and would mean giving up distroless. So it
@@ -217,6 +225,54 @@ In ChatHub:
 Existing documents do not auto-migrate — reindex one to re-chunk it through
 MarkItDown.
 
+### What's not in alternative images
+
+The page's Debian Dockerfile is one recipe; prebuilt or Chainguard-Wolfi /
+multi-stage variants (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`)
+produce a smaller, often 0-CVE image with the **same HTTP contract**. They
+are a valid drop-in replacement with one functional caveat.
+
+| Component | Where it comes from | In a prebuilt / CVE-pinned image |
+| --- | --- | --- |
+| All text-extraction converters (xlsx/xls, docx, pptx, pdf, epub, html, msg, ipynb, zip, rss/atom, csv, code) | `markitdown[all]==0.1.7` | ✓ present |
+| Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present |
+| Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present |
+| Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present |
+| **Scanned-PDF / embedded-raster OCR** | `markitdown-ocr` plugin (requires build arg `INSTALL_OCR_PLUGIN=true`; pulls PyMuPDF/`fitz`) | **often absent — the plugin is opt-in** |
+
+The only gap is the last row. Without it:
+
+- **Native-text PDFs and Office documents** behave identically to the Debian
+  build — verified by importing every converter inside the running
+  container.
+- **Scanned PDFs and raster pictures embedded in Office docs** return only
+  metadata or empty text → ChatHub reports `NoChunkError`.
+- **Standalone `.png`/`.jpg`** are still captioned when `MARKITDOWN_LLM_*` is
+  set — the missing plugin only affects the OCR layer over PDF pages.
+
+Recovery paths for raster input:
+
+1. **No rebuild.** Set `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` in
+   `markitdown.env`. Azure Document Intelligence does the OCR for scanned
+   PDFs; the missing plugin is irrelevant. This is the zero-effort path.
+2. **Rebuild with the plugin.** Re-run your alternative-image build with
+   `INSTALL_OCR_PLUGIN=true` and also set `MARKITDOWN_LLM_*` for the LLM
+   call that drives the OCR — the plugin adds the capability to call the
+   LLM against page images; it does not OCR standalone.
+
+To probe an existing image for the plugin without converting a file:
+
+```bash
+docker run --rm img.aksg.net/markitdown/markitdown:0.1.7 \
+  /opt/venv/bin/python -c "import pymupdf" 2>&1 | head -1
+# ImportError: No module named 'pymupdf'  → plugin not baked in
+# (silent)                                   → plugin present
+```
+
+`/health` does not surface the plugin's presence — it only reports the
+MarkItDown library version — so a missing plugin is otherwise invisible
+until a scanned PDF is uploaded.
+
 ## Build it
 
 Create a directory with these four files. Nothing else is needed, and it does not
@@ -293,6 +349,16 @@ python-multipart==0.0.20
 # the markitdown-ocr plugin — OCR of scanned pages.
 openai==1.68.2
 ```
+
+The pins exist for reproducibility, not correctness. The HTTP wire format
+(multipart `POST /convert`, JSON `{markdown,title,…}` response, the status
+codes in [the HTTP contract](#the-http-contract)) is stable across these
+minor versions, so **unpinning for CVE hygiene is valid and produces a
+working image.** A build that resolves `fastapi` to a later 0.x (e.g.
+`0.141.1`) or `python-multipart`/`openai` to newer patches converts files
+identically. Pin when you need byte-for-byte identical conversion output;
+float when you need a clean CVE scan — ChatHub only depends on the wire
+format above, which has not changed.
 
 ### `server.py`
 
