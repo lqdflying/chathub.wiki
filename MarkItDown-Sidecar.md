@@ -55,7 +55,7 @@ Formats the Knowledge Base accepts **only** when this service is configured:
 | Notebooks | `.ipynb` — cells as fenced code blocks |
 | Archives | `.zip` — converts each member and concatenates |
 | Feeds | `.rss` `.atom` `.xml` |
-| Images | `.png` `.jpg` `.jpeg` — EXIF metadata, plus captions/OCR when an LLM is configured |
+| Images | `.png` `.jpg` `.jpeg` — EXIF metadata, plus an LLM-generated description when configured; OCR is available separately through supported Azure paths |
 | Audio | `.wav` `.mp3` `.m4a` `.mp4` — metadata plus speech transcription |
 | Other | `.htm` `.jsonl` `.text` |
 
@@ -110,7 +110,8 @@ MARKITDOWN_API_KEY=
 
 # ===== OPTIONAL — image captioning + (with the OCR plugin) scanned-PDF OCR =====
 # Set MARKITDOWN_LLM_API_KEY and MARKITDOWN_LLM_MODEL together.
-# Set MARKITDOWN_LLM_BASE_URL only for a non-OpenAI-compatible endpoint.
+# Set MARKITDOWN_LLM_BASE_URL only when using a custom or non-OpenAI endpoint
+# that exposes an OpenAI-compatible API.
 # Scanned-PDF OCR additionally requires the image built with
 # INSTALL_OCR_PLUGIN=true AND MARKITDOWN_ENABLE_PLUGINS=true — see
 # "Build-time only" under Configuration reference.
@@ -636,10 +637,11 @@ build recipe must be extended before that build arg can be used.
 | Azure OCR (`azure`/`msal` + `AZURE_*`) | ✓ present (runtime opt-in) | ✓ present (runtime opt-in) |
 | Scanned-PDF / embedded-raster OCR (`markitdown-ocr` plugin) | opt-in via `INSTALL_OCR_PLUGIN=true` (off by default) | not installed; Wolfi recipe must be extended first |
 
-A default build handles every native-text format identically to a
-plugin-enabled build — verified by importing every converter inside the running
-container. Picture/raster handling is a purely optional capability; see [OCR
-for scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
+A default build supports the same native-text input formats as a
+plugin-enabled build. Enabling the plugin adds raster/OCR processing; use
+representative conversion fixtures when exact output equivalence matters.
+Picture/raster handling is a purely optional capability; see [OCR for
+scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
 for the only inputs it affects.
 
 To probe an existing image for the plugin without converting a file, check for
@@ -683,7 +685,7 @@ Set each group fully, or not at all.
 | Group | Variables | What it enables |
 | --- | --- | --- |
 | Auth | `MARKITDOWN_API_KEY` (alone) | Bearer-protected `/convert`. |
-| Standalone image captioning | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` only for a non-OpenAI-compatible endpoint). `MARKITDOWN_LLM_PROMPT` is always optional. | Captions standalone PNG/JPEG via MarkItDown's built-in `ImageConverter`. No plugin or rebuild needed. |
+| Standalone image captioning | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` only for a custom or non-OpenAI endpoint that exposes an OpenAI-compatible API). `MARKITDOWN_LLM_PROMPT` is always optional. | Captions standalone PNG/JPEG via MarkItDown's built-in `ImageConverter`. No plugin or rebuild needed. |
 | OCR plugin (scanned PDFs + embedded pictures) | Same LLM vars as standalone captioning, **plus** `MARKITDOWN_ENABLE_PLUGINS=true`, and the image must have been built with `INSTALL_OCR_PLUGIN=true`. | OCRs scanned PDFs and pictures embedded in PDF/DOCX/PPTX/XLSX via the `markitdown-ocr` plugin. Does not affect standalone images. |
 | Azure Doc Intel | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path. |
 | Azure Content Understanding | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured. | Azure's multimodal analyzer. |
@@ -724,7 +726,8 @@ INSTALL_OCR_PLUGIN=true
 MARKITDOWN_ENABLE_PLUGINS=true
 MARKITDOWN_LLM_API_KEY=...
 MARKITDOWN_LLM_MODEL=...
-# Required only for a non-OpenAI-compatible endpoint:
+# Required only for a custom or non-OpenAI endpoint that exposes an
+# OpenAI-compatible API:
 # MARKITDOWN_LLM_BASE_URL=...
 ```
 
