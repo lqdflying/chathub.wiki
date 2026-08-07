@@ -55,6 +55,168 @@ Word either.
 > picker. `MARKITDOWN_EXTENSIONS` in `packages/utils/src/isChunkableFile.ts`
 > mirrors it; if you change what the sidecar converts, update that set too.
 
+## Run a prebuilt image
+
+If you already have a built image (e.g. `img.aksg.net/markitdown/markitdown:0.1.7`),
+skip the build below — pull and run it. Mirror ChatHub's component-scoped env
+convention: keep every sidecar variable in a `markitdown.env` file beside the
+sidecar compose, then load it with `env_file:`. ChatHub's own env (which adds
+`MARKITDOWN_SERVICE_URL` etc.) stays in ChatHub's existing `.env` next to its
+own compose, so each component owns its vars and the compose carries no
+secrets.
+
+### `markitdown.env`
+
+Everything here is **optional from the sidecar's perspective** — the image boots
+with built-in defaults. Mandatory/not depends on your topology and which
+capabilities you want on; see [Configure it](#configure-it) for the full
+breakdown and the conditional feature groups.
+
+```env
+# ===== MANDATORY — when the port is reachable beyond loopback =====
+# Bearer token required on /convert. Must equal ChatHub's MARKITDOWN_API_KEY.
+# Leave empty only when the sidecar is bound to 127.0.0.1 AND nothing else
+# can route to it.
+MARKITDOWN_API_KEY=
+
+# ===== NON-MANDATORY — uncomment to override built-in defaults =====
+# Cap upload size in bytes. Default 104857600 (100 MiB). Keep ChatHub's
+# MARKITDOWN_MAX_FILE_SIZE less than or equal to this sidecar's, or ChatHub
+# will ship files the sidecar rejects.
+# MARKITDOWN_MAX_FILE_SIZE=104857600
+
+# Per-conversion log level. Default INFO; DEBUG logs each conversion.
+# MARKITDOWN_LOG_LEVEL=INFO
+
+# Load third-party markitdown.plugin entry points. Default false.
+# MARKITDOWN_ENABLE_PLUGINS=false
+
+# Inline images as base64 data URIs. Default false — base64 wastes embedding
+# tokens. Turn on only if you need rendered Markdown with visible images.
+# MARKITDOWN_KEEP_DATA_URIS=false
+
+# ===== OPTIONAL — image captioning + (with the OCR plugin) scanned-PDF OCR =====
+# Set _BASE_URL/_API_KEY/_MODEL together, or none are used. Scanned-PDF OCR
+# additionally requires the image built with INSTALL_OCR_PLUGIN=true — see
+# "Build-time only" under Configure it.
+# MARKITDOWN_LLM_BASE_URL=
+# MARKITDOWN_LLM_API_KEY=
+# MARKITDOWN_LLM_MODEL=
+# Override the captioning prompt. Always optional.
+# MARKITDOWN_LLM_PROMPT=
+
+# ===== OPTIONAL — Azure OCR (alternative to the LLM-OCR path) =====
+# AZURE_API_KEY is shared between Doc Intel and Content Understanding. Set
+# one of the endpoints (or both — MarkItDown picks one based on the format).
+# AZURE_DOC_INTEL_ENDPOINT=
+# AZURE_CU_ENDPOINT=
+# AZURE_CU_ANALYZER_ID=
+# AZURE_API_KEY=
+```
+
+### `markitdown.compose.yml`
+
+```yaml
+# Pull a prebuilt image. Env comes from markitdown.env beside this file so the
+# compose itself carries no secrets.
+services:
+  markitdown:
+    image: img.aksg.net/markitdown/markitdown:0.1.7   # or your own registry path
+    container_name: chathub-markitdown
+    restart: always
+    env_file:
+      - markitdown.env
+    ports:
+      # Remove the 127.0.0.1: prefix only when unavoidable; pair it with
+      # MARKITDOWN_API_KEY in markitdown.env so the open port is not anonymous.
+      - '127.0.0.1:5000:5000'
+    security_opt:
+      - no-new-privileges:true
+```
+
+Pull and start:
+
+```bash
+docker pull img.aksg.net/markitdown/markitdown:0.1.7
+docker compose -f markitdown.compose.yml up -d
+```
+
+If ChatHub already runs under Compose, drop this `markitdown` service block into
+ChatHub's compose (alongside `chathub` / `chathub-db`) and put both containers
+on one network — then ChatHub can reach the sidecar at `http://markitdown:5000`
+and you can drop the `ports:` publish entirely. Keep `env_file: [markitdown.env]`
+when you copy the block in: component-scoped env stays per-service even inside a
+shared compose file.
+
+### Point ChatHub at it
+
+Add to ChatHub's own env (the `.env` next to ChatHub's compose — distinct from
+`markitdown.env`):
+
+```env
+# Required — switches MarkItDown on as the preferred converter with the
+# built-in loaders kept as the fallback. This also flips enabledMarkItDown
+# in GlobalServerConfig, which is what makes the upload picker offer the
+# extra formats.
+MARKITDOWN_SERVICE_URL=http://markitdown:5000
+
+# Required only when markitdown.env set MARKITDOWN_API_KEY. Must match exactly.
+MARKITDOWN_API_KEY=<same-value-as-in-markitdown.env>
+
+# Both default to sensible values; uncomment to override.
+# MARKITDOWN_MAX_FILE_SIZE=104857600   # bytes (100 MiB); keep ≤ the sidecar's cap
+# MARKITDOWN_TIMEOUT=180000            # ms (3 min)
+```
+
+Then restart ChatHub:
+
+```bash
+docker compose up -d --force-recreate chathub   # or your equivalent restart
+```
+
+Server config is read at process start, so a plain restart is enough on ChatHub's
+side. The sidecar itself only needs `--force-recreate` when its own env changes
+(`MARKITDOWN_ENABLE_PLUGINS`, `MARKITDOWN_KEEP_DATA_URIS`, any `MARKITDOWN_LLM_*`
+or `AZURE_*` value — these are read at container start, not per request).
+
+### Network topology
+
+The URL ChatHub uses depends on where ChatHub itself runs, because the compose
+above binds the sidecar port to the host's loopback interface only:
+
+| ChatHub runs… | `MARKITDOWN_SERVICE_URL` |
+| --- | --- |
+| in a container on the **same** Docker network (recommended — copy the `markitdown` service into ChatHub's compose) | `http://markitdown:5000` |
+| directly on the host (`pnpm dev`, or `node` outside Docker) | `http://127.0.0.1:5000` |
+| in a container but you cannot join networks | `http://<host-LAN-IP>:5000` — must drop the `127.0.0.1:` port binding AND set `MARKITDOWN_API_KEY` |
+
+Do **not** use `http://127.0.0.1:5000` from a containerized ChatHub: inside a
+container that address is the container itself, so the request never reaches the
+sidecar. The Docker bridge gateway (`172.17.0.1`) does not work either while the
+port is bound to `127.0.0.1` — put both containers on one network instead, or
+change the binding and set `MARKITDOWN_API_KEY`.
+
+### Verify
+
+From the host:
+
+```bash
+# Sidecar is alive — should print "version":"0.1.7"
+curl -s http://127.0.0.1:5000/health
+# Conversion works — xlsx → markdown pipe table
+curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
+```
+
+In ChatHub:
+
+- Upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base file. The picker
+  now accepts formats the built-in loaders rejected.
+- Open the chunk view of a converted file — `metadata.converted_by` reads
+  `markitdown` and `type` is `MarkItDownElement`.
+
+Existing documents do not auto-migrate — reindex one to re-chunk it through
+MarkItDown.
+
 ## Build it
 
 Create a directory with these four files. Nothing else is needed, and it does not
@@ -549,26 +711,80 @@ directly.
 
 ## Configure it
 
+All sidecar vars live in a component-scoped `markitdown.env` next to the sidecar
+compose (see [Run a prebuilt image](#run-a-prebuilt-image) for the template).
+Every variable is **optional from the sidecar's perspective** — the image boots
+with built-in defaults — but your topology and which capabilities you turn on
+make some mandatory.
+
+### Mandatory
+
+| Variable | When mandatory | Purpose |
+| --- | --- | --- |
+| `MARKITDOWN_API_KEY` | When the port is reachable by anything other than ChatHub alone — i.e. you dropped the `127.0.0.1:` port prefix, or another host can route to it | Bearer token required on `/convert`. Must equal ChatHub's `MARKITDOWN_API_KEY`. |
+
+If the sidecar is bound to loopback **and** only ChatHub (on the same host)
+reaches it, **nothing here is mandatory** — the image's built-in defaults are
+sufficient and the sidecar refuses nothing on its own.
+
+### Conditional feature groups
+
+Set each group fully, or not at all.
+
+| Group | Variables | What it enables |
+| --- | --- | --- |
+| Auth | `MARKITDOWN_API_KEY` (alone) | Bearer-protected `/convert`. |
+| LLM vision | `MARKITDOWN_LLM_API_KEY` + `MARKITDOWN_LLM_MODEL` (+ `MARKITDOWN_LLM_BASE_URL` if non-OpenAI). `MARKITDOWN_LLM_PROMPT` is always optional. | Image captioning for standalone images; plus (when the image was built with `INSTALL_OCR_PLUGIN=true`) OCR of scanned PDFs and embedded pictures. |
+| Azure Doc Intel | `AZURE_DOC_INTEL_ENDPOINT` + `AZURE_API_KEY` | Azure Document Intelligence `prebuilt-layout` for PDFs/images. Alternative to the LLM-OCR path. |
+| Azure Content Understanding | `AZURE_CU_ENDPOINT` + `AZURE_API_KEY`. `AZURE_CU_ANALYZER_ID` is optional even when CU is configured. | Azure's multimodal analyzer. |
+
+The LLM and Azure paths are **mutually independent** — run both, either, or
+neither. Both exist for the same problem: extracting text from scanned PDFs and
+images, which MarkItDown's local converters cannot do on their own.
+
+### Non-mandatory
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `MARKITDOWN_API_KEY` | — | Require this bearer token on `/convert` |
-| `MARKITDOWN_MAX_FILE_SIZE` | `104857600` | Reject larger uploads (bytes) |
-| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load `markitdown.plugin` entry points |
-| `MARKITDOWN_KEEP_DATA_URIS` | `false` | Inline images as base64. Leave off: base64 blobs waste embedding tokens |
-| `MARKITDOWN_LOG_LEVEL` | `INFO` | Server log level |
-| `MARKITDOWN_LLM_BASE_URL` | — | OpenAI-compatible endpoint for image captioning |
-| `MARKITDOWN_LLM_API_KEY` | — | Captioning requires both the key and the model |
-| `MARKITDOWN_LLM_MODEL` | — | e.g. `gpt-4o` |
-| `MARKITDOWN_LLM_PROMPT` | MarkItDown's default | Override the captioning prompt |
-| `AZURE_DOC_INTEL_ENDPOINT` | — | Use Azure Document Intelligence `prebuilt-layout` |
-| `AZURE_CU_ENDPOINT` | — | Use Azure Content Understanding |
-| `AZURE_CU_ANALYZER_ID` | — | Custom Content Understanding analyzer |
-| `AZURE_API_KEY` | — | Credential for either Azure service |
+| `MARKITDOWN_MAX_FILE_SIZE` | `104857600` (100 MiB) | Reject larger uploads, in bytes. Enforced twice — once by a `content-length` middleware, once by a byte-count read. Keep ChatHub's `MARKITDOWN_MAX_FILE_SIZE` ≤ this sidecar's, or ChatHub will ship files the sidecar refuses. |
+| `MARKITDOWN_ENABLE_PLUGINS` | `false` | Load third-party `markitdown.plugin` entry points. Off by default — third-party converters are not vetted. |
+| `MARKITDOWN_KEEP_DATA_URIS` | `false` | Inline images as base64 data URIs in the Markdown. Off: base64 blobs waste embedding tokens. Turn on only if you need to render the converted Markdown with images intact. |
+| `MARKITDOWN_LOG_LEVEL` | `INFO` | Python log level (`DEBUG` / `INFO` / `WARNING` / `ERROR`). `DEBUG` logs each conversion with duration and size — useful when diagnosing. |
+| `AZURE_CU_ANALYZER_ID` | (Azure-supplied default) | Custom Content Understanding analyzer. Only meaningful when `AZURE_CU_ENDPOINT` is set. |
 
-On the ChatHub side, see the
-[Knowledge Base and RAG](Knowledge-Base-and-RAG) page for
-`MARKITDOWN_SERVICE_URL`, `MARKITDOWN_API_KEY`, `MARKITDOWN_MAX_FILE_SIZE`,
-`MARKITDOWN_TIMEOUT` and per-format routing with `FILE_TYPE_CHUNKING_RULES`.
+### Build-time only
+
+`INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env. Setting
+`MARKITDOWN_LLM_*` at runtime enables captioning of standalone images and
+Office-embedded pictures, but **not** full-page OCR of scanned PDFs unless the
+image was built with `INSTALL_OCR_PLUGIN=true`. `/health` does not surface
+whether the plugin is installed — it only reports the MarkItDown library
+version. So a prebuilt image without the arg leaves scanned-PDF OCR off
+regardless of the LLM env you set; your only OCR path is then
+`AZURE_DOC_INTEL_ENDPOINT`.
+
+If you are unsure how your image was built, the fastest probe is to convert a
+scanned PDF and check whether the returned Markdown has body text or just
+metadata.
+
+### On the ChatHub side
+
+ChatHub reads four vars, set in ChatHub's own env — the `.env` next to ChatHub's
+compose, distinct from the sidecar's `markitdown.env`:
+
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `MARKITDOWN_SERVICE_URL` | **Yes**, to switch MarkItDown on | Where ChatHub POSTs conversion requests. Switches `enabledMarkItDown` to true in `GlobalServerConfig`, which is what makes the upload picker offer the extra formats. |
+| `MARKITDOWN_API_KEY` | Yes when the sidecar sets it | Bearer token; must match the sidecar's `MARKITDOWN_API_KEY` exactly. |
+| `MARKITDOWN_MAX_FILE_SIZE` | No (default `104857600`) | Skip conversion above this size. Keep ≤ the sidecar's cap. |
+| `MARKITDOWN_TIMEOUT` | No (default `180000`) | Give up after this many ms. |
+
+See [Knowledge Base and RAG](Knowledge-Base-and-RAG) for
+`FILE_TYPE_CHUNKING_RULES` to override the default routing per format — e.g.
+pin `pdf=unstructured,default`, or `xlsx=markitdown` to skip the fallback for
+spreadsheets. A `FILE_TYPE_CHUNKING_RULES` entry that pins a format to
+`markitdown` alone opts out of the fallback, so its errors surface directly
+rather than degrading to the built-in loaders.
 
 `exiftool` and `ffmpeg` are installed in the image, so image/audio metadata and
 speech transcription work without further setup.
