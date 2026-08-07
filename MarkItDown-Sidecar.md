@@ -26,12 +26,13 @@ binaries for audio transcription and image metadata.
 
 The size depends on the base image and on the optional OCR plugin. The
 Debian slim base alone is ~380 MB versus ~17 MB for a Wolfi/apko base, and
-building with `INSTALL_OCR_PLUGIN=true` (which pulls PyMuPDF) adds ~80 MB on
-top of either base. `INSTALL_OCR_PLUGIN=false` is the **default** in both
-the Dockerfile `ARG` and the Compose `args:` — the OCR plugin is an
-optional feature, not something any default build ships. See [OCR for
-scanned documents and pictures](#ocr-for-scanned-documents-and-pictures)
-for when you would turn it on.
+building with `INSTALL_OCR_PLUGIN=true` (which adds the `markitdown-ocr`
+plugin, including its PyMuPDF rendering dependency) adds ~80 MB on top of
+either base. `INSTALL_OCR_PLUGIN=false` is the **default** in both the
+Dockerfile `ARG` and the Compose `args:` — the OCR plugin is an optional
+feature, not something any default build ships. See [OCR for scanned
+documents and pictures](#ocr-for-scanned-documents-and-pictures) for when
+you would turn it on.
 
 Folding it in would roughly triple the ChatHub image for every user, including
 those who never upload a spreadsheet, and would mean giving up distroless. So it
@@ -245,7 +246,7 @@ has.
 | Audio transcription + image/audio metadata | `pydub`/`speech_recognition` + `ffmpeg`/`exiftool` binaries | ✓ present |
 | Image captioning via OpenAI-compatible API | `openai` package + `MARKITDOWN_LLM_*` | ✓ present (runtime opt-in) |
 | Azure OCR (Doc Intel / Content Understanding) | `azure`/`msal` + `AZURE_*` | ✓ present (runtime opt-in) |
-| Scanned-PDF / embedded-raster OCR | `markitdown-ocr` plugin (build arg `INSTALL_OCR_PLUGIN=true`; pulls PyMuPDF/`fitz`) | optional — off by default on every recipe |
+| Scanned-PDF / embedded-raster OCR | `markitdown-ocr` plugin (build arg `INSTALL_OCR_PLUGIN=true`; the LLM vision model is the OCR engine, PyMuPDF only renders pages) | optional — off by default on every recipe |
 
 A default-args build handles every native-text format identically to a
 plugin-enabled build — verified by importing every converter inside the
@@ -254,13 +255,15 @@ layered on top; see [OCR for scanned documents and
 pictures](#ocr-for-scanned-documents-and-pictures) for the only inputs it
 affects and how to enable it.
 
-To probe an existing image for the plugin without converting a file:
+To probe an existing image for the plugin without converting a file, check
+for the plugin's own module (not just PyMuPDF, which is only a rendering
+dependency and may resolve differently across recipes):
 
 ```bash
 docker run --rm img.aksg.net/markitdown/markitdown:0.1.7 \
-  /opt/venv/bin/python -c "import pymupdf" 2>&1 | head -1
-# ImportError: No module named 'pymupdf'  → plugin not baked in
-# (silent)                                   → plugin present
+  /opt/venv/bin/python -c "import markitdown_ocr" 2>&1 | head -1
+# ImportError: No module named 'markitdown_ocr'  → plugin not baked in
+# (silent)                                         → plugin present
 ```
 
 `/health` does not surface the plugin's presence — it only reports the
@@ -307,7 +310,8 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 # LLM-vision OCR for scanned PDFs and pictures embedded in Office documents.
-# Off by default: it is installed from a git subdirectory and pulls PyMuPDF, so
+# Off by default: it is installed from a git subdirectory and adds the
+# markitdown-ocr plugin (which pulls PyMuPDF as a page-rendering dep), so
 # it should not be able to break the base build.
 ARG INSTALL_OCR_PLUGIN=false
 RUN if [ "${INSTALL_OCR_PLUGIN}" = "true" ]; then \
@@ -815,13 +819,18 @@ images, which MarkItDown's local converters cannot do on their own.
 ### Build-time only
 
 `INSTALL_OCR_PLUGIN` is a Docker build arg, not a runtime env, and is off by
-default on every recipe. Setting `MARKITDOWN_LLM_*` at runtime enables
-captioning of standalone images and Office-embedded pictures, but **not**
-full-page OCR of scanned PDFs unless the image was also built with
-`INSTALL_OCR_PLUGIN=true`. `/health` does not surface whether the plugin is
-installed — it only reports the MarkItDown library version — so the only
-runtime OCR path that does not require a matching build is
-`AZURE_DOC_INTEL_ENDPOINT`.
+default on every recipe. The plugin's OCR engine is an OpenAI-compatible
+vision LLM (configured at runtime via `MARKITDOWN_LLM_*`); PyMuPDF is only a
+page-rendering dependency, not the OCR engine itself. The full scanned-PDF
+OCR path therefore needs **both**: the build arg `INSTALL_OCR_PLUGIN=true`
+*and* runtime `MARKITDOWN_LLM_*`. Building with the plugin but leaving
+`MARKITDOWN_LLM_*` unset produces no OCR — there is no engine to call.
+Conversely, setting `MARKITDOWN_LLM_*` at runtime without the plugin still
+captions standalone images (`.png`/`.jpg`) via the LLM, but cannot get text
+out of scanned PDFs because the page-rendering pipeline is absent.
+`/health` does not surface whether the plugin is installed — it only reports
+the MarkItDown library version — so the only runtime OCR path that does not
+require a matching build is `AZURE_DOC_INTEL_ENDPOINT`.
 
 If you are unsure how your image was built, the fastest probe is to convert a
 scanned PDF and check whether the returned Markdown has body text or just
