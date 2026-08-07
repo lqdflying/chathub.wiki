@@ -609,18 +609,33 @@ curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
 ```
 
 Then in ChatHub, upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base
-file. The picker now accepts formats the built-in loaders rejected. Open the
-file's chunk view — click the **Chunks** tag on the file row to open the chunk
-drawer. Each chunk carries a provenance badge (`MarkItDown` when it came from
-the sidecar, `LangChain` for the built-in loader), and clicking a chunk opens a
-detail modal with the full chunk text plus its metadata — `converted_by` reads
-`markitdown` and `type` is `MarkItDownElement`.
+file. The picker now accepts formats the built-in loaders rejected.
+
+### Viewing the converted content
+
+The Knowledge Base shows **what the LLM actually sees** — the converted/chunked
+content — not the original document:
+
+- **MarkItDown icon** (a document glyph, shown on any MarkItDown-convertible
+  file when the sidecar is configured): re-parses the file through MarkItDown
+  and opens the converted content. Use it to (re)convert a specific file via
+  MarkItDown.
+- **Chunks tag** on the file row: opens the chunk drawer. Each chunk carries a
+  provenance badge (`MarkItDown` when it came from the sidecar, `LangChain` for
+  the built-in loader), and clicking a chunk opens a detail modal with the full
+  chunk text plus its metadata — `converted_by` reads `markitdown` and `type`
+  is `MarkItDownElement`.
+- The chunk drawer is a **content-only viewer** — it shows the chunked /
+  converted text, not the original file. Office documents (`.docx`, `.pptx`,
+  `.xlsx`) are no longer previewed via Microsoft Office Online (which needs a
+  publicly reachable file URL and fails on a private host); clicking such a
+  file's name opens the converted-content viewer directly once it has chunks.
 
 Existing documents do not auto-migrate. To re-chunk an already-uploaded file
-through MarkItDown, open the file row's actions menu (**⋯**) and choose
-**Re-parse chunks** — the file is re-parsed via the configured routing
-(MarkItDown first, with the built-in loaders as fallback) and its existing
-chunks are replaced.
+through MarkItDown, click its **MarkItDown icon**, or open the file row's
+actions menu (**⋯**) and choose **Re-parse chunks** — the file is re-parsed via
+the configured routing (MarkItDown first, with the built-in loaders as
+fallback) and its existing chunks are replaced.
 
 ---
 
