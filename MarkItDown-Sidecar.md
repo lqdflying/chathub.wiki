@@ -627,7 +627,7 @@ content — not the original document:
   stable size target: a large spreadsheet table is split into multiple valid
   Markdown pages, each no longer than 1,000 characters, with its header and
   delimiter repeated. A single giant cell becomes bounded, column-labeled
-  continuation content so embedding limits are not exceeded.
+  continuation content so embedding limits are not exceeded. Each page has a
   provenance badge (`MarkItDown` when it came from the sidecar, `LangChain` for
   the built-in loader), and its detail button opens the full chunk text plus
   metadata — `converted_by` reads `markitdown` and `type` is
