@@ -124,8 +124,13 @@ FILE_TYPE_CHUNKING_RULES="xlsx=markitdown;pdf=unstructured,default"
 Existing documents keep the chunks they were parsed with. Reindex a document to
 re-chunk it through MarkItDown. In particular, re-parse an older document if a
 stored table displays literal pipes or has a separator row detached from its
-header: table blocks are preserved by the current Markdown splitting path only
-when the file is parsed again.
+header: the current Markdown splitting path repairs only positively identified
+merged separators, keeps small tables intact, and splits oversized tables into
+valid Markdown pages no longer than the normal 1,000-character chunk target.
+Each large-table page repeats its header and delimiter; an individual giant
+cell uses bounded, column-labeled continuation content without prose overlap.
+These rules apply when the file is parsed again and cannot repair already-stored
+chunks.
 
 **All Files** shows supported documents that are already associated with a
 Knowledge Base by default. Turn off **Show content in Knowledge Base** only when
@@ -183,8 +188,17 @@ Inside a Knowledge Base, the file **Chunks** drawer uses the same one-chunk-per-
 page Markdown viewer and compact responsive pager. Its provenance header and
 detail action follow the selected page. Office documents always open this drawer
 because Microsoft Office Online cannot access private self-hosted file URLs; a
-file with no chunks shows a **Parse** action and refreshes the drawer when the
-parse finishes, rather than opening a blank external preview.
+file with no chunks shows a **Parse** action only when the current deployment can
+parse that file. DOCX/PPTX are supported by the built-in loaders, XLS/XLSX are
+supported when the MarkItDown sidecar is configured, and unsupported legacy
+Office formats or sidecar-dependent spreadsheets without the sidecar show an
+explanation without an action. The drawer refreshes after parsing finishes,
+rather than opening a blank external preview.
+
+The drawer requests all chunk text in one query for numbered navigation. It
+returns only the provenance fields used by the header and detail dialog:
+`converted_by`, `source_file_type`, and `source_title`; converter geometry and
+duplicated HTML are not sent to the browser.
 
 ## How Knowledge is used in chat
 

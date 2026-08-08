@@ -624,6 +624,10 @@ content — not the original document:
   Markdown-rendered chunk per page, with a compact numbered pager and first/last
   jumpers. Headings, emphasis, lists, and well-formed GFM tables render as
   document content instead of literal Markdown punctuation. Each page has a
+  stable size target: a large spreadsheet table is split into multiple valid
+  Markdown pages, each no longer than 1,000 characters, with its header and
+  delimiter repeated. A single giant cell becomes bounded, column-labeled
+  continuation content so embedding limits are not exceeded.
   provenance badge (`MarkItDown` when it came from the sidecar, `LangChain` for
   the built-in loader), and its detail button opens the full chunk text plus
   metadata — `converted_by` reads `markitdown` and `type` is
@@ -632,8 +636,10 @@ content — not the original document:
   text, not the original file. Office documents (`.docx`, `.pptx`, `.xlsx`)
   always open this viewer instead of Microsoft Office Online, which needs a
   publicly reachable file URL and fails on a private host. If an Office file
-  has not been parsed yet, the viewer presents a **Parse** action rather than a
-  blank preview.
+  has not been parsed yet, the viewer presents a **Parse** action only when the
+  current deployment supports that format. DOCX/PPTX work without the sidecar;
+  XLS/XLSX need the sidecar; legacy DOC/ODT/PPT and sidecar-dependent files
+  without the sidecar show an explanatory state instead of a failing action.
 
 Existing documents do not auto-migrate. To re-chunk an already-uploaded file
 through MarkItDown, click its **MarkItDown icon**, or open the file row's
@@ -641,7 +647,8 @@ actions menu (**⋯**) and choose **Re-parse chunks** — the file is re-parsed 
 the configured routing (MarkItDown first, with the built-in loaders as
 fallback) and its existing chunks are replaced. Re-parse files whose stored
 tables show literal pipes or a detached separator row: the table-preserving
-split applies to newly parsed Markdown and cannot repair already-stored chunks.
+split and bounded page rules apply to newly parsed Markdown and cannot repair
+already-stored chunks.
 
 ---
 
