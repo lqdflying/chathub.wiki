@@ -621,8 +621,8 @@ content — not the original document:
   and opens the converted content. Use it to (re)convert a specific file via
   MarkItDown.
 - **Filename or card** in the Knowledge file manager: opens the chunk drawer
-  for every supported extension, including HTML, text, Markdown, and Office
-  files. The drawer keeps a compact **Basic Information** section above search
+  for every file, including HTML, text, Markdown, and Office files. The drawer
+  keeps a compact **Basic Information** section above search
   and chunk pages, with file dates, format, size, chunk count, embedding status,
   and a download action. The **Chunks tag** opens the same drawer.
 - The drawer displays one Markdown-rendered chunk per page, with a compact
