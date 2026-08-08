@@ -620,10 +620,15 @@ content — not the original document:
   file when the sidecar is configured): re-parses the file through MarkItDown
   and opens the converted content. Use it to (re)convert a specific file via
   MarkItDown.
-- **Chunks tag** on the file row: opens the chunk drawer. It displays one
-  Markdown-rendered chunk per page, with a compact numbered pager and first/last
-  jumpers. Headings, emphasis, lists, and well-formed GFM tables render as
-  document content instead of literal Markdown punctuation. Each page has a
+- **Filename or card** in the Knowledge file manager: opens the chunk drawer
+  for every supported extension, including HTML, text, Markdown, and Office
+  files. The drawer keeps a compact **Basic Information** section above search
+  and chunk pages, with file dates, format, size, chunk count, embedding status,
+  and a download action. The **Chunks tag** opens the same drawer.
+- The drawer displays one Markdown-rendered chunk per page, with a compact
+  numbered pager and first/last jumpers. Headings, emphasis, lists, and
+  well-formed GFM tables render as document content instead of literal Markdown
+  punctuation. Each page has a
   stable size target: a large spreadsheet table is split into multiple valid
   Markdown pages, each no longer than 1,000 characters, with its header and
   delimiter repeated. A single giant cell becomes bounded, column-labeled
@@ -633,13 +638,13 @@ content — not the original document:
   metadata — `converted_by` reads `markitdown` and `type` is
   `MarkItDownElement`.
 - The chunk drawer is a **content-only viewer** — it shows chunked / converted
-  text, not the original file. Office documents (`.docx`, `.pptx`, `.xlsx`)
-  always open this viewer instead of Microsoft Office Online, which needs a
-  publicly reachable file URL and fails on a private host. If an Office file
-  has not been parsed yet, the viewer presents a **Parse** action only when the
-  current deployment supports that format. DOCX/PPTX work without the sidecar;
-  XLS/XLSX need the sidecar; legacy DOC/ODT/PPT and sidecar-dependent files
-  without the sidecar show an explanatory state instead of a failing action.
+  text, not the original file. This shared local path also avoids Microsoft
+  Office Online, which needs a publicly reachable file URL and fails on a
+  private host. If a file has not been parsed yet, the viewer presents a
+  **Parse** action only when the current deployment supports that format.
+  DOCX/PPTX work without the sidecar; XLS/XLSX need the sidecar; legacy
+  DOC/ODT/PPT and sidecar-dependent files without the sidecar show an
+  explanatory state instead of a failing action.
 
 Existing documents do not auto-migrate. To re-chunk an already-uploaded file
 through MarkItDown, click its **MarkItDown icon**, or open the file row's

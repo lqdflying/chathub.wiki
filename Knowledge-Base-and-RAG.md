@@ -133,10 +133,12 @@ These rules apply when the file is parsed again and cannot repair already-stored
 chunks.
 
 **All Files** shows supported documents that are already associated with a
-Knowledge Base by default. Turn off **Show content in Knowledge Base** only when
-you want to hide those rows from the combined list; this does not delete the
-files or remove their Knowledge Base associations. Opening a Knowledge Base
-shows the supported documents associated with that specific base.
+Knowledge Base by default. Turn off **Show content in Knowledge Base** to hide
+every KB-member file from the combined **All Files** list, regardless of its
+format. This does not delete the files or remove their Knowledge Base
+associations: each file remains visible and manageable inside the Knowledge
+Base to which it belongs. Global files without a Knowledge Base association
+remain visible in **All Files**.
 
 This filtering does not delete unrelated media. A screenshot sent in a chat
 topic remains attached to that topic. Images created in the Image workspace
@@ -178,22 +180,21 @@ citation:
   starting from the first chunk. PDF and image files keep their native
   renderers (PDF.js paginates by PDF page; images render directly).
 
-Opening a file from the Files library shows only the **File** tab, paginated
-the same way for text-like documents. The whole-document raw view that earlier
-versions dumped into a single scrollable panel is replaced by this
-chunk-by-chunk paging so very large Knowledge documents stay navigable. PDF and
-image documents are unaffected.
+Clicking any filename or masonry card in the Knowledge file manager opens the
+chunk drawer, regardless of extension. HTML, text, Markdown, Office, and other
+Knowledge files therefore share the same local one-chunk-per-page Markdown
+viewer instead of opening a format-specific fullscreen preview. The drawer's
+compact **Basic Information** section stays at the top above search, chunk
+pages, and similarity results. It shows file size and format, created and
+updated times, chunk count, embedding status, and a download action.
 
-Inside a Knowledge Base, the file **Chunks** drawer uses the same one-chunk-per-
-page Markdown viewer and compact responsive pager. Its provenance header and
-detail action follow the selected page. Office documents always open this drawer
-because Microsoft Office Online cannot access private self-hosted file URLs; a
-file with no chunks shows a **Parse** action only when the current deployment can
-parse that file. DOCX/PPTX are supported by the built-in loaders, XLS/XLSX are
-supported when the MarkItDown sidecar is configured, and unsupported legacy
-Office formats or sidecar-dependent spreadsheets without the sidecar show an
-explanation without an action. The drawer refreshes after parsing finishes,
-rather than opening a blank external preview.
+The drawer's provenance header and detail action follow the selected page. A
+file with no chunks shows a **Parse** action only when the current deployment
+can parse that file. DOCX/PPTX are supported by the built-in loaders, XLS/XLSX
+are supported when the MarkItDown sidecar is configured, and unsupported
+legacy Office formats or sidecar-dependent spreadsheets without the sidecar
+show an explanation without an action. The drawer refreshes after parsing
+finishes rather than opening a blank or unsupported external preview.
 
 The drawer requests all chunk text in one query for numbered navigation. It
 returns only the provenance fields used by the header and detail dialog:
