@@ -73,7 +73,14 @@ blocked in this state so other provider credentials are not overwritten.
 
 ## What appears in Knowledge
 
-Knowledge lists only formats handled by its document loaders:
+Knowledge is an explicit document collection, not a list of every compatible
+file in the account. A file appears only after you upload it from the Knowledge
+workspace, upload it into a named Knowledge Base, or explicitly add it to a
+Knowledge Base. Files pasted or attached in a chat remain with that
+conversation and do not appear in Knowledge merely because their format can be
+parsed.
+
+Knowledge accepts only formats handled by its document loaders:
 
 - PDF, DOCX, PPTX, EPUB, and CSV
 - Markdown, HTML, and LaTeX
@@ -132,13 +139,15 @@ cell uses bounded, column-labeled continuation content without prose overlap.
 These rules apply when the file is parsed again and cannot repair already-stored
 chunks.
 
-**All Files** shows supported documents that are already associated with a
-Knowledge Base by default. Turn off **Show content in Knowledge Base** to hide
-every KB-member file from the combined **All Files** list, regardless of its
-format. This does not delete the files or remove their Knowledge Base
-associations: each file remains visible and manageable inside the Knowledge
-Base to which it belongs. Global files without a Knowledge Base association
-remain visible in **All Files**.
+**All Files** shows documents uploaded through Knowledge and supported
+documents already associated with a Knowledge Base. Older documents that were
+manually parsed through Knowledge before explicit upload tracking was added
+also remain visible. Turn off **Show content in Knowledge Base** to hide every
+KB-member file from the combined **All Files** list, regardless of its format.
+This does not delete the files or remove their Knowledge Base associations:
+each file remains visible and manageable inside the Knowledge Base to which it
+belongs. Other account files that were uploaded only for chat or another
+workflow are excluded from **All Files**.
 
 This filtering does not delete unrelated media. A screenshot sent in a chat
 topic remains attached to that topic. Images created in the Image workspace
