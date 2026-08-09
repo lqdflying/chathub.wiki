@@ -9,6 +9,17 @@ banner. You can still upload and chunk supported documents, but vector
 indexing, semantic retrieval, chat RAG, and RAG evaluations do not work until
 the provider is configured.
 
+## Open Knowledge
+
+- On desktop, select **Knowledge Base** in the left sidebar.
+- On mobile, select **More** in the bottom navigation, then select
+  **Knowledge Base**.
+
+The mobile bottom navigation remains available while browsing the Knowledge
+home page, the Knowledge Bases list, and individual Knowledge Base pages. When
+you open the full-screen file workspace, ChatHub temporarily hides the bottom
+navigation so the file controls have the full screen.
+
 ## Requirements
 
 - PostgreSQL with the `vector` extension. The recommended Compose image is

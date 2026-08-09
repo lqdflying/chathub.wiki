@@ -1,6 +1,12 @@
 # Tools Hub
 
-ChatHub includes a dedicated left-sidebar section (Wrench icon) for utility tools, with its own sub-navigation panel.
+ChatHub includes a dedicated utility workspace:
+
+- On desktop, select the **Tools** Wrench icon in the left sidebar, then choose
+  a tool from the sub-navigation panel.
+- On mobile, select **More** in the bottom navigation, choose **Tools**, then
+  use the menu button in the page header to switch between tools. The compact
+  tool drawer closes after a selection.
 
 Chat conversations also expose an Agent Skills picker beside the tool picker.
 Skills are user-installed instruction bundles; the picker and hidden
@@ -52,7 +58,7 @@ REST API client at `/tools/apitest`:
 
 ### Password Generator
 
-Utility at `/tools/password-generator` for generating secure passwords.
+Utility at `/tools/password` for generating secure passwords.
 
 ## Adding a New Tool
 
@@ -60,4 +66,5 @@ Utility at `/tools/password-generator` for generating secure passwords.
 2. Add i18n keys to `src/locales/default/tools.ts` + `locales/en-US/tools.json` + `locales/zh-CN/tools.json`
 3. Add DB migration SQL in `packages/database/migrations/` + register in `meta/_journal.json`
 4. Add tRPC router in `src/server/routers/lambda/` + register in `lambda/index.ts`
-5. Add nav entry to `src/app/[variants]/(main)/tools/_layout/Desktop/Nav.tsx`
+5. Add the nav entry to
+   `src/app/[variants]/(main)/tools/_layout/useToolsNav.tsx`
