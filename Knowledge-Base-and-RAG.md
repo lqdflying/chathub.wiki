@@ -17,19 +17,22 @@ the provider is configured.
 
 On a compact screen, Knowledge opens directly to the **All Files** workspace
 filtered by the active category. The header shows the active category (or the
-named Knowledge Base you opened) and a menu button on the left. Tap the menu
-button to open a left navigation drawer with **All Files** categories and the
-list of named Knowledge Bases. Selecting a category or Knowledge Base closes
-the drawer and switches the workspace immediately; browser or hardware Back
+named Knowledge Base you opened), a menu button on the left, and the upload
+action on the right. Tap the menu button to open a left navigation drawer with
+**All Files** categories and the list of named Knowledge Bases. Selecting a
+category closes the drawer and shows the home workspace filtered by that
+category (categories always return you to All Files, even if you opened the
+drawer from inside a named Knowledge Base). Selecting a named Knowledge Base
+closes the drawer and opens that base's workspace. Browser or hardware Back
 returns to the previous workspace because each selection updates the real URL.
 
 The bottom navigation stays visible the whole time — Knowledge no longer hides
-it to show the file workspace. The compact search field, upload action, and
-file rows are touch-friendly: date and size columns collapse under the filename
-and the chunk drawer opens at full screen width. Direct links to
-`/knowledge/bases/:id` or `/knowledge?file=<id>` open the matching workspace or
-file preview modal; deep links to `/knowledge/bases` canonicalize to
-`/knowledge` and open the drawer so you can pick a Knowledge Base.
+it to show the file workspace. The compact search field and file rows are
+touch-friendly: date and size columns collapse under the filename and the chunk
+drawer opens at full screen width. Direct links to `/knowledge/bases/:id` or
+`/knowledge?file=<id>` open the matching workspace or file preview modal; deep
+links to `/knowledge/bases` canonicalize to `/knowledge` and open the drawer so
+you can pick a Knowledge Base.
 
 ## Requirements
 
