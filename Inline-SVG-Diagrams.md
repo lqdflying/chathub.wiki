@@ -23,7 +23,9 @@ their authored colors and do not adapt to the theme.
 Hover over a diagram to reveal its actions in the top-right corner:
 
 - **Download** — save as PNG (rendered at 2x, with the current background
-  color) or as the original SVG file.
+  color) or as a self-contained SVG file. The SVG export embeds the app's
+  diagram stylesheet for the theme active at download time, so it looks like
+  the preview when opened outside ChatHub.
 - **Copy as image** — copy a PNG to the clipboard.
 - **Open in workspace** — show the same themed diagram in the side panel.
   Inside a subtopic thread the workspace cannot open; switch to the main
@@ -36,11 +38,14 @@ their existing behavior (a card in the conversation that opens the side
 workspace). Mermaid code fences in normal replies also render inline as
 before.
 
-Every SVG is sanitized before display: scripts, event handlers, `<style>`
-blocks, `<use>` and `<foreignObject>` are removed. Stripping `<style>` is
-deliberate — inline SVG shares the page with the app, where a style block
-would apply to the whole document, not just the diagram. The design system
-needs none of these constructs, so well-formed diagrams are unaffected.
+Every SVG is reduced to a strict drawing vocabulary before display: shapes,
+text, gradients and markers survive; scripts, event handlers, `<style>` blocks
+and `style` attributes, links, images and any reference to external resources
+are removed. This is deliberate — inline SVG shares the page with the app, so
+a style rule could affect the whole document and a link or image could point
+anywhere. The design system needs none of these constructs, so well-formed
+diagrams are unaffected; diagrams relying on removed constructs render without
+them.
 
 Note: the **Artifacts** wiki page describes the generated-image gallery at
 `/artifacts`, which is a different feature from chat artifacts and inline
