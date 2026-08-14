@@ -39,7 +39,7 @@ workspace). Mermaid code fences in normal replies also render inline as
 before.
 
 Every SVG is reduced to a strict drawing vocabulary before display: shapes,
-text, gradients and markers survive; scripts, event handlers, `<style>` blocks
+text and markers survive; gradients, scripts, event handlers, `<style>` blocks
 and `style` attributes, links, images and any reference to external resources
 are removed. This is deliberate — inline SVG shares the page with the app, so
 a style rule could affect the whole document and a link or image could point
