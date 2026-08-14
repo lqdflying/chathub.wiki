@@ -6,6 +6,12 @@ Ask for one naturally — "draw a diagram of how JWT authentication works",
 "sketch the architecture of X" — and the reply shows a drawing placeholder
 while it streams, then the finished diagram inline.
 
+If you switch to another topic while a reply is still generating, it now keeps
+running in the background and finishes on its own — return to the topic to see
+the completed diagram or answer. (Switching to a different assistant, or
+clearing history, still stops it, and a background reply can't be stopped
+manually.)
+
 ## Code-block diagrams (any model)
 
 Some models return a diagram as an ordinary code block — HTML, SVG, or Mermaid —
@@ -18,8 +24,9 @@ diagram is complete, then flips to the rendered view.
 HTML and SVG code-block diagrams render inside a sandboxed frame that is isolated
 from the app (it cannot read your session or the page around it), so arbitrary
 generated markup — including gradients and scripts — displays exactly as
-authored. Full-screen preview and download stay available from the block's eye
-icon.
+authored. HTML code blocks also offer a full-screen preview and download from
+the block's eye icon; SVG code blocks use the inline **Preview / Code** switch,
+and the diagram fills the block.
 
 ## Theming
 
