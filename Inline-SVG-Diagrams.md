@@ -8,19 +8,24 @@ while it streams, then the finished diagram inline.
 
 ## Code-block diagrams (any model)
 
-Some models return a diagram as an ordinary code block — HTML, SVG, or Mermaid —
-rather than a themed artifact. These now **render as the diagram by default**
-instead of showing raw source: each such block shows the rendered result with a
-small **Preview / Code** switch to see the source, and Mermaid renders inline as
-before. While the reply is still streaming, the block stays as source until the
-diagram is complete, then flips to the rendered view.
+Some models return a visual as an ordinary code block rather than a themed
+artifact. A **full HTML page** (`<!DOCTYPE html>…`), an **SVG**, or a **Mermaid**
+diagram now **renders as the visual by default** instead of showing raw source:
+the block shows the rendered result with a small **Preview / Code** switch to see
+the source (Mermaid renders inline as before). While the reply is still
+streaming, the block stays as source until the document is complete, then flips
+to the rendered view.
 
-HTML and SVG code-block diagrams render inside a sandboxed frame that is isolated
-from the app (it cannot read your session or the page around it), so arbitrary
-generated markup — including gradients and scripts — displays exactly as
-authored. HTML code blocks also offer a full-screen preview and download from
-the block's eye icon; SVG code blocks use the inline **Preview / Code** switch,
-and the diagram fills the block.
+A plain **HTML fragment** (a snippet such as `<div>…</div>`, not a full page)
+stays as ordinary source code — a snippet has no reliable "finished" marker to
+render safely while it streams — but you can still preview it on demand from the
+block's eye icon.
+
+Rendered HTML and SVG display inside a sandboxed frame that is isolated from the
+app (it cannot read your session or the page around it), so arbitrary generated
+markup — including gradients and scripts — shows exactly as authored. HTML code
+blocks also offer a full-screen preview and download from the eye icon; SVG code
+blocks use the inline **Preview / Code** switch, and the diagram fills the block.
 
 ## Theming
 
