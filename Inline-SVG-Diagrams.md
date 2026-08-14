@@ -6,6 +6,21 @@ Ask for one naturally — "draw a diagram of how JWT authentication works",
 "sketch the architecture of X" — and the reply shows a drawing placeholder
 while it streams, then the finished diagram inline.
 
+## Code-block diagrams (any model)
+
+Some models return a diagram as an ordinary code block — HTML, SVG, or Mermaid —
+rather than a themed artifact. These now **render as the diagram by default**
+instead of showing raw source: each such block shows the rendered result with a
+small **Preview / Code** switch to see the source, and Mermaid renders inline as
+before. While the reply is still streaming, the block stays as source until the
+diagram is complete, then flips to the rendered view.
+
+HTML and SVG code-block diagrams render inside a sandboxed frame that is isolated
+from the app (it cannot read your session or the page around it), so arbitrary
+generated markup — including gradients and scripts — displays exactly as
+authored. Full-screen preview and download stay available from the block's eye
+icon.
+
 ## Theming
 
 Diagrams follow a built-in design system: the assistant draws with named theme
@@ -33,10 +48,11 @@ Hover over a diagram to reveal its actions in the top-right corner:
 
 ## Scope and safety
 
-Only SVG artifacts render inline. Code, HTML, React and Mermaid artifacts keep
-their existing behavior (a card in the conversation that opens the side
-workspace). Mermaid code fences in normal replies also render inline as
-before.
+Among **artifacts**, only SVG renders inline; Code, HTML, React and Mermaid
+artifacts keep their card that opens the side workspace. Diagrams that arrive as
+**code blocks** (above) render inline regardless of model. On mobile, a diagram
+or HTML preview opened full-screen can always be dismissed with the close button
+or the phone's Back gesture.
 
 Every SVG is reduced to a strict drawing vocabulary before display: shapes,
 text and markers survive; gradients, scripts, event handlers, `<style>` blocks
