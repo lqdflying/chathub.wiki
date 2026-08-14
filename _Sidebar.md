@@ -14,6 +14,7 @@
 - [Data Backup and Restore](Data-Backup-and-Restore)
 - [Image Generation](Image-Generation)
 - [Artifacts](Artifacts)
+- [Inline SVG Diagrams](Inline-SVG-Diagrams)
 - [Tools Hub](Tools-Hub)
 - [MCP OAuth](MCP-OAuth)
 - [MCP Management](MCP-Management)
