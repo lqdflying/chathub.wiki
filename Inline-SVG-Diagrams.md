@@ -6,12 +6,6 @@ Ask for one naturally — "draw a diagram of how JWT authentication works",
 "sketch the architecture of X" — and the reply shows a drawing placeholder
 while it streams, then the finished diagram inline.
 
-If you switch to another topic while a reply is still generating, it now keeps
-running in the background and finishes on its own — return to the topic to see
-the completed diagram or answer. (Switching to a different assistant, or
-clearing history, still stops it, and a background reply can't be stopped
-manually.)
-
 ## Code-block diagrams (any model)
 
 Some models return a diagram as an ordinary code block — HTML, SVG, or Mermaid —
