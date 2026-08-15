@@ -164,22 +164,41 @@ diagnostic failure and stop before invoking external tools.
 
 ### "Tool call was not saved" with an HTML 401/403 response
 
-If the warning says the save request was intercepted by a gateway (HTML 401 or
-403 response), the request never reached the ChatHub server: something between
-the browser and the app — a reverse proxy, WAF, or CDN access layer — rejected
-it and returned its own HTML page. Typical causes are a web application
-firewall rule matching the request body (tool-call arguments can contain
-program code, which code-injection rules often flag) or an expired access
-session on the edge (for example Cloudflare Access).
+The warning means the browser received an HTML page instead of the API's JSON
+response. That **usually** indicates something in front of the application — a
+reverse proxy, WAF, or CDN access layer — answered the request itself, but it
+is not proof of where execution stopped: an origin-side auth or middleware
+layer can produce the same shape. Treat the classification as a lead to
+correlate, not a verdict. Typical candidates are a web application firewall
+rule matching the request body (tool-call arguments can contain program code,
+which code-injection rules often flag) or an expired access session on the
+edge (for example Cloudflare Access).
 
-To diagnose: enable `CHATHUB_TOOLS_DEBUG=1` and look for
-`client_rpc_response_failed` records in the server logs — they carry the
-classification (`bodyKind`, HTTP status, gateway metadata) without any message
-content. Then check the edge provider's security event log for the
-`/trpc/lambda/message.update` path around the failure. The usual remedy is a
-WAF skip/exception for the `/trpc/*` and `/webapi/*` API paths, or renewing
-the access session. Do not paste raw intercepted response bodies or credentials
-into issue reports — the diagnostic records above are sufficient.
+To diagnose, establish the source first:
+
+1. Enable `CHATHUB_TOOLS_DEBUG=1` and look for `client_rpc_response_failed`
+   records in the server logs — they carry the classification (`bodyKind`,
+   HTTP status, gateway metadata, response fingerprint) without any message
+   content, plus the diagnostic ID shown to the client.
+2. Match that diagnostic ID/timestamp against the edge provider's security
+   event log for POSTs to `/trpc/lambda/message.update`. An edge event that
+   matches confirms interception; no matching edge event points back at an
+   origin-side auth/middleware response instead.
+
+Remedies, only after the source is confirmed:
+
+- **Confirmed WAF false positive**: add a least-privilege exception scoped to
+  the exact host, the POST method, the `/trpc/lambda/message.update` path, and
+  the specific rule ID/signature that fired. Keep access-control, rate-limit,
+  bot-management, and all unrelated managed rules active. Do **not** create
+  blanket exclusions such as `/trpc/*` or `/webapi/*` — those paths also carry
+  data import/export, provider chat, the plugin gateway, and other sensitive
+  APIs.
+- **Expired access session**: renew the session / re-authenticate at the edge;
+  no rule change is needed.
+
+Do not paste raw intercepted response bodies or credentials into issue
+reports — the diagnostic records above are sufficient.
 
 The browser receives two independent capabilities from the server.
 `toolLifecycleEnabled` follows `CHATHUB_TOOLS_DEBUG`; `cacheContinuationEnabled`
