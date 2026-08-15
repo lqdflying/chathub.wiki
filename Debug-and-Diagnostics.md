@@ -177,13 +177,20 @@ edge (for example Cloudflare Access).
 To diagnose, establish the source first:
 
 1. Enable `CHATHUB_TOOLS_DEBUG=1` and look for `client_rpc_response_failed`
-   records in the server logs — they carry the classification (`bodyKind`,
-   HTTP status, gateway metadata, response fingerprint) without any message
-   content, plus the diagnostic ID shown to the client.
-2. Match that diagnostic ID/timestamp against the edge provider's security
-   event log for POSTs to `/trpc/lambda/message.update`. An edge event that
-   matches confirms interception; no matching edge event points back at an
-   origin-side auth/middleware response instead.
+   records in the server logs. This report is **best-effort**: the browser
+   sends it as a separate request and drops it silently on failure, so the
+   same interception (or an expired access session) can block the report
+   itself — an absent record proves nothing. The warning shown in the UI does
+   not display the diagnostic ID.
+2. **If a report exists**, use its diagnostic ID, timestamp, request path, and
+   response fingerprint to search the edge provider's security event log for
+   POSTs to `/trpc/lambda/message.update`. A matching edge event confirms
+   interception.
+3. **If there is no report or no matching edge event**, treat the absence as
+   inconclusive — an intermediary or a telemetry gap may simply not appear in
+   the inspected view. Instead, take the failure time from the browser and
+   inspect that exact POST across the origin logs and every intermediary
+   (CDN, WAF, reverse proxy, access layer) before assigning the source.
 
 Remedies, only after the source is confirmed:
 
