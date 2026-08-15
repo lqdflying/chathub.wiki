@@ -15,6 +15,22 @@ Skills are user-installed instruction bundles; the picker and hidden
 
 ## Built-in Tools
 
+### Code Interpreter (chat tool)
+
+Runs Python the assistant writes, in a sandbox inside your browser. Enable
+**Code Interpreter** in the assistant's tool picker.
+
+- The code and its result appear inline: the return value, standard output/error,
+  and any files or plots the code produced (images render; other files download).
+- Long output is capped and marked as truncated so a runaway program can't freeze
+  the page.
+- If a run produces nothing, a "no output" note is shown; if it fails or the
+  runtime can't load, the error is shown instead of a blank result.
+- A run that hangs times out after 60 seconds with a clear error.
+
+The Python runtime downloads on first use, so the first run in a session can take
+a little longer.
+
 ### Picbed
 
 Image and video hosting tool at `/tools/picbed`:

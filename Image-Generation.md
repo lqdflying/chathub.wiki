@@ -269,3 +269,21 @@ Provider identifiers appear only as keyed hashes, and each async request has
 one terminal `async_route_settled` outcome. Avoid `DEBUG=lobe-image:*` in
 privacy-sensitive environments because legacy namespaces can expose prompts or
 URLs.
+
+## The in-chat Image tool
+
+Assistants can also generate images inline in a conversation through the built-in
+**Image** tool — enable **Image** in the assistant's tool picker. The model can
+create up to four images per request from text prompts.
+
+The chat tool reuses your **Image workspace configuration**: it generates with the
+same provider, model, and size/quality options you last selected in Image
+Settings, so changing your image model there also changes what the chat tool
+uses. It never sends a reference image, so the chat tool always performs a fresh
+text-to-image generation.
+
+- If no image model is enabled, the tool shows a clear "no image model" message
+  instead of generating.
+- If one image fails, its card shows the error with a **Retry** button that
+  regenerates only the failed image — successful images are kept and not
+  re-generated.
