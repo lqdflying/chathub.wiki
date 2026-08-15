@@ -59,7 +59,8 @@ artifacts keep their card that opens the side workspace. Diagrams that arrive as
 **code blocks** (above) render inline regardless of model, including **Mermaid**
 diagrams — tap or click a Mermaid diagram to open it full-screen with zoom
 controls. On mobile, any diagram or HTML preview opened full-screen can always be
-dismissed with the close button or the phone's Back gesture.
+dismissed with the close button (which closes it in place) or the phone's Back
+gesture (which closes it and returns to the previous screen).
 
 Every SVG is reduced to a strict drawing vocabulary before display: shapes,
 text and markers survive; gradients, scripts, event handlers, `<style>` blocks
