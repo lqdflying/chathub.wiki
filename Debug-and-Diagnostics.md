@@ -155,9 +155,31 @@ before recovery and failure persistence; browser cancellation reported as
 `TypeError: Load failed` is not recorded as a gateway failure. This follows the
 [AbortSignal contract](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal),
 where `aborted` records the operation's cancellation state. Assistant tool calls are launched
-only after final message persistence is confirmed. If bounded finalization
-attempts remain ambiguous, the client reports the diagnostic failure and stops
-before invoking external tools.
+only after final message persistence is confirmed. The save is attempted up to
+three times with a short backoff; if every attempt fails, the client reads the
+message back from the server by ID to check whether the write actually landed
+(this recovers lost-response cases in every conversation type, including group
+chats). Only when that verification also fails does the client report the
+diagnostic failure and stop before invoking external tools.
+
+### "Tool call was not saved" with an HTML 401/403 response
+
+If the warning says the save request was intercepted by a gateway (HTML 401 or
+403 response), the request never reached the ChatHub server: something between
+the browser and the app — a reverse proxy, WAF, or CDN access layer — rejected
+it and returned its own HTML page. Typical causes are a web application
+firewall rule matching the request body (tool-call arguments can contain
+program code, which code-injection rules often flag) or an expired access
+session on the edge (for example Cloudflare Access).
+
+To diagnose: enable `CHATHUB_TOOLS_DEBUG=1` and look for
+`client_rpc_response_failed` records in the server logs — they carry the
+classification (`bodyKind`, HTTP status, gateway metadata) without any message
+content. Then check the edge provider's security event log for the
+`/trpc/lambda/message.update` path around the failure. The usual remedy is a
+WAF skip/exception for the `/trpc/*` and `/webapi/*` API paths, or renewing
+the access session. Do not paste raw intercepted response bodies or credentials
+into issue reports — the diagnostic records above are sufficient.
 
 The browser receives two independent capabilities from the server.
 `toolLifecycleEnabled` follows `CHATHUB_TOOLS_DEBUG`; `cacheContinuationEnabled`
