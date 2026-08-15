@@ -282,6 +282,11 @@ Settings, so changing your image model there also changes what the chat tool
 uses. It never sends a reference image, so the chat tool always performs a fresh
 text-to-image generation.
 
+- Generation runs **in the background the same way the Image workspace does**:
+  the chat polls for the finished image instead of holding a request open, so
+  slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work
+  reliably even behind proxies or CDNs, and the finished image is stored
+  durably before it appears in the chat.
 - If no image model is enabled, the tool shows a clear "no image model" message
   instead of generating.
 - If one image fails, its card shows the error with a **Retry** button that

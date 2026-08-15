@@ -27,6 +27,13 @@ Runs Python the assistant writes, in a sandbox inside your browser. Enable
 - If a run produces nothing, a "no output" note is shown; if it fails or the
   runtime can't load, the error is shown instead of a blank result.
 - A run that hangs times out after 60 seconds with a clear error.
+- The Python environment (Pyodide) ships ~340 packages preinstalled (numpy,
+  pandas, matplotlib, scipy, jsonschema, …). Requested packages that Pyodide
+  bundles now load from the bundled distribution at their compatible versions —
+  an unpinned request like `jsonschema` can no longer fail because PyPI's
+  latest release needs a native dependency with no WebAssembly build. A package
+  that genuinely has no WebAssembly-compatible build fails with an explicit
+  compatibility message instead of a raw resolver error.
 
 The Python runtime downloads on first use, so the first run in a session can take
 a little longer.
