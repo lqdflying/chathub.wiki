@@ -293,7 +293,11 @@ text-to-image generation.
   conversation again picks the task back up: a finished image is filled in and
   a still-running one resumes waiting. **Retry** reuses an existing successful
   or still-running task; a new (paid) generation is only started when the
-  server itself reports the previous task failed.
+  server itself reports the previous task failed. One deliberate exception:
+  conversations brought in from a backup or import do not restart image
+  generations on their own — such an image shows a short "could not be
+  verified" note and waits for you to press **Retry**, so restoring old chats
+  can never silently start new paid generations.
 - If no image model is enabled, the tool shows a clear "no image model" message
   instead of generating.
 - If one image fails, its card shows the error with a **Retry** button that
