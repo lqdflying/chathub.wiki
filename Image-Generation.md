@@ -286,7 +286,12 @@ text-to-image generation.
   the chat polls for the finished image instead of holding a request open, so
   slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work
   reliably even behind proxies or CDNs, and the finished image is stored
-  durably before it appears in the chat.
+  durably on the server before it appears in the chat.
+- Each image remembers its background task: if you navigate away, reload, or
+  close the tab mid-generation, opening that conversation again picks the task
+  back up — a finished image is filled in, a still-running one resumes
+  waiting, and **Retry** reuses an existing successful result instead of
+  paying for a new generation.
 - If no image model is enabled, the tool shows a clear "no image model" message
   instead of generating.
 - If one image fails, its card shows the error with a **Retry** button that
