@@ -64,7 +64,8 @@ assistant row, restart recreates that `...` placeholder and refuses to mark the
 job succeeded without it. Errors after a tool continuation land on the newest
 assistant, not the completed tool-call row. Stale recovery also pages through
 every finished job that has not yet been marked cleaned, so leftover `...` rows
-are cleared even when more than 100 jobs finished.
+are cleared even when more than 100 jobs finished. If one leftover cannot be
+cleaned, later jobs are still processed.
 
 ## Worker and database
 
