@@ -57,12 +57,14 @@ response still attaches the original job. Stop, a failed supervisor round,
 cancelling a job that is still queued, or stale recovery clears leftover `...`
 member placeholders. A member that already produced a reply is not marked
 failed when a sibling fails. Creating a member or tool-continuation placeholder
-and recording its id on the job happen in one database transaction. If a crash
-left the job pointing at a missing assistant row, restart recreates that `...`
-placeholder and refuses to mark the job succeeded without it. Errors after a
-tool continuation land on the newest assistant, not the completed tool-call
-row. Stale recovery also sweeps recently finished jobs to clear leftover `...`
-rows if cleanup did not finish.
+and recording its id on the job happen in one database transaction. Parallel
+member ids are appended with a row-locked JSON update so two children finishing
+at once cannot drop one id. If a crash left the job pointing at a missing
+assistant row, restart recreates that `...` placeholder and refuses to mark the
+job succeeded without it. Errors after a tool continuation land on the newest
+assistant, not the completed tool-call row. Stale recovery also pages through
+every finished job that has not yet been marked cleaned, so leftover `...` rows
+are cleared even when more than 100 jobs finished.
 
 ## Worker and database
 
@@ -76,13 +78,14 @@ encrypted vaults and env.
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the worker in this process |
 
-Migrations `0054`–`0056` create `conversation_generation_operations`, events,
+Migrations `0054`–`0057` create `conversation_generation_operations`, events,
 and steps. Graphile owns the `graphile_worker` schema separately. JSON account
 backup does **not** include those tables or `graphile_worker`.
 
 If replies hang after a crash, wait for stale recovery (about 90 seconds) or
-retry the message. Recently finished jobs are also re-checked so leftover
-loading placeholders do not stay on screen.
+retry the message. Finished jobs that still need placeholder cleanup are paged
+until they are marked cleaned, so leftover loading placeholders do not stay on
+screen.
 
 See also [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades),
 [Memory and Context Compaction](Memory-and-Context-Compaction),
