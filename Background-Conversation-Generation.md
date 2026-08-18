@@ -53,8 +53,11 @@ per-agent lane so parallel or sequential replies do not cancel one another.
 Productive todos, response order, and follow-up supervisor rounds continue in
 the background. A later group message, regenerate, translation, or title
 request starts a **new** background job; retrying the same send after a lost
-response still attaches the original job. Stop or a failed supervisor round
-clears leftover `...` member placeholders.
+response still attaches the original job. Stop, a failed supervisor round,
+cancelling a job that is still queued, or stale recovery clears leftover `...`
+member placeholders. A member that already produced a reply is not marked
+failed when a sibling fails. Child placeholder ids are stored on the job
+before the `...` row is inserted.
 
 ## Worker and database
 
