@@ -56,8 +56,13 @@ request starts a **new** background job; retrying the same send after a lost
 response still attaches the original job. Stop, a failed supervisor round,
 cancelling a job that is still queued, or stale recovery clears leftover `...`
 member placeholders. A member that already produced a reply is not marked
-failed when a sibling fails. Child placeholder ids are stored on the job
-before the `...` row is inserted.
+failed when a sibling fails. Creating a member or tool-continuation placeholder
+and recording its id on the job happen in one database transaction. If a crash
+left the job pointing at a missing assistant row, restart recreates that `...`
+placeholder and refuses to mark the job succeeded without it. Errors after a
+tool continuation land on the newest assistant, not the completed tool-call
+row. Stale recovery also sweeps recently finished jobs to clear leftover `...`
+rows if cleanup did not finish.
 
 ## Worker and database
 
@@ -76,7 +81,8 @@ and steps. Graphile owns the `graphile_worker` schema separately. JSON account
 backup does **not** include those tables or `graphile_worker`.
 
 If replies hang after a crash, wait for stale recovery (about 90 seconds) or
-retry the message.
+retry the message. Recently finished jobs are also re-checked so leftover
+loading placeholders do not stay on screen.
 
 See also [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades),
 [Memory and Context Compaction](Memory-and-Context-Compaction),
