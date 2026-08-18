@@ -43,9 +43,15 @@ generates in the browser like before.
 ## Threads and RAG
 
 Main-topic and portal threads are separate lanes. History sent to the model
-matches the visible thread (main messages only, or the source prefix plus that
-thread). RAG can still be injected via the chat turn’s retrieval query; it uses
-the dedicated embedding provider.
+matches the visible thread: main messages only, the source prefix plus a
+continuation thread, or the source message plus a standalone thread. RAG can
+still be injected via the chat turn’s retrieval query; it uses the dedicated
+embedding provider.
+
+Group chats keep supervisor thinking on its own lane. Each member turn uses a
+per-agent lane so parallel or sequential replies do not cancel one another.
+Productive todos, response order, and follow-up supervisor rounds continue in
+the background.
 
 ## Worker and database
 
