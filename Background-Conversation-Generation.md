@@ -51,7 +51,10 @@ embedding provider.
 Group chats keep supervisor thinking on its own lane. Each member turn uses a
 per-agent lane so parallel or sequential replies do not cancel one another.
 Productive todos, response order, and follow-up supervisor rounds continue in
-the background.
+the background. A later group message, regenerate, translation, or title
+request starts a **new** background job; retrying the same send after a lost
+response still attaches the original job. Stop or a failed supervisor round
+clears leftover `...` member placeholders.
 
 ## Worker and database
 
