@@ -20,6 +20,9 @@ if any included table fails to export.
 - Uploaded files, generated media, object-storage content, knowledge-base
   documents, chunks, and embeddings
 - Derived message chunks, query caches, TTS data, and asynchronous tasks
+- Background conversation jobs (`conversation_generation_*` tables) and
+  Graphile’s `graphile_worker` schema. Restored chats do not resume in-flight
+  replies. A PostgreSQL volume backup does include those tables.
 - Login sessions, OIDC/NextAuth records, roles, MCP OAuth tokens, and app API
   keys
 

@@ -4,6 +4,12 @@ ChatHub's **Image** workspace creates and manages AI-generated images at
 `/image`. It is available in server-mode deployments when the `ai_image`
 feature is enabled.
 
+The Image workspace already backgrounds jobs through `async_tasks`. That is
+separate from [background conversation generation](Background-Conversation-Generation).
+If a **chat** model would call an image tool (DALL·E and similar), ChatHub
+defers the whole conversation turn to the connected browser instead of faking a
+server image result.
+
 ## Open Image
 
 - On desktop, select **Image** in the left navigation.

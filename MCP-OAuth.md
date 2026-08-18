@@ -6,7 +6,7 @@ ChatHub supports OAuth 2.1 Authorization Code flow with PKCE for MCP plugins. Us
 
 - **Auto-discovery** — Enter a server URL, click Connect, and the app discovers Client ID, Client Secret, Authorization Endpoint, and Token Endpoint automatically via RFC 9728 (`/.well-known/oauth-protected-resource`) and RFC 8414 (`/.well-known/oauth-authorization-server`). Optional dynamic client registration (RFC 7591).
 - **Popup flow** — Authorization opens in a popup window so the plugin editor stays open with all fields intact. After authorizing, the popup closes and the token status updates to "valid".
-- **Server-side token storage** — OAuth tokens are stored in PostgreSQL (`mcp_oauth_tokens` table) and automatically injected into MCP connections by the tRPC router. No manual token management needed.
+- **Server-side token storage** — OAuth tokens are stored in PostgreSQL (`mcp_oauth_tokens` table) and automatically injected into MCP connections by the tRPC router. No manual token management needed. Background conversation generation reuses those stored tokens after you close the tab; see [Background Conversation Generation](Background-Conversation-Generation).
 - **PKCE** — All OAuth flows use S256 PKCE for security.
 - **Token lifecycle** — Automatic access token injection, refresh token support, and disconnect/revoke.
 

@@ -18,6 +18,10 @@ draft. Select **Cancel capture** to disarm it before sending. While a request is
 being captured, canceling stops the capture; any request data already recorded
 can remain available as a partial result.
 
+**Export next request** is not a worker trace. While capture is armed, that send
+stays on the browser request path so the existing preview still records it.
+See [Background Conversation Generation](Background-Conversation-Generation).
+
 From the preview, select **Capture next request** to close the current preview
 and arm a new one.
 

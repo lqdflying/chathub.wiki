@@ -10,6 +10,7 @@
 - [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix)
 - [Model Extension Options](Model-Extension-Options)
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
+- [Background Conversation Generation](Background-Conversation-Generation)
 - [Context Export](Context-Export)
 - [Data Backup and Restore](Data-Backup-and-Restore)
 - [Image Generation](Image-Generation)

@@ -6,6 +6,10 @@ ChatHub supports Streamable HTTP MCP servers only. The application server owns
 the MCP connection, OAuth credentials, protocol client, and tool-result
 persistence. It does not start local commands or provide stdio MCP transport.
 
+HTTP MCP tool calls continue after you close the tab, using tokens already
+stored in PostgreSQL. ChatHub remains HTTP-only; stdio MCP is still
+unsupported. See [Background Conversation Generation](Background-Conversation-Generation).
+
 ---
 
 ## Access

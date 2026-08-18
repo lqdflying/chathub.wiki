@@ -36,6 +36,12 @@ large embedding table.
 
 Every migration that adds a table or column also includes an idempotent `ensure*` helper (`CREATE TABLE IF NOT EXISTS` / `ALTER TABLE ADD COLUMN IF NOT EXISTS`) that runs on every container startup, protecting against journal drift.
 
+Background conversation generation adds migrations `0054`–`0056`
+(`conversation_generation_operations`, events, and steps) plus
+`ensureConversationGenerationOperations.cjs`. Graphile Worker migrates its own
+`graphile_worker` schema; Drizzle does not manage it. See
+[Background Conversation Generation](Background-Conversation-Generation).
+
 ## `assistant_memory` Column Fix
 
 If the UI shows repeated **Request failed** errors and logs contain `column ... assistant_memory does not exist` (PostgreSQL `42703`), the database never received migration `0043_add_agent_assistant_memory.sql`.

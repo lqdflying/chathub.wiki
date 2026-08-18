@@ -16,6 +16,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
+| **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. Not `CHATHUB_TOOLS_DEBUG` or image `async_tasks` debug. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
 | **Search**                         | `DEBUG=lobe-search:*`                         | Search request bodies                                                      | No                   |

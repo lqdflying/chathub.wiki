@@ -23,6 +23,10 @@ services:
       # OpenAI-compatible gateway:
       # OPENAICOMPATIBLE_API_KEY=...
       # OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
+      # Optional: disable background conversation generation
+      # FEATURE_FLAGS=-durable_conversation_generation
+      # CONVERSATION_WORKER_CONCURRENCY=4
+      # DISABLE_CONVERSATION_WORKER=1
       # Dedicated Knowledge Base embeddings (all three are required):
       # RAG_EMBEDDING_PROVIDER=openai
       # RAG_EMBEDDING_MODEL=text-embedding-3-small
@@ -50,6 +54,8 @@ Database migrations run automatically on container startup when `DATABASE_URL`
 is set. ChatHub uses pgvector for Knowledge Base retrieval, so the database must
 provide the `vector` extension. The Compose image above includes it. See
 [Knowledge Base and RAG](Knowledge-Base-and-RAG) for provider setup.
+Replies continue in the background after you close the tab; see
+[Background Conversation Generation](Background-Conversation-Generation).
 
 ## Redeploys and `--force-recreate`
 

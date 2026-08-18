@@ -6,6 +6,12 @@ Knowledge Base embeddings are configured independently from these chat/LLM
 providers. ChatHub does not reuse a chat API key or selected chat model for
 RAG. See [Knowledge Base and RAG](Knowledge-Base-and-RAG).
 
+Background conversation generation uses these **server** keys (container env or
+Settings vault). Ollama and other local daemons reachable from the Docker host
+count as server-reachable. A Settings “fetch on client” provider without a
+server key still sends, but that reply stays in the connected tab. See
+[Background Conversation Generation](Background-Conversation-Generation).
+
 For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/chathub/blob/main/src/envs/llm.ts).
 
 ## Conventions

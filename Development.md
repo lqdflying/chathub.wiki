@@ -20,6 +20,11 @@ bun run dev
 bun run dev:desktop
 ```
 
+Background conversation generation starts a Graphile worker against
+`DATABASE_URL`. Tests and local production-like builds set
+`DISABLE_CONVERSATION_WORKER=1` or `NODE_ENV=test` so the worker does not run.
+See [Background Conversation Generation](Background-Conversation-Generation).
+
 ## Commands
 
 ```bash

@@ -1,0 +1,71 @@
+# Background Conversation Generation
+
+ChatHub generates chat replies on the **server** so closing a tab, navigating
+away, or restarting a replica does **not** cancel in-flight work.
+
+The feature is **on by default**. Disable it with:
+
+```yaml
+environment:
+  - FEATURE_FLAGS=-durable_conversation_generation
+```
+
+Only **Stop**, retry, rewind, delete, and clear cancel matching work. Closing
+the browser or disconnecting SSE leaves the job running. Portal Stop stays
+scoped to that thread and does not cancel a main-topic title, translation, or
+compaction job.
+
+## What you need
+
+A **server-reachable** provider key or base URL (container env or Settings
+vault). Keys that exist only as “fetch in the browser” fall back to the
+connected-tab runtime for that send: the user message is saved, then ChatHub
+generates in the browser like before.
+
+## What continues in the background
+
+- Chat, continue, regenerate, and group supervisor / group agent turns
+- Web browsing, fixed Memory tools, HTTP MCP (including OAuth tokens already
+  in Postgres), and the skills loader
+- Topic titles, translation, and guarded background memory compaction
+
+## What stays on the connected browser
+
+- Image-generation **chat tools** (DALL·E and similar), code interpreter,
+  non-HTTP MCP, and unknown plugins. ChatHub does not fake a server result for
+  those; it runs them in the tab instead.
+- The Image **workspace** already has its own `async_tasks` background path.
+  That is unrelated to this conversation worker.
+- TTS on the worker is metadata-only. Spoken audio persist stays client-side.
+- Context Export records the **browser** request. When Export next request is
+  armed, that send skips durable enqueue so the capture still works.
+
+## Threads and RAG
+
+Main-topic and portal threads are separate lanes. History sent to the model
+matches the visible thread (main messages only, or the source prefix plus that
+thread). RAG can still be injected via the chat turn’s retrieval query; it uses
+the dedicated embedding provider.
+
+## Worker and database
+
+The Next.js process starts a Graphile Worker against PostgreSQL. Job payloads
+are `{ operationId, userId }` only; API keys are resolved at execute time from
+encrypted vaults and env.
+
+| Variable | Purpose |
+| --- | --- |
+| `FEATURE_FLAGS=-durable_conversation_generation` | Disable the feature |
+| `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency |
+| `DISABLE_CONVERSATION_WORKER=1` | Do not start the worker in this process |
+
+Migrations `0054`–`0056` create `conversation_generation_operations`, events,
+and steps. Graphile owns the `graphile_worker` schema separately. JSON account
+backup does **not** include those tables or `graphile_worker`.
+
+If replies hang after a crash, wait for stale recovery (about 90 seconds) or
+retry the message.
+
+See also [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades),
+[Memory and Context Compaction](Memory-and-Context-Compaction),
+[MCP Management](MCP-Management), and [Context Export](Context-Export).

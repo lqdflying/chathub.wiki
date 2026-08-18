@@ -102,7 +102,12 @@ Week** and **This Month** remain available for scanning the history.
 
 ### Chat completion
 
-`src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`).
+`src/services/chat/index.ts` assembles `ChatStreamPayload` (messages, tools, `extendParams` from agent `chatConfig` + model bank `extendParams`) for the connected-tab runtime.
+
+Background conversation generation runs the same payload path on the server
+worker under `src/server/services/conversationGeneration/`. Closing a tab does
+not cancel that job. See
+[Background Conversation Generation](Background-Conversation-Generation).
 
 ### MiniMax context trimming
 

@@ -23,6 +23,7 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 | MCP plugin authentication    | API keys only                    | **OAuth 2.1 auto-discovery** (RFC 9728 + RFC 8414) with popup flow, server-side token storage                                                            |
 | Model gear (extendParams) UI | Single generic form              | **Per-provider panels** (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek) with compact layout; MiniMax request trimming                                   |
 | Knowledge Base RAG           | Implicit provider defaults       | **Dedicated external embeddings**, pgvector HNSW search, readiness banner, and document-only ingestion                                                   |
+| Chat generation              | In-tab request; closing the tab cancels | **Background worker** in PostgreSQL; closing the tab does not cancel. [Details](Background-Conversation-Generation)                                      |
 
 ---
 
@@ -51,3 +52,4 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 - **Model extension options** — per-provider gear panels (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek)
 - **MCP OAuth 2.1** — auto-discovery, popup flow, server-side token injection
 - **Knowledge Base and RAG** — external OpenAI/Cohere/Voyage embeddings, explicit readiness, pgvector indexing, and supported-document filtering. [Setup and behavior](Knowledge-Base-and-RAG)
+- **Background conversation generation** — replies continue after you close the tab; Stop and destructive history actions cancel matching work. [Details](Background-Conversation-Generation)

@@ -9,6 +9,10 @@ banner. You can still upload and chunk supported documents, but vector
 indexing, semantic retrieval, chat RAG, and RAG evaluations do not work until
 the provider is configured.
 
+A chat RAG query can run inside a background conversation turn using the same
+dedicated embedding provider. See
+[Background Conversation Generation](Background-Conversation-Generation).
+
 ## Open Knowledge
 
 - On desktop, select **Knowledge Base** in the left sidebar.

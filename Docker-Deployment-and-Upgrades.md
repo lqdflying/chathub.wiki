@@ -37,6 +37,10 @@ services:
       # ANTHROPICCOMPATIBLE_API_KEY=...
       # ANTHROPICCOMPATIBLE_PROXY_URL=https://your-host
       # ANTHROPICCOMPATIBLE_AUTH_MODE=bearer  # or 'api-key' (default)
+      # Optional: disable background conversation generation
+      # FEATURE_FLAGS=-durable_conversation_generation
+      # CONVERSATION_WORKER_CONCURRENCY=4
+      # DISABLE_CONVERSATION_WORKER=1
       # Dedicated Knowledge Base embeddings (all three are required):
       # RAG_EMBEDDING_PROVIDER=openai
       # RAG_EMBEDDING_MODEL=text-embedding-3-small
@@ -58,6 +62,17 @@ services:
       timeout: 5s
       retries: 5
 ```
+
+Background conversation generation is on by default and uses the same **server**
+LLM keys shown above (container env or Settings vault). Keys that exist only as
+“fetch in the browser” fall back to the connected-tab runtime for that send.
+See [Background Conversation Generation](Background-Conversation-Generation).
+
+| Variable | Purpose |
+| --- | --- |
+| `FEATURE_FLAGS=-durable_conversation_generation` | Disable background conversation generation |
+| `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
+| `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
 
 `APP_URL` should remain the public browser/OAuth/webhook origin. Background
 async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`
@@ -294,6 +309,10 @@ different value cannot restore those credentials, and ChatHub will block the
 import before changing database data. See
 [Data Backup and Restore](Data-Backup-and-Restore) for the complete scope and
 restore procedure.
+
+Background conversation generation is on by default. Closing a tab does not
+cancel a reply. Disable with `FEATURE_FLAGS=-durable_conversation_generation`.
+See [Background Conversation Generation](Background-Conversation-Generation).
 
 ---
 

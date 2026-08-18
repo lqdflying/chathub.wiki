@@ -14,7 +14,9 @@ FEATURE_FLAGS="-skills"
 ```
 
 Disabling the interface does not remove installed skills. Re-enable the flag to
-restore those controls.
+restore those controls. Hiding the Skills UI is unrelated to background
+conversation generation: activated skills still load on the server worker. See
+[Background Conversation Generation](Background-Conversation-Generation).
 
 ## Install a skill
 
