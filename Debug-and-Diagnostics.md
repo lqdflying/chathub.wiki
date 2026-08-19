@@ -31,6 +31,24 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 
 ---
 
+## Background generation: enqueue noise vs worker death
+
+tRPC `UNPROCESSABLE_CONTENT` lines that mention `"kagi"`, `"lobe-artifacts"`,
+DALL·E, code interpreter, or non-HTTP MCP are **expected deferrals**. The
+server refuses to enqueue that turn because those tools cannot run on Graphile;
+the connected tab handles it instead. They are not a sign that the worker is
+down. See [Background Conversation Generation](Background-Conversation-Generation).
+
+A dead worker looks different:
+
+- logs `Cannot find module 'tslib'` while loading `graphile-worker` (upgrade
+  the image; `DISABLE_CONVERSATION_WORKER=1` does not avoid that import)
+- no `Worker connected` / `[conversation-generation]` lifecycle lines after
+  boot
+- Graphile tasks never succeed
+
+---
+
 ## Development-only API auth bypass
 
 Local API debugging has two opt-in paths, both ignored unless

@@ -40,6 +40,31 @@ generates in the browser like before.
 - Context Export records the **browser** request. When Export next request is
   armed, that send skips durable enqueue so the capture still works.
 
+## Leaving a topic is not Stop
+
+Switching to another topic on PC, tapping **Back** on mobile (inbox), or
+closing the PWA does **not** call Stop. A server job keeps running. When you
+return, ChatHub reattaches that job or refreshes the finished messages. You
+should see streamed text, not a stuck loading ring.
+
+Background continuation requires a **server job**. These plugins cannot run on
+Graphile and force the connected tab for the **whole turn**:
+
+- Kagi search (`kagi`)
+- Artifacts (`lobe-artifacts`)
+- DALL·E and similar image-generation **chat tools**
+- Code interpreter
+- Non-HTTP MCP
+
+If the agent has any of those installed, enqueue returns tRPC
+`UNPROCESSABLE_CONTENT` and ChatHub runs the turn in the browser. That is
+expected. Closing the tab or switching away **cannot** continue that turn.
+Remove those plugins from the agent if you need replies to finish after you
+leave.
+
+Online Search (`lobe-web-browsing`) and HTTP MCP (including Microsoft Learn)
+**are** allowed on the worker.
+
 ## Threads and RAG
 
 Main-topic and portal threads are separate lanes. History sent to the model
