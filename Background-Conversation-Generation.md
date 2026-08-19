@@ -93,6 +93,22 @@ If the container never becomes ready and logs `Cannot find module 'tslib'`
 while loading `graphile-worker`, upgrade the image. That import happens while
 Next loads instrumentation, so disabling the worker env var does not avoid it.
 
+## Diagnostics
+
+Background generation runs in the same Node process as HTTP chat. Recreate the
+container after changing these switches; no image rebuild is required.
+
+| Switch | Background path |
+| --- | --- |
+| `CHATHUB_DEBUG=1` / `LOG_LEVEL` | Pino for tRPC and other server logs. Worker lifecycle uses `[conversation-generation]` console lines. |
+| `CHATHUB_TOOLS_DEBUG=1` / `verbose` | HTTP MCP still emits `call_tool_*` from the MCP service. Worker tool turns also emit `tool_batch_started`, `tool_completion_reported`, and `tool_batch_settled`. |
+| `DEBUG_<PROVIDER>_CACHE=1` | Worker `runtime.chat` now attaches the same cache diagnostic context as `/webapi/chat`. Requires `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`. |
+| `CHATHUB_KNOWLEDGE_DEBUG=1` / `verbose` | Worker RAG inject emits retrieval / vector-search / prompt-injection records. Embedding still logs from `RagEmbeddingService`. |
+| `CHATHUB_IMAGE_DEBUG=1` / `verbose` | Image **workspace** `async_tasks` only. Chat image tools stay on the connected browser. |
+| `DEBUG_*_CHAT_COMPLETION=1` | Provider factories read the env at call time, including worker chat. Unsafe: may include prompts. |
+
+See [Debug and Diagnostics](Debug-and-Diagnostics) for the full catalog.
+
 See also [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades),
 [Memory and Context Compaction](Memory-and-Context-Compaction),
 [MCP Management](MCP-Management), and [Context Export](Context-Export).
