@@ -423,6 +423,14 @@ Check:
 - PostgreSQL healthcheck passes (`pg_isready`)
 - At least one auth method is configured (container refuses to start without it)
 
+If logs loop on `Failed to prepare server` and `Cannot find module 'tslib'`
+from `/app/node_modules/graphile-worker`, the image is missing Graphile
+Worker's runtime helpers. That is an image packaging bug, not a Compose
+misconfiguration. `DISABLE_CONVERSATION_WORKER=1` does not skip that import.
+Upgrade to an image that overlays the full `/deps` `node_modules` (including
+`tslib`) onto the standalone tree. See
+[Background Conversation Generation](Background-Conversation-Generation).
+
 ### Docker build failures (dev)
 
 If you encounter "No space left on device" during Docker builds, free runner disk before building:

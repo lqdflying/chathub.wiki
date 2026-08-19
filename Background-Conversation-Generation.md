@@ -89,6 +89,10 @@ retry the message. Finished jobs that still need placeholder cleanup are paged
 until they are marked cleaned, so leftover loading placeholders do not stay on
 screen.
 
+If the container never becomes ready and logs `Cannot find module 'tslib'`
+while loading `graphile-worker`, upgrade the image. That import happens while
+Next loads instrumentation, so disabling the worker env var does not avoid it.
+
 See also [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades),
 [Memory and Context Compaction](Memory-and-Context-Compaction),
 [MCP Management](MCP-Management), and [Context Export](Context-Export).
