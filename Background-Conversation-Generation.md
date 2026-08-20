@@ -29,6 +29,12 @@ generates in the browser like before.
   in Postgres), and the skills loader
 - Topic titles, translation, and guarded background memory compaction
 
+Topic titles are **guaranteed**: if a title job starts before the new messages
+are visible on the topic, ChatHub retries it automatically (with backoff) until
+the transcript is available, so a topic caught in that race no longer stays
+untitled. If the title still cannot be generated after the final retry, only
+the title job is marked failed — the chat reply itself is never affected.
+
 ## What stays on the connected browser
 
 - Image-generation **chat tools** (DALL·E and similar), code interpreter,
