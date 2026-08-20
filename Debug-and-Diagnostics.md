@@ -16,6 +16,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
+| **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -403,6 +404,113 @@ those switches can contain full prompts and responses.
 
 ---
 
+## CHATHUB_GENERATION_DEBUG (Server + Client — Durable Generation Send Path, PII-Safe)
+
+A single switch for structured diagnostics of the **durable (background)
+conversation-generation send path**: what the browser decided (send, attach,
+sync, regenerate guards) and what the server did with the enqueue (operation
+row, Graphile job, worker execution). Use it when a send appears to do nothing,
+a reply never appears, Regenerate seems dead, or a background generation looks
+stuck — the plain `[conversation-generation]` logs do not cover the client
+decisions or the enqueue internals.
+
+```bash
+CHATHUB_GENERATION_DEBUG=1 # safe metadata records (server + re-emitted client events)
+```
+
+### Values
+
+| Value                        | Effect                                            |
+| ---------------------------- | ------------------------------------------------- |
+| unset / `0` / `off`          | Off — no generation diagnostic records (default)  |
+| `1` / `true` / `on` / `safe` | Safe structured metadata events                   |
+| `verbose` / `2`              | Same record set today (reserved for future use)   |
+
+### How client events reach the logs
+
+The server switch is exposed to the browser through the global server config.
+When it is on, the client records send-path decisions locally and flushes them
+fire-and-forget through the `conversationGeneration.reportClientDebug` tRPC
+procedure, which re-sanitizes the fields as untrusted input and re-emits them
+into the same log stream with `side=client` (server events carry
+`side=server`). A per-browser override exists for support sessions:
+`localStorage['chathub.generationDebug'] = '1'` (or `'true'`/`'on'`) forces
+client collection on; `'0'`/`'false'`/`'off'` forces it off regardless of the
+server flag. Diagnostics are best-effort and can never interrupt a send.
+
+### What it logs
+
+Records use `[chathub-generation-debug:<event>] {JSON}` with
+`schemaVersion: 1`. Each send or regenerate creates a client `spanId`
+(`gd_...`) that is forwarded with the enqueue, so client and server events for
+one action share the same span.
+
+Key events:
+
+| Event                     | Side   | Meaning                                                            |
+| ------------------------- | ------ | ------------------------------------------------------------------ |
+| `send_started`            | client | A durable send entered the RPC phase                               |
+| `send_rpc_settled`        | client | Send RPC outcome (`ok`/`error`, tRPC code, operation id present)   |
+| `send_recovery`           | client | Recovery lookup by idempotency key after an RPC error              |
+| `send_failure_ui`         | client | Whether an error toast/temp-row cleanup was shown                  |
+| `durable_attach` / `durable_attach_skipped` | client | Client attached to the server operation, or why it did not (fenced cancel, stale conversation) |
+| `browser_path_started` / `exec_runtime_settled` | client | Browser-fallback turn (unsupported tool) started/settled |
+| `enqueue_client_settled`  | client | Direct enqueue outcome (`ok`, `nonRecoverable`, `recoveredByKey`, `lost`) |
+| `regenerate_started` / `regenerate_early_return` | client | Regenerate began, or which guard made it a no-op (`noAnchor`, `retrying`, `notCurrent`) |
+| `regenerate_enqueue_settled` | client | Regenerate enqueue outcome and browser fall-through             |
+| `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted |
+| `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
+| `enqueue_received` / `enqueue_rejected` | server | Enqueue entered validation, or was rejected (reason + tRPC code) |
+| `enqueue_persisted`       | server | Operation row written; `jobAdded` says whether the Graphile job was added |
+| `sweep_reenqueued`        | server | Sweeper re-queued an orphaned operation (`jobAdded=false` means the job still could not be added) |
+| `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed) |
+| `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
+| `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
+
+A healthy durable send shows, in order and sharing one `spanId`:
+`send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
+`enqueue_received` → `enqueue_persisted(jobAdded=true)` → `execute_started` →
+`execute_settled(outcome=succeeded)`.
+
+Notes:
+
+- `enqueue_persisted(jobAdded=false)` cannot happen on the transactional send
+  path (a failed job insert rolls the whole enqueue back). The `jobAdded=false`
+  signal lives in `sweep_reenqueued`: the operation row exists but no Graphile
+  job could be added; the sweeper retries on its next pass.
+- In `execute_transcript_loaded`, a `parentUserHash` that differs from
+  `lastTranscriptUserHash` proves a transcript/binding race: the worker would
+  answer a different user turn than the one that triggered it.
+
+### Privacy
+
+Message content is never logged. Identifiers (operations, lanes, idempotency
+keys, messages) appear only as SHA-256-16 fingerprints; content comparisons use
+the same fingerprinting. Records contain only error classes, tRPC codes,
+counts, ages, and enumerated outcomes, are capped at 16 KiB, and client-reported
+fields are re-sanitized server-side.
+
+### Axiom query
+
+```apl
+['chathub'] | where ['debug_namespace'] == 'chathub-generation-debug'
+| extend payload=parse_json(extract("(\\{.*\\})$", 1, ['message']))
+| extend spanId=tostring(payload.spanId), side=tostring(payload.side),
+  kind=tostring(payload.kind), outcome=tostring(payload.outcome),
+  reason=tostring(payload.reason), trpcCode=tostring(payload.trpcCode),
+  jobAdded=tobool(payload.jobAdded),
+  operationHash=tostring(payload.operationHash)
+| project _time, spanId, side, debug_event, kind, outcome, reason, trpcCode,
+  jobAdded, operationHash
+| sort by _time asc
+```
+
+Filter to one send with `| where spanId == '<gd_...>'`. If no records appear,
+verify the live container environment (`/proc/1/environ`) and recreate the
+container after changing the variable, as with the other switches.
+
+---
+
 ## OpenAI-Compatible Responses Stream EOF
 
 When an OpenAI-compatible Responses request shows `Stream parsing error` with
@@ -744,6 +852,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | Tool + MCP lifecycle diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Image generation diagnostics     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Knowledge Base diagnostics       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose` | Yes (sanitized)          |
+| Durable generation send-path diagnostics | `CHATHUB_GENERATION_DEBUG=1`   | Yes (sanitized)             |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
 | Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |
