@@ -80,6 +80,10 @@ silently lost:
   fallback turns.
 - Should an old stuck `...` bubble remain from a previous version, it is
   cleaned up automatically the next time you open that topic.
+- While a topic is still generating (Deep Thinking, streaming, a tool call, or
+  a leftover `...` placeholder), its **star icon in the topic list spins**.
+  That includes the topic you are looking at and a topic that kept going after
+  you switched away. The icon returns to a star when that turn finishes.
 
 Multi-step tool loops in the browser still need the tab to stay open after you
 return; remove the plugin from the assistant if you need a fully server-side
