@@ -148,6 +148,7 @@ container after changing these switches; no image rebuild is required.
 | `DEBUG_<PROVIDER>_CACHE=1` | Worker `runtime.chat` now attaches the same cache diagnostic context as `/webapi/chat`. Requires `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`. |
 | `CHATHUB_KNOWLEDGE_DEBUG=1` / `verbose` | Worker RAG inject emits retrieval / vector-search / prompt-injection records. Embedding still logs from `RagEmbeddingService`. |
 | `CHATHUB_IMAGE_DEBUG=1` / `verbose` | Image **workspace** `async_tasks` only. Chat image tools stay on the connected browser. |
+| `CHATHUB_GENERATION_DEBUG=1` | Structured send/worker events (`chathub-generation-debug`). A browser fallback after a durable send request leaves a matching `enqueue_rejected` (`toolName` for unsupported tools). Empty-title retries appear as `execute_retrying`, not eight unstructured throws. |
 | `DEBUG_*_CHAT_COMPLETION=1` | Provider factories read the env at call time, including worker chat. Unsafe: may include prompts. |
 
 See [Debug and Diagnostics](Debug-and-Diagnostics) for the full catalog.
