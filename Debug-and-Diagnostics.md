@@ -460,17 +460,30 @@ Key events:
 | `regenerate_enqueue_settled` | client | Regenerate enqueue outcome and browser fall-through             |
 | `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted |
 | `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
+| `event_dropped`           | client | Browser received an event it could not apply (`not_attached`, `stale_revision`); snapshot drops are throttled, `done`/`error` drops are always logged |
+| `event_applied_terminal`  | client | A terminal (`done`/`error`) event was applied — proves end-to-end delivery |
+| `sse_client_stream_ended` / `sse_client_stream_failed` | client | SSE stream ended or failed; reconnect episode counter |
+| `sse_client_poll_failed`  | client | Fallback polling failed (first failure per episode only)            |
+| `sse_client_reset_replay` | client | Event-log cursor reset triggered a full replay (replayed count)      |
 | `enqueue_received` / `enqueue_rejected` | server | Enqueue entered validation, or was rejected (reason + tRPC code) |
 | `enqueue_persisted`       | server | Operation row written; `jobAdded` says whether the Graphile job was added |
 | `sweep_reenqueued`        | server | Sweeper re-queued an orphaned operation (`jobAdded=false` means the job still could not be added) |
-| `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed) |
+| `worker_started` / `worker_start_failed` / `worker_stopped` | server | Graphile runner lifecycle; a boot without `worker_started` means no job will run |
+| `job_received`            | server | Worker claimed a job; `queueAgeMs` measures queue dwell              |
+| `job_malformed`           | server | A queued payload lacked `operationId`/`userId` and was dropped      |
+| `sweep_failed`            | server | A sweeper pass failed (`phase=initial`/`periodic`)                  |
+| `sse_opened` / `sse_closed` | server | SSE connection lifecycle (`deliveredCount`, `reason=abort`/`error`) |
+| `sse_reset`               | server | SSE cursor reset triggered a replay                                 |
+| `sse_poll_failed`         | server | SSE route's event poll failed                                       |
+| `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed); `queueAgeMs` measures operation-row age at claim |
 | `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
 
 A healthy durable send shows, in order and sharing one `spanId`:
 `send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
-`enqueue_received` → `enqueue_persisted(jobAdded=true)` → `execute_started` →
-`execute_settled(outcome=succeeded)`.
+`enqueue_received` → `enqueue_persisted(jobAdded=true)` → `job_received` →
+`execute_started` → `execute_settled(outcome=succeeded)` →
+`event_applied_terminal` (client, when the browser was open).
 
 Notes:
 
@@ -481,6 +494,14 @@ Notes:
 - In `execute_transcript_loaded`, a `parentUserHash` that differs from
   `lastTranscriptUserHash` proves a transcript/binding race: the worker would
   answer a different user turn than the one that triggered it.
+- "Server finished but the reply never appeared": look for
+  `execute_settled(outcome=succeeded)` without a matching
+  `event_applied_terminal`. The gap is explained by `event_dropped` (browser
+  could not apply the event), `sse_client_stream_failed` /
+  `sse_client_poll_failed` (delivery broken), or the browser simply being
+  closed (the next `sync_summary` reattaches and refreshes).
+- Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
+  `worker_started` means queue backlog, not a stuck job.
 
 ### Privacy
 
