@@ -64,21 +64,26 @@ Graphile and force the connected tab for the **whole turn**:
 - Code interpreter
 - Non-HTTP MCP
 
-If the agent has any of those installed, enqueue returns tRPC
-`UNPROCESSABLE_CONTENT` and ChatHub runs the turn in the browser. That is
-expected. Closing the tab mid-turn still interrupts it — the tab is the
-producer — but the result is never silently lost:
+If the agent has any of those installed, ChatHub skips the server job and
+runs the turn in the browser. That is expected. Closing the tab mid-turn
+still interrupts it — the tab is the producer — but the result is never
+silently lost:
 
 - A browser reply that **finishes** while you are looking at another topic is
   saved anyway; when you return, the answer is there.
+- If that reply asked for a tool (code interpreter, image generation, and
+  similar), ChatHub **does not** run those tools while you are on another
+  topic. When you come back, it resumes the tool loop.
 - If you press **Stop** (or the tab dies) after some text already arrived, the
   partial text is kept. If nothing arrived, the empty `...` placeholder is
-  removed instead of staying as a dead bubble.
+  removed instead of staying as a dead bubble — including on those browser
+  fallback turns.
 - Should an old stuck `...` bubble remain from a previous version, it is
   cleaned up automatically the next time you open that topic.
 
-Multi-step tool loops in the browser still need the tab to stay open; remove
-those plugins from the agent if you need the whole turn to survive leaving.
+Multi-step tool loops in the browser still need the tab to stay open after you
+return; remove the plugin from the assistant if you need a fully server-side
+turn.
 
 Online Search (`lobe-web-browsing`), Artifacts (`lobe-artifacts`), and HTTP MCP
 (including Microsoft Learn) **are** allowed on the worker.
