@@ -458,7 +458,9 @@ Key events:
 | `enqueue_client_settled`  | client | Direct enqueue outcome (`ok`, `nonRecoverable`, `recoveredByKey`, `lost`) |
 | `regenerate_started` / `regenerate_early_return` | client | Regenerate began, or which guard made it a no-op (`noAnchor`, `retrying`, `notCurrent`) |
 | `regenerate_enqueue_settled` | client | Regenerate enqueue outcome and browser fall-through             |
-| `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted |
+| `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted; `resumedTools` / `resumedModel` when return sync restarted tools or the model |
+| `deferred_lane_resumed`   | client | Return to a browser-fallback topic (`resume_tools` / `resume_model` / `finalize` / `still_producing` / `loading_flat`). `still_producing` includes `chatLoading` / `toolsCalling` / `streamActive` / `pendingModelContinue` |
+| `tool_loop_continue` / `tool_loop_continue_skipped` | client | After MCP/tools settle, whether the model started the follow-up (`reason=no_resumable_tool` / `batch_gated` / `not_alive` / … plus outcome counts) |
 | `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
 | `event_dropped`           | client | Browser received an event it could not apply (`not_attached`, `stale_revision`); snapshot drops are throttled, `done`/`error` drops are always logged |
 | `event_applied_terminal`  | client | A terminal (`done`/`error`) event was applied — proves end-to-end delivery |
@@ -500,6 +502,11 @@ Notes:
   could not apply the event), `sse_client_stream_failed` /
   `sse_client_poll_failed` (delivery broken), or the browser simply being
   closed (the next `sync_summary` reattaches and refreshes).
+- MCP/tools returned JSON but no summary: look for `call_tool_complete` (tools
+  debug) then `tool_loop_continue` on the same generation `spanId`. If you
+  instead see `tool_loop_continue_skipped` or `deferred_lane_resumed` stuck
+  on `still_producing` with `pendingModelContinue=true`, the model never
+  started the follow-up.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
 
