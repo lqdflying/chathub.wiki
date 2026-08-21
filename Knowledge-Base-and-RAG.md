@@ -13,6 +13,12 @@ A chat RAG query can run inside a background conversation turn using the same
 dedicated embedding provider. See
 [Background Conversation Generation](Background-Conversation-Generation).
 
+When the turn has to stay in the **browser** (for example the assistant has
+code interpreter or an image-generation chat tool installed), Knowledge
+retrieval still continues after you switch topics. The assistant row keeps its
+loading state during retrieval so you do not see an empty “Reference Source”
+bubble. Stop and account switch still cancel it.
+
 ## Open Knowledge
 
 - On desktop, select **Knowledge Base** in the left sidebar.

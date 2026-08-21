@@ -78,7 +78,9 @@ silently lost:
   at the other topic. You do not have to come back first, and you should not
   need to type `?`. The topic-list star keeps spinning until that follow-up
   finishes. Closing the tab still interrupts a browser-fallback turn — the
-  tab is the producer.
+  tab is the producer. On mobile, tapping the topic name in the header opens
+  the topic list; it does not leave a floating black title in the middle of
+  the screen.
 - If you come back before that continue started (or if it was skipped), ChatHub
   still resumes the model on return as a backup. A finished Tavily JSON with
   no next assistant message is that leftover case, not the healthy path.

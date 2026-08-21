@@ -514,7 +514,10 @@ Notes:
 - Off-screen RAG / search / persist: on the same `spanId`, `invalidate_preserved`
   should show kept (not aborted) plugin/RAG/search/chat-loading counts,
   then `rag_retrieve_settled(outcome=ok|empty)` and/or `builtin_tool_settled`
-  (`visible=false`). `rag_retrieve_settled(outcome=hard_cancelled)` is Stop,
+  (`visible=false`). Leave during retrieve must show
+  `deferred_lane_left(producerAlive=true)`. `producerAlive=false` plus
+  `rag_retrieve_settled(ok)` is the empty Reference Source hang.
+  `rag_retrieve_settled(outcome=hard_cancelled)` is Stop,
   not leave. `message_persist_skipped(reason=not_visible)` after leave is the
   persist-context regression; `hard_cancelled` is Stop.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
