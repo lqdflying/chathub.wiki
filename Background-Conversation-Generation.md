@@ -27,6 +27,9 @@ generates in the browser like before.
 - Chat, continue, regenerate, and group supervisor / group agent turns
 - Web browsing, fixed Memory tools, HTTP MCP (including OAuth tokens already
   in Postgres), and the skills loader
+- Artifacts (`lobe-artifacts`). This is a prompt-only builtin: the worker
+  injects the Artifacts system prompt and the UI renders `<lobeArtifact>`
+  tags. No browser runtime is required.
 - Topic titles, translation, and guarded background memory compaction
 
 Topic titles are **guaranteed**: if a title job starts before the new messages
@@ -57,7 +60,6 @@ Background continuation requires a **server job**. These plugins cannot run on
 Graphile and force the connected tab for the **whole turn**:
 
 - Kagi search (`kagi`)
-- Artifacts (`lobe-artifacts`)
 - DALL·E and similar image-generation **chat tools**
 - Code interpreter
 - Non-HTTP MCP
@@ -78,8 +80,8 @@ producer — but the result is never silently lost:
 Multi-step tool loops in the browser still need the tab to stay open; remove
 those plugins from the agent if you need the whole turn to survive leaving.
 
-Online Search (`lobe-web-browsing`) and HTTP MCP (including Microsoft Learn)
-**are** allowed on the worker.
+Online Search (`lobe-web-browsing`), Artifacts (`lobe-artifacts`), and HTTP MCP
+(including Microsoft Learn) **are** allowed on the worker.
 
 ## Threads and RAG
 
