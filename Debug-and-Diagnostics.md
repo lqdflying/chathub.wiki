@@ -461,6 +461,10 @@ Key events:
 | `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted; `resumedTools` / `resumedModel` when return sync restarted tools or the model |
 | `deferred_lane_resumed`   | client | Return to a browser-fallback topic (`resume_tools` / `resume_model` / `finalize` / `still_producing` / `loading_flat`). `still_producing` includes `chatLoading` / `toolsCalling` / `streamActive` / `pendingModelContinue` |
 | `tool_loop_continue` / `tool_loop_continue_skipped` | client | After MCP/tools settle, whether the model started the follow-up (`reason=no_resumable_tool` / `batch_gated` / `not_alive` / … plus outcome counts) |
+| `builtin_tool_settled` | client | A builtin (web search, code interpreter, DALL·E, …) finished. Uses the tool's conversation + deferred `spanId`, not the topic you clicked (`visible=false` after leave is OK) |
+| `invalidate_preserved` | client | Topic/session switch kept vs aborted in-flight plugin / RAG / search / chat-loading ids (counts only) |
+| `rag_retrieve_settled` | client | Knowledge Base retrieve finished: `ok` / `empty` / `hard_cancelled` / `error` plus `chunkCount` |
+| `message_persist_skipped` | client | A message write returned before persisting (`hard_cancelled` = Stop; `not_visible` should be rare) |
 | `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
 | `event_dropped`           | client | Browser received an event it could not apply (`not_attached`, `stale_revision`); snapshot drops are throttled, `done`/`error` drops are always logged |
 | `event_applied_terminal`  | client | A terminal (`done`/`error`) event was applied — proves end-to-end delivery |
@@ -507,6 +511,12 @@ Notes:
   instead see `tool_loop_continue_skipped` or `deferred_lane_resumed` stuck
   on `still_producing` with `pendingModelContinue=true`, the model never
   started the follow-up.
+- Off-screen RAG / search / persist: on the same `spanId`, `invalidate_preserved`
+  should show kept (not aborted) plugin/RAG/search/chat-loading counts,
+  then `rag_retrieve_settled(outcome=ok|empty)` and/or `builtin_tool_settled`
+  (`visible=false`). `rag_retrieve_settled(outcome=hard_cancelled)` is Stop,
+  not leave. `message_persist_skipped(reason=not_visible)` after leave is the
+  persist-context regression; `hard_cancelled` is Stop.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
 
