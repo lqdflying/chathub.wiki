@@ -72,13 +72,14 @@ silently lost:
 - A browser reply that **finishes** while you are looking at another topic is
   saved anyway; when you return, the answer is there.
 - If that reply asked for a tool, the **same tab keeps going** after you
-  switch topics: HTTP MCP and similar tools run, then the model continues on
-  that conversation. The topic-list star keeps spinning until that follow-up
-  finishes. Closing the tab still interrupts a browser-fallback turn — the tab
-  is the producer.
-- If you leave during a tool call and come back to a finished Tavily (or other
-  tool) JSON with no next assistant message, ChatHub resumes the model on that
-  return instead of leaving the topic spinning.
+  switch topics: HTTP MCP and similar tools finish, then the model writes the
+  summary **immediately**, while you are still looking at the other topic.
+  You do not have to come back first, and you should not need to type `?`.
+  The topic-list star keeps spinning until that follow-up finishes. Closing
+  the tab still interrupts a browser-fallback turn — the tab is the producer.
+- If you come back before that continue started (or if it was skipped), ChatHub
+  still resumes the model on return as a backup. A finished Tavily JSON with
+  no next assistant message is that leftover case, not the healthy path.
 - If you press **Stop** (or the tab dies) after some text already arrived, the
   partial text is kept. If nothing arrived, the empty `...` placeholder is
   removed instead of staying as a dead bubble — including on those browser
