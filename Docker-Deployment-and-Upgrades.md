@@ -13,6 +13,8 @@ services:
     depends_on:
       chathub-db:
         condition: service_healthy
+      code-interpreter:
+        condition: service_healthy
     environment:
       - DATABASE_URL=postgres://user:password@chathub-db:5432/postgres
       - DATABASE_DRIVER=node
@@ -45,6 +47,8 @@ services:
       # RAG_EMBEDDING_PROVIDER=openai
       # RAG_EMBEDDING_MODEL=text-embedding-3-small
       # RAG_EMBEDDING_API_KEY=...
+      - CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
+      - CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
     ports:
       - '3210:3210'
 
@@ -61,18 +65,41 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  code-interpreter:
+    image: langgenius/dify-sandbox:0.2.15
+    restart: always
+    environment:
+      - API_KEY=<your-sandbox-api-key>
+      - GIN_MODE=release
+      - WORKER_TIMEOUT=60
+      - ENABLE_NETWORK=true
+    volumes:
+      - ./data/code-interpreter/dependencies:/dependencies
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8194/health']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 ```
 
 Background conversation generation is on by default and uses the same **server**
 LLM keys shown above (container env or Settings vault). Keys that exist only as
 “fetch in the browser” fall back to the connected-tab runtime for that send.
 See [Background Conversation Generation](Background-Conversation-Generation).
+Code Interpreter Python runs in the `code-interpreter` sibling; see
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox). Omit that service, the
+`chathub` `depends_on` entry, and the `CODE_INTERPRETER_*` variables if you do
+not need it.
 
 | Variable | Purpose |
 | --- | --- |
 | `FEATURE_FLAGS=-durable_conversation_generation` | Disable background conversation generation |
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
+| `CODE_INTERPRETER_SANDBOX_URL` | DifySandbox base URL (example `http://code-interpreter:8194`) |
+| `CODE_INTERPRETER_SANDBOX_API_KEY` | Must equal the sandbox container `API_KEY` |
 
 `APP_URL` should remain the public browser/OAuth/webhook origin. Background
 async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`

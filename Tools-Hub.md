@@ -17,27 +17,25 @@ Skills are user-installed instruction bundles; the picker and hidden
 
 ### Code Interpreter (chat tool)
 
-Runs Python the assistant writes, in a sandbox inside your browser. Enable
-**Code Interpreter** in the assistant's tool picker.
+Runs Python the assistant writes on a **server sidecar**, not in the browser.
+Enable **Code Interpreter** in the assistant's tool picker. Operators must
+deploy [Code Interpreter Sandbox](Code-Interpreter-Sandbox)
+(`CODE_INTERPRETER_SANDBOX_URL`). If that URL is unset, the tool returns a
+configuration error and the model continues.
 
-- The code and its result appear inline: the return value, standard output/error,
-  and any files or plots the code produced (images render; other files download).
+- The code and its result appear inline: standard output/error and any files
+  or plots the code produced (images render; other files download).
 - Long output is capped and marked as truncated so a runaway program can't freeze
   the page.
-- If a run produces nothing, a "no output" note is shown; if it fails or the
-  runtime can't load, the error is shown instead of a blank result.
-- A run that hangs times out after 60 seconds with a clear error.
-- The Python environment (Pyodide) makes ~340 packages available at
-  compatible versions from its distribution (numpy, pandas, matplotlib, scipy,
-  jsonschema, …); they download on first use and are cached by the browser.
-  Requested packages that Pyodide provides now load from that distribution —
-  an unpinned request like `jsonschema` can no longer fail because PyPI's
-  latest release needs a native dependency with no WebAssembly build. A package
-  that genuinely has no WebAssembly-compatible build fails with an explicit
-  compatibility message instead of a raw resolver error.
-
-The Python runtime downloads on first use, so the first run in a session can take
-a little longer.
+- If a run produces nothing, a "no output" note is shown; if it fails, the
+  error is shown instead of a blank result.
+- A run that hangs times out after 60 seconds (match the sandbox
+  `WORKER_TIMEOUT`).
+- Packages are installed by the operator in the sandbox `/dependencies`
+  volume, not per request. Listing a name in `packages` does not pip-install
+  it. Missing imports fail as ordinary Python errors.
+- Graphile runs Code Interpreter in the background. Enabling the tool does
+  not force the whole reply onto the connected tab.
 
 ### Picbed
 

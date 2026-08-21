@@ -35,10 +35,12 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 ## Background generation: enqueue noise vs worker death
 
 tRPC `UNPROCESSABLE_CONTENT` lines that mention `"kagi"`, `"lobe-artifacts"`,
-DALL·E, code interpreter, or non-HTTP MCP are **expected deferrals**. The
-server refuses to enqueue that turn because those tools cannot run on Graphile;
-the connected tab handles it instead. They are not a sign that the worker is
-down. See [Background Conversation Generation](Background-Conversation-Generation).
+DALL·E, or non-HTTP MCP are **expected deferrals**. The server refuses to
+enqueue that turn because those tools cannot run on Graphile; the connected
+tab handles it instead. They are not a sign that the worker is down. Enabling
+Code Interpreter is **not** a deferral — see
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox).
+See [Background Conversation Generation](Background-Conversation-Generation).
 
 A dead worker looks different:
 
@@ -484,12 +486,19 @@ Key events:
 | `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed); `queueAgeMs` measures operation-row age at claim |
 | `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
+| `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter DifySandbox HTTP run (counts, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
+| `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
 
 A healthy durable send shows, in order and sharing one `spanId`:
 `send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
 `enqueue_received` → `enqueue_persisted(jobAdded=true)` → `job_received` →
 `execute_started` → `execute_settled(outcome=succeeded)` →
 `event_applied_terminal` (client, when the browser was open).
+
+A healthy search+Code Interpreter send is the same, plus
+`sandbox_run_settled(outcome=ok)` when the model actually called `python`.
+`enqueue_rejected` / `lobe-code-interpreter` must not appear. CI does not emit
+`browser_tool_stubbed`.
 
 Notes:
 

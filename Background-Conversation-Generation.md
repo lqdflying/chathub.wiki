@@ -30,10 +30,10 @@ generates in the browser like before.
 - Artifacts (`lobe-artifacts`). This is a prompt-only builtin: the worker
   injects the Artifacts system prompt and the UI renders `<lobeArtifact>`
   tags. No browser runtime is required.
-- Code Interpreter **when it is only enabled**. Search, HTTP MCP, and the
-  rest of the turn still run on the server. If the model actually calls Code
-  Interpreter, the worker records that it needs a connected browser and the
-  model continues with a text answer. Python does not run on Graphile.
+- Code Interpreter on the DifySandbox sidecar ([Code Interpreter Sandbox](Code-Interpreter-Sandbox)).
+  Enabling it does not defer the turn. When the model calls `python`, Graphile
+  runs the sandbox and continues with the tool result (including structured
+  errors when the sidecar is unset or the program fails).
 - Topic titles, translation, and guarded background memory compaction
 
 Topic titles are **guaranteed**: if a title job starts before the new messages
@@ -46,9 +46,7 @@ the title job is marked failed — the chat reply itself is never affected.
 
 - Image-generation **chat tools** (DALL·E and similar), non-HTTP MCP, and
   unknown plugins. ChatHub does not fake a server result for those; it runs
-  them in the tab instead. Actually **running** Code Interpreter Python also
-  needs the tab, but merely enabling it no longer forces the whole reply onto
-  the tab.
+  them in the tab instead.
 - The Image **workspace** already has its own `async_tasks` background path.
   That is unrelated to this conversation worker.
 - TTS on the worker is metadata-only. Spoken audio persist stays client-side.
@@ -69,12 +67,13 @@ Graphile and force the connected tab for the **whole turn**:
 - DALL·E and similar image-generation **chat tools**
 - Non-HTTP MCP
 
-Enabling Code Interpreter does **not** force that fallback. Closing the tab
-mid-turn still interrupts a leftover **browser** stream (Safari may surface
-this as `Load failed`). ChatHub treats that as an interrupt: partial text is
-kept, and an empty `...` placeholder is removed instead of becoming a pink
-unknown-error box. Do not retry that stream just because the tab became
-visible again.
+Enabling Code Interpreter does **not** force that fallback. Python runs on the
+sidecar even after you close the tab. Closing the tab mid-turn still interrupts
+a leftover **browser** stream (Safari may surface this as `Load failed`) for
+tools that really need the tab (DALL·E, Kagi, non-HTTP MCP). ChatHub treats
+that as an interrupt: partial text is kept, and an empty `...` placeholder is
+removed instead of becoming a pink unknown-error box. Do not retry that stream
+just because the tab became visible again.
 
 When a send does stay on the tab, the result is never silently lost:
 
@@ -176,7 +175,7 @@ container after changing these switches; no image rebuild is required.
 | `DEBUG_<PROVIDER>_CACHE=1` | Worker `runtime.chat` now attaches the same cache diagnostic context as `/webapi/chat`. Requires `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`. |
 | `CHATHUB_KNOWLEDGE_DEBUG=1` / `verbose` | Worker RAG inject emits retrieval / vector-search / prompt-injection records. Embedding still logs from `RagEmbeddingService`. |
 | `CHATHUB_IMAGE_DEBUG=1` / `verbose` | Image **workspace** `async_tasks` only. Chat image tools stay on the connected browser. |
-| `CHATHUB_GENERATION_DEBUG=1` | Structured send/worker events (`chathub-generation-debug`). A search-only send with Code Interpreter enabled should `enqueue_persisted`, not `enqueue_rejected` / `lobe-code-interpreter`. A leftover iOS tab stream death is `fetch_stream_interrupted` (`errorKind=webkit_load_failed`), not `UnknownChatFetchError`. Worker CI/DALL·E stubs emit `browser_tool_stubbed`. Continue fetches emit `exec_runtime_settled(kind=continue)`. `send_rpc_settled.deferReason` stays a readable label. Leaving a background topic and returning shows `deferred_lane_left` then `deferred_lane_resumed` on the same send span. After MCP/tools finish, `tool_loop_continue` means the model started the summary; `tool_loop_continue_skipped` names why it did not. Off-screen RAG, builtin search, and persist now also emit `invalidate_preserved`, `rag_retrieve_settled`, `builtin_tool_settled`, and `message_persist_skipped` on that span (hashed ids and counts only). Empty-title retries appear as `execute_retrying`, not eight unstructured throws. |
+| `CHATHUB_GENERATION_DEBUG=1` | Structured send/worker events (`chathub-generation-debug`). A search-only send with Code Interpreter enabled should `enqueue_persisted`, not `enqueue_rejected` / `lobe-code-interpreter`. When the model calls `python`, look for `sandbox_run_settled` (not `browser_tool_stubbed`). A leftover iOS tab stream death is `fetch_stream_interrupted` (`errorKind=webkit_load_failed`), not `UnknownChatFetchError`. Worker DALL·E stubs emit `browser_tool_stubbed`. Continue fetches emit `exec_runtime_settled(kind=continue)`. `send_rpc_settled.deferReason` stays a readable label. Leaving a background topic and returning shows `deferred_lane_left` then `deferred_lane_resumed` on the same send span. After MCP/tools finish, `tool_loop_continue` means the model started the summary; `tool_loop_continue_skipped` names why it did not. Off-screen RAG, builtin search, and persist now also emit `invalidate_preserved`, `rag_retrieve_settled`, `builtin_tool_settled`, and `message_persist_skipped` on that span (hashed ids and counts only). Empty-title retries appear as `execute_retrying`, not eight unstructured throws. |
 | `DEBUG_*_CHAT_COMPLETION=1` | Provider factories read the env at call time, including worker chat. Unsafe: may include prompts. |
 
 See [Debug and Diagnostics](Debug-and-Diagnostics) for the full catalog.
