@@ -47,10 +47,41 @@ counts them for debug only; missing imports fail as ordinary Python errors.
 
 ---
 
-## Compose
+## Compose and env files
 
-Use the same API key on both services. Do **not** publish a host port; ChatHub
-reaches the sandbox on the Compose network only.
+Put sidecar secrets in `code-interpreter.env` beside the Compose file, the
+same way [MarkItDown](MarkItDown-Sidecar) uses `markitdown.env`. ChatHub reads
+`SANDBOX_PROVIDER` and `CODE_INTERPRETER_*` from **its** env file (`lobe.env`
+on 1Panel, or Compose `environment:`). Use the same API key on both sides.
+Do **not** publish a host port; ChatHub reaches the sandbox on the Compose
+network only.
+
+You do not need Dify’s `config.yaml`. The image reads `API_KEY`,
+`WORKER_TIMEOUT`, `ENABLE_NETWORK`, and `GIN_MODE` from the environment.
+
+### `code-interpreter.env`
+
+```env
+# Must equal ChatHub's CODE_INTERPRETER_SANDBOX_API_KEY.
+API_KEY=<your-sandbox-api-key>
+GIN_MODE=release
+# Upstream default is 15s. ChatHub Code Interpreter is 60s.
+WORKER_TIMEOUT=60
+ENABLE_NETWORK=true
+```
+
+### ChatHub env (`lobe.env` or Compose `environment:`)
+
+```env
+SANDBOX_PROVIDER=dify
+CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
+CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+```
+
+`API_KEY` and `CODE_INTERPRETER_SANDBOX_API_KEY` must be identical. Rotate
+both and recreate the containers.
+
+### Compose (`env_file`)
 
 ```yaml
 services:
@@ -58,19 +89,16 @@ services:
     depends_on:
       code-interpreter:
         condition: service_healthy
-    environment:
-      - SANDBOX_PROVIDER=dify
-      - CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
-      - CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+    env_file:
+      - lobe.env
+    # Or keep SANDBOX_PROVIDER / CODE_INTERPRETER_* in environment: instead.
 
   code-interpreter:
     image: langgenius/dify-sandbox:0.2.15
+    container_name: chathub-code-interpreter
     restart: always
-    environment:
-      - API_KEY=<your-sandbox-api-key>
-      - GIN_MODE=release
-      - WORKER_TIMEOUT=60
-      - ENABLE_NETWORK=true
+    env_file:
+      - code-interpreter.env
     volumes:
       - ./data/code-interpreter/dependencies:/dependencies
     healthcheck:
@@ -79,7 +107,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+    security_opt:
+      - no-new-privileges:true
 ```
+
+Keep `env_file: [code-interpreter.env]` when you copy the sidecar into a
+shared Compose file that already uses `lobe.env`, `markitdown.env`, and
+similar per-service files. Component-scoped env stays per-service.
 
 `ENABLE_NETWORK=true` lets guest Python reach the network from the sandbox
 container. ChatHub does not deploy Dify’s SSRF proxy; add one only if you want
@@ -88,6 +122,10 @@ that extra hop.
 The first sandbox boot installs operator dependencies and can take longer than
 the HTTP health check. If the first Code Interpreter call fails, wait until
 `/dependencies` is ready and retry.
+
+For a 1Panel layout (`lobe-chat`, host port `33210`, external
+`1panel-network`), see
+[Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades#1panel-compose-env-files).
 
 ---
 

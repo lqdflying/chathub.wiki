@@ -90,9 +90,11 @@ LLM keys shown above (container env or Settings vault). Keys that exist only as
 “fetch in the browser” fall back to the connected-tab runtime for that send.
 See [Background Conversation Generation](Background-Conversation-Generation).
 Code Interpreter Python runs in the `code-interpreter` sibling; see
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox). Omit that service, the
-`chathub` `depends_on` entry, and the `SANDBOX_PROVIDER` / `CODE_INTERPRETER_*`
-variables if you do not need it.
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox). The Quick Start above
+inlines those keys. Split-file deployments (`lobe.env` plus
+`code-interpreter.env`) are in [1Panel Compose env files](#1panel-compose-env-files).
+Omit that service, the `chathub` `depends_on` entry, and the
+`SANDBOX_PROVIDER` / `CODE_INTERPRETER_*` variables if you do not need it.
 
 | Variable | Purpose |
 | --- | --- |
@@ -199,6 +201,100 @@ enforced by another proxy layer or an application failure.
 
 ---
 
+## 1Panel Compose env files
+
+If ChatHub already uses split env files (`lobe.env`, `markitdown.env`,
+`pgdb.env`, `redis.env`), add Code Interpreter the same way. Put ChatHub’s
+new sandbox keys in `lobe.env`. Give the sidecar its own `code-interpreter.env`.
+Do not leave those keys only in Compose `environment:` while every other
+service uses `env_file`.
+
+Canonical variable meanings live on
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox). You do not need Dify’s
+`config.yaml`.
+
+### `code-interpreter.env`
+
+```env
+API_KEY=<your-sandbox-api-key>
+GIN_MODE=release
+WORKER_TIMEOUT=60
+ENABLE_NETWORK=true
+```
+
+### `lobe.env` additions
+
+```env
+SANDBOX_PROVIDER=dify
+CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
+CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+```
+
+`API_KEY` and `CODE_INTERPRETER_SANDBOX_API_KEY` must be identical.
+
+### Compose services to add or bump
+
+Leave `lobe-db`, `redis`, `markitdown`, and `vector` unchanged. Pin
+`lobe-chat` to the image tag you are deploying (`1.0.26`, a canary such as
+`1.0.27-canary.17`, or `latest`). Do not publish sandbox port `8194` on the
+host.
+
+```yaml
+  lobe-chat:
+    image: lqdflying/chathub:<tag>
+    container_name: lobe-chat
+    restart: always
+    ports:
+      - "33210:33210"
+    env_file:
+      - lobe.env
+    depends_on:
+      - lobe-db
+      - redis
+      - code-interpreter
+    networks:
+      - 1panel-network
+
+  code-interpreter:
+    image: langgenius/dify-sandbox:0.2.15
+    container_name: chathub-code-interpreter
+    restart: always
+    env_file:
+      - code-interpreter.env
+    volumes:
+      - ./code_interpreter_dependencies:/dependencies
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8194/health']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - 1panel-network
+    security_opt:
+      - no-new-privileges:true
+```
+
+The bind path `./code_interpreter_dependencies` matches a typical 1Panel
+`~/chathub` layout. The generic Compose sample on
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox) uses
+`./data/code-interpreter/dependencies` instead. Either path is fine as long as
+it stays mounted at `/dependencies` in the sandbox.
+
+Then:
+
+```bash
+cd ~/chathub
+docker compose pull lobe-chat code-interpreter
+docker compose up -d
+```
+
+Omit the `code-interpreter` service, the `depends_on` entry, and the
+`lobe.env` sandbox keys if you do not need Code Interpreter. ChatHub still
+boots; the tool returns `not_configured`.
+
+---
+
 ## Environment Variables
 
 ### Required
@@ -269,6 +365,19 @@ AUTH_CREDENTIALS_USERNAME=admin
 AUTH_CREDENTIALS_PASSWORD=your-strong-password
 AUTH_TOKEN=your-secret-token
 AUTH_SESSION_MAX_AGE_DAYS=7
+```
+
+### Code Interpreter sandbox (optional)
+
+ChatHub keys belong in the ChatHub env file (`lobe.env` on 1Panel). Sidecar
+keys belong in `code-interpreter.env`. See
+[Code Interpreter Sandbox](Code-Interpreter-Sandbox) and
+[1Panel Compose env files](#1panel-compose-env-files).
+
+```env
+SANDBOX_PROVIDER=dify
+CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
+CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
 ```
 
 ### S3 (Picbed and file storage)
