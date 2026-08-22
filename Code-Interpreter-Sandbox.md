@@ -122,12 +122,15 @@ sandbox limit, not a ChatHub bug.
 
 ---
 
-## Files and `/mnt/data`
+## Files
 
-ChatHub writes conversation files into a `/mnt/data`-style directory inside
-the chroot, sets `MPLBACKEND=Agg`, runs the user program, then collects **new**
-files and uploads them with the **server** file service (`fileId` on the tool
-row). Graphile does not need the tab for that.
+ChatHub creates a **per-run** directory `/tmp/chathub-ci-<token>` (mode `0700`)
+inside the sandbox chroot, writes conversation files there, sets
+`MPLBACKEND=Agg`, runs the user program, then collects outputs and removes the
+directory. Graphile does not need the tab for that. After DifySandbox
+`Chroot(".")`, guest `/tmp` is the sidecar’s
+`/var/sandbox/sandbox-python/tmp`. Do **not** mount a shared `/mnt/data`
+volume; that would mix files across pooled UIDs (10,000–10,999).
 
 Which conversation files are included depends on the thread:
 
@@ -136,10 +139,12 @@ Which conversation files are included depends on the thread:
 - **Portal thread** — that thread plus its main-topic prefix (the same scope
   as the visible chat). Sibling portal threads are excluded.
 
-Long topics are paged (1000 messages at a time) and files are collected
-**newest first** up to `CODE_INTERPRETER_MAX_FILE_COUNT`. Filenames are
-basenames only. Oversized files are skipped. Code, stdout, and filenames are
-never written to generation-debug logs.
+Messages are queried **newest first** (pages of 1000, stop after enough files
+or 50 pages). Duplicate basenames keep the **newest** file. Edited inputs are
+returned; unchanged inputs are not echoed. `sys.exit(0)` is success;
+non-zero `sys.exit` is a failed run. Filenames are basenames only. Oversized
+files are skipped. Code, stdout, and filenames are never written to
+generation-debug logs.
 
 ---
 
