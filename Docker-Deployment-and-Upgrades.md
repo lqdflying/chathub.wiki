@@ -47,6 +47,7 @@ services:
       # RAG_EMBEDDING_PROVIDER=openai
       # RAG_EMBEDDING_MODEL=text-embedding-3-small
       # RAG_EMBEDDING_API_KEY=...
+      - SANDBOX_PROVIDER=dify
       - CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
       - CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
     ports:
@@ -90,14 +91,15 @@ LLM keys shown above (container env or Settings vault). Keys that exist only as
 See [Background Conversation Generation](Background-Conversation-Generation).
 Code Interpreter Python runs in the `code-interpreter` sibling; see
 [Code Interpreter Sandbox](Code-Interpreter-Sandbox). Omit that service, the
-`chathub` `depends_on` entry, and the `CODE_INTERPRETER_*` variables if you do
-not need it.
+`chathub` `depends_on` entry, and the `SANDBOX_PROVIDER` / `CODE_INTERPRETER_*`
+variables if you do not need it.
 
 | Variable | Purpose |
 | --- | --- |
 | `FEATURE_FLAGS=-durable_conversation_generation` | Disable background conversation generation |
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
+| `SANDBOX_PROVIDER` | Sandbox backend (default `dify`; only `dify` is implemented) |
 | `CODE_INTERPRETER_SANDBOX_URL` | DifySandbox base URL (example `http://code-interpreter:8194`) |
 | `CODE_INTERPRETER_SANDBOX_API_KEY` | Must equal the sandbox container `API_KEY` |
 

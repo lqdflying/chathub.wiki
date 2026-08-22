@@ -35,7 +35,8 @@ configuration error and the model continues.
   volume, not per request. Listing a name in `packages` does not pip-install
   it. Missing imports fail as ordinary Python errors.
 - Graphile runs Code Interpreter in the background. Enabling the tool does
-  not force the whole reply onto the connected tab.
+  not force the whole reply onto the connected tab. A portal-thread run uses
+  that thread’s files, not sibling threads.
 
 ### Picbed
 

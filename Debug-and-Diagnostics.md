@@ -486,7 +486,7 @@ Key events:
 | `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed); `queueAgeMs` measures operation-row age at claim |
 | `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
-| `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter DifySandbox HTTP run (counts, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
+| `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter sandbox HTTP run (counts, `provider`, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
 | `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
 
 A healthy durable send shows, in order and sharing one `spanId`:

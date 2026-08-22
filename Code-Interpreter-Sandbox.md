@@ -59,6 +59,7 @@ services:
       code-interpreter:
         condition: service_healthy
     environment:
+      - SANDBOX_PROVIDER=dify
       - CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
       - CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
 
@@ -94,7 +95,8 @@ the HTTP health check. If the first Code Interpreter call fails, wait until
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CODE_INTERPRETER_SANDBOX_URL` | unset | Base URL, for example `http://code-interpreter:8194` |
+| `SANDBOX_PROVIDER` | `dify` | Sandbox backend. Only `dify` is implemented; unknown values stay boot-safe (`not_configured`) |
+| `CODE_INTERPRETER_SANDBOX_URL` | unset | DifySandbox base URL, for example `http://code-interpreter:8194` |
 | `CODE_INTERPRETER_SANDBOX_API_KEY` | unset | Sent as `X-Api-Key`; must equal sandbox `API_KEY` |
 | `CODE_INTERPRETER_TIMEOUT` | `60000` | HTTP abort in milliseconds. Keep in line with `WORKER_TIMEOUT` (seconds) |
 | `CODE_INTERPRETER_MAX_FILE_BYTES` | `10485760` | Per-file cap for inputs and collected outputs |
@@ -127,8 +129,17 @@ the chroot, sets `MPLBACKEND=Agg`, runs the user program, then collects **new**
 files and uploads them with the **server** file service (`fileId` on the tool
 row). Graphile does not need the tab for that.
 
-Filenames are basenames only. Oversized files are skipped. Code, stdout, and
-filenames are never written to generation-debug logs.
+Which conversation files are included depends on the thread:
+
+- **Main topic** — attachments and prior Code Interpreter outputs on the main
+  topic only. Portal-thread files are excluded.
+- **Portal thread** — that thread plus its main-topic prefix (the same scope
+  as the visible chat). Sibling portal threads are excluded.
+
+Long topics are paged (1000 messages at a time) and files are collected
+**newest first** up to `CODE_INTERPRETER_MAX_FILE_COUNT`. Filenames are
+basenames only. Oversized files are skipped. Code, stdout, and filenames are
+never written to generation-debug logs.
 
 ---
 
@@ -159,5 +170,5 @@ tab for the **whole** send. See
 With `CHATHUB_GENERATION_DEBUG=1`, a healthy CI turn shows
 `enqueue_persisted` → `sandbox_run_settled(outcome=ok)` → model continue.
 CI no longer emits `browser_tool_stubbed` (that event is DALL·E only).
-Records include counts, `httpStatus`, `exitCode`, and `outcome`. They never
-include code, stdout text, or filenames.
+Records include counts, `httpStatus`, `exitCode`, `outcome`, and
+`provider` (`dify`). They never include code, stdout text, or filenames.

@@ -33,7 +33,8 @@ generates in the browser like before.
 - Code Interpreter on the DifySandbox sidecar ([Code Interpreter Sandbox](Code-Interpreter-Sandbox)).
   Enabling it does not defer the turn. When the model calls `python`, Graphile
   runs the sandbox and continues with the tool result (including structured
-  errors when the sidecar is unset or the program fails).
+  errors when the sidecar is unset or the program fails). A portal-thread run
+  uses that thread’s files (plus the main prefix), not sibling threads.
 - Topic titles, translation, and guarded background memory compaction
 
 Topic titles are **guaranteed**: if a title job starts before the new messages
