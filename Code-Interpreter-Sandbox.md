@@ -293,7 +293,9 @@ or 50 pages). Duplicate basenames keep the **newest** file. Edited inputs are
 returned; unchanged inputs are not echoed. `sys.exit(0)` is success;
 non-zero `sys.exit` is a failed run. Tool `success` follows that wrapper
 sentinel, not process stderr: `requests` or matplotlib warnings still appear
-as stderr but do not fail the tool. Filenames are basenames only. Oversized
+as stderr but do not fail the tool. ChatHub does not import matplotlib until
+your code does (so `print("hello")` is not killed by a sidecar matplotlib
+wheel). Filenames are basenames only. Oversized
 files are skipped. Code, stdout, and filenames are never written to
 generation-debug logs.
 
@@ -325,7 +327,7 @@ tab for the **whole** send. See
 | `Sandbox could not create an isolated working directory.` | (1) Sidecar missing `ENABLE_PRELOAD=true`. Dify 0.2.10+ strips HTTP `preload` by default, so ChatHub’s mkdir never runs. Add the env, recreate **`code-interpreter`**, wait for `python dependencies sandbox initialized`, then retry. ChatHub does not need a new image if it already sends `preload`. (2) ChatHub image still mkdir’s **after** seccomp. Recreate **ChatHub** on an image that creates the workdir in Dify `preload`. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200). |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
 | Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
-| Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox |
+| Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox. If **`print("hello")`** itself returns only `error: operation not permitted` and empty stdout, the ChatHub image is still importing matplotlib on every run; after sidecar packages finish copying, that import hits a blocked syscall and the process is killed before user code. Recreate **ChatHub** on an image that patches matplotlib only after the user imports it. |
 | Tool `success: false` with useful stdout | Exception or non-zero `sys.exit` in the wrapper sentinel. Library warnings on stderr (`requests` urllib3/chardet, matplotlib fonts) do **not** fail the tool; they still show as stderr |
 
 With `CHATHUB_GENERATION_DEBUG=1`, a healthy CI turn shows
