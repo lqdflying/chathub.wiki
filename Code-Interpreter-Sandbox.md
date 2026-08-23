@@ -37,7 +37,7 @@ Do not invent fields. Pin **`langgenius/dify-sandbox:0.2.15`**.
 | Auth | Header `X-Api-Key` equal to the sandbox `API_KEY` |
 | Body | `{ "language": "python3", "code": "...", "preload": "<ChatHub mkdir>", "enable_network": true }` |
 | Transport OK | HTTP 200 and envelope `code === 0` ([Dify client](https://github.com/langgenius/dify/blob/main/api/core/helper/code_executor/code_executor.py)) |
-| Execution failure | `data.error` is stderr; ChatHub still continues the model |
+| Execution failure | Wrapper sentinel `success: false` (exception or non-zero `sys.exit`). `data.error` is process stderr and is still shown; warnings do not fail the tool. ChatHub continues the model either way |
 | Default listen | port `8194` (`SANDBOX_PORT`) |
 | Default worker timeout | **15 seconds** — ChatHub Code Interpreter is 60s, so Compose must set `WORKER_TIMEOUT=60` |
 
@@ -291,7 +291,9 @@ Which conversation files are included depends on the thread:
 Messages are queried **newest first** (pages of 1000, stop after enough files
 or 50 pages). Duplicate basenames keep the **newest** file. Edited inputs are
 returned; unchanged inputs are not echoed. `sys.exit(0)` is success;
-non-zero `sys.exit` is a failed run. Filenames are basenames only. Oversized
+non-zero `sys.exit` is a failed run. Tool `success` follows that wrapper
+sentinel, not process stderr: `requests` or matplotlib warnings still appear
+as stderr but do not fail the tool. Filenames are basenames only. Oversized
 files are skipped. Code, stdout, and filenames are never written to
 generation-debug logs.
 
@@ -324,6 +326,7 @@ tab for the **whole** send. See
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
 | Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
 | Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox |
+| Tool `success: false` with useful stdout | Exception or non-zero `sys.exit` in the wrapper sentinel. Library warnings on stderr (`requests` urllib3/chardet, matplotlib fonts) do **not** fail the tool; they still show as stderr |
 
 With `CHATHUB_GENERATION_DEBUG=1`, a healthy CI turn shows
 `enqueue_persisted` → `sandbox_run_settled(outcome=ok)` → model continue.
