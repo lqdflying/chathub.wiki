@@ -10,6 +10,12 @@ If a **chat** model would call an image tool (DALL·E and similar), ChatHub
 defers the whole conversation turn to the connected browser instead of faking a
 server image result.
 
+Stay on that chat until the Image tool cards appear. After the cards are
+there, switching topics does **not** Stop generation: the pictures still land
+on the original topic while this tab stays open. Leaving during Deep Thinking
+on iPhone/Safari can abort the stream (`Load failed`) before any cards appear;
+send again if that happens.
+
 ## Open Image
 
 - On desktop, select **Image** in the left navigation.

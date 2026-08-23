@@ -80,6 +80,10 @@ When a send does stay on the tab, the result is never silently lost:
 
 - A browser reply that **finishes** while you are looking at another topic is
   saved anyway; when you return, the answer is there.
+- Chat Image tool cards keep generating after you switch topics in the **same
+  tab**: tiles attach to the original topic. If you leave during Deep Thinking
+  on iPhone/Safari, WebKit may abort the stream (`Load failed`) **before**
+  those cards appear — stay until Prompt cards show, or send again.
 - If that reply asked for a tool **or** a Knowledge Base / RAG search, the
   **same tab keeps going** after you switch topics: HTTP MCP, built-in tools
   (web search, code interpreter, and similar), and KB retrieval finish, then
