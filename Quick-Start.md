@@ -56,6 +56,9 @@ provide the `vector` extension. The Compose image above includes it. See
 [Knowledge Base and RAG](Knowledge-Base-and-RAG) for provider setup.
 Replies continue in the background after you close the tab; see
 [Background Conversation Generation](Background-Conversation-Generation).
+Optional Code Interpreter Python is a sibling container; split-file 1Panel
+Compose (`lobe.env` + `code-interpreter.env`) is in
+[Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades#1panel-compose-env-files).
 
 ## Redeploys and `--force-recreate`
 

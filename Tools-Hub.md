@@ -34,6 +34,10 @@ configuration error and the model continues.
 - Packages are installed by the operator in the sandbox `/dependencies`
   volume, not per request. Listing a name in `packages` does not pip-install
   it. Missing imports fail as ordinary Python errors.
+- Attach the spreadsheet or document to the **chat** (paperclip). Knowledge
+  Base-only files are not copied into the sandbox. See
+  [Code Interpreter Sandbox](Code-Interpreter-Sandbox) for Compose, packages,
+  and which formats the sidecar can open.
 - Graphile runs Code Interpreter in the background. Enabling the tool does
   not force the whole reply onto the connected tab. A portal-thread run uses
   that thread’s files, not sibling threads.

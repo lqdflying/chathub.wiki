@@ -83,6 +83,8 @@ services:
       timeout: 5s
       retries: 10
       start_period: 60s
+    security_opt:
+      - no-new-privileges:true
 ```
 
 Background conversation generation is on by default and uses the same **server**
@@ -209,39 +211,60 @@ new sandbox keys in `lobe.env`. Give the sidecar its own `code-interpreter.env`.
 Do not leave those keys only in Compose `environment:` while every other
 service uses `env_file`.
 
-Canonical variable meanings live on
+Canonical variable meanings, the recommended `python-requirements.txt`,
+identities (root PID 1 vs UID 10000–10999), and log lines live on
 [Code Interpreter Sandbox](Code-Interpreter-Sandbox). You do not need Dify’s
-`config.yaml`.
+`config.yaml`. ChatHub images that include this sidecar wiring start at
+**`1.0.27-canary.17`** (do not stay on `1.0.27-canary.16` for Code Interpreter).
 
 ### `code-interpreter.env`
 
+```bash
+openssl rand -hex 32
+```
+
 ```env
-API_KEY=<your-sandbox-api-key>
+API_KEY=<paste-the-hex>
 GIN_MODE=release
 WORKER_TIMEOUT=60
 ENABLE_NETWORK=true
 ```
+
+Mode **`600`**. `WORKER_TIMEOUT` must be **60**.
 
 ### `lobe.env` additions
 
 ```env
 SANDBOX_PROVIDER=dify
 CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
-CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+CODE_INTERPRETER_SANDBOX_API_KEY=<paste-the-same-hex>
 ```
 
-`API_KEY` and `CODE_INTERPRETER_SANDBOX_API_KEY` must be identical.
+`API_KEY` and `CODE_INTERPRETER_SANDBOX_API_KEY` must be identical. The URL
+host is the Compose **service name** `code-interpreter`, not `localhost`.
+
+### Host packages file
+
+```bash
+mkdir -p ~/chathub/code_interpreter_dependencies
+# write python-requirements.txt (see Code Interpreter Sandbox)
+chmod 644 ~/chathub/code_interpreter_dependencies/python-requirements.txt
+chmod 755 ~/chathub/code_interpreter_dependencies
+```
 
 ### Compose services to add or bump
 
 Leave `lobe-db`, `redis`, `markitdown`, and `vector` unchanged. Pin
-`lobe-chat` to the image tag you are deploying (`1.0.26`, a canary such as
-`1.0.27-canary.17`, or `latest`). Do not publish sandbox port `8194` on the
-host.
+`lobe-chat` to the image you are deploying. Do not publish sandbox port
+`8194`. Do not set `user:` on `code-interpreter`.
+
+`depends_on` must be **all mappings**. Mixing `- lobe-db` with
+`code-interpreter: { condition: service_healthy }` fails with
+`did not find expected '-' indicator`.
 
 ```yaml
   lobe-chat:
-    image: lqdflying/chathub:<tag>
+    image: lqdflying/chathub:1.0.27-canary.17
     container_name: lobe-chat
     restart: always
     ports:
@@ -249,11 +272,16 @@ host.
     env_file:
       - lobe.env
     depends_on:
-      - lobe-db
-      - redis
-      - code-interpreter
+      lobe-db:
+        condition: service_started
+      redis:
+        condition: service_started
+      code-interpreter:
+        condition: service_healthy
     networks:
       - 1panel-network
+    labels:
+      - "axiom.dataset=chathub"
 
   code-interpreter:
     image: langgenius/dify-sandbox:0.2.15
@@ -273,20 +301,35 @@ host.
       - 1panel-network
     security_opt:
       - no-new-privileges:true
+
+networks:
+  1panel-network:
+    external: true
 ```
 
-The bind path `./code_interpreter_dependencies` matches a typical 1Panel
-`~/chathub` layout. The generic Compose sample on
+Replace the image tag when you promote. The bind path
+`./code_interpreter_dependencies` matches a typical 1Panel `~/chathub`
+layout. The generic sample on
 [Code Interpreter Sandbox](Code-Interpreter-Sandbox) uses
-`./data/code-interpreter/dependencies` instead. Either path is fine as long as
-it stays mounted at `/dependencies` in the sandbox.
-
-Then:
+`./data/code-interpreter/dependencies` instead.
 
 ```bash
 cd ~/chathub
+docker compose config >/dev/null
 docker compose pull lobe-chat code-interpreter
 docker compose up -d
+docker compose logs -f --tail=200 code-interpreter
+```
+
+Wait for `python dependencies sandbox initialized` (health can go green
+earlier). Then `docker compose logs --tail=50 lobe-chat` should show
+`database migration pass` and `Ready`. `Failed to read crontab file` is
+unrelated.
+
+After later edits to `python-requirements.txt`:
+
+```bash
+docker compose up -d --force-recreate code-interpreter
 ```
 
 Omit the `code-interpreter` service, the `depends_on` entry, and the

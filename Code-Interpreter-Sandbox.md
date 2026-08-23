@@ -115,13 +115,59 @@ Keep `env_file: [code-interpreter.env]` when you copy the sidecar into a
 shared Compose file that already uses `lobe.env`, `markitdown.env`, and
 similar per-service files. Component-scoped env stays per-service.
 
+Do **not** set Compose `user:` on `code-interpreter`. The image has no
+`USER`; PID 1 (`/main`, boot `pip`) must be **root** so it can `chroot` and
+`setuid`. Each Python run then drops to a pooled UID **10000–10999**.
+`security_opt: no-new-privileges:true` is fine; it does not make the sidecar
+start as a normal user.
+
+Do **not** mix Compose `depends_on` list items with a mapping. This fails
+parse (`did not find expected '-' indicator`):
+
+```yaml
+depends_on:
+  - lobe-db
+  - redis
+  code-interpreter:
+    condition: service_healthy
+```
+
+Use **only** mappings (or **only** a list, with no `condition:`):
+
+```yaml
+depends_on:
+  lobe-db:
+    condition: service_started
+  redis:
+    condition: service_started
+  code-interpreter:
+    condition: service_healthy
+```
+
+Validate before `up`:
+
+```bash
+docker compose config >/dev/null
+```
+
 `ENABLE_NETWORK=true` lets guest Python reach the network from the sandbox
 container. ChatHub does not deploy Dify’s SSRF proxy; add one only if you want
 that extra hop.
 
-The first sandbox boot installs operator dependencies and can take longer than
-the HTTP health check. If the first Code Interpreter call fails, wait until
-`/dependencies` is ready and retry.
+The first sandbox boot unpacks Node (noisy `node-v20…` paths — ignore them)
+and `pip install`s `python-requirements.txt`. **`GET /health` can return 200
+while pip is still running.** Wait for both of these lines before the first
+Excel/office run:
+
+```text
+python dependencies installed
+python dependencies sandbox initialized
+```
+
+```bash
+docker compose logs -f --tail=200 code-interpreter
+docker compose logs code-interpreter | grep -E 'sandbox initialized|PANIC|ERROR'
+```
 
 For a 1Panel layout (`lobe-chat`, host port `33210`, external
 `1panel-network`), see
@@ -148,11 +194,52 @@ Leaving the URL unset is the supported “no sandbox” mode.
 
 ## Adding pip packages
 
-1. Put a `python-requirements.txt` in the `/dependencies` volume (the Compose
-   mount above).
-2. Recreate the sandbox, or call `POST /v1/sandbox/dependencies/update` with
-   `{ "language": "python3" }` and the same `X-Api-Key`.
-3. List installed packages with `GET /v1/sandbox/dependencies?language=python3`.
+Guest Python **cannot** `pip install` (seccomp). The LLM `packages` argument
+is advisory only.
+
+1. Write `python-requirements.txt` on the **host** bind that maps to
+   `/dependencies` (mode **`644`**, directory **`755`**). Do not use `777`.
+2. Recreate the sidecar so boot pip runs:
+   `docker compose up -d --force-recreate code-interpreter`
+3. Wait for `python dependencies installed` and
+   `python dependencies sandbox initialized`.
+
+`POST /v1/sandbox/dependencies/update` with `{ "language": "python3" }` does
+**not** take a package list and does **not** replace that boot install. After
+you change the requirements file, recreate (or restart) the container.
+
+The `0.2.15` image already has `httpx`, `requests`, `jinja2`, and `PySocks`.
+A practical office/data set (verified on a 1Panel host with Python 3.14
+wheels):
+
+```text
+numpy
+pandas
+openpyxl
+xlrd
+odfpy
+python-dateutil
+pytz
+chardet
+matplotlib
+pillow
+reportlab
+python-docx
+python-pptx
+lxml
+beautifulsoup4
+pyyaml
+tabulate
+```
+
+Skip `seaborn` (the tool prompt forbids it), `opencv-python` (needs `libGL`),
+`playwright`, and huge ML stacks. Do not pin ancient `numpy==1.20.3` (can
+panic pip at boot). Comment lines in the file may be logged as fake package
+names; that is a Dify quirk and is harmless.
+
+Special libraries (`openai`, …) also go in this file. Tell **that assistant**
+in its system prompt; do not change ChatHub’s builtin Code Interpreter
+prompt. ChatHub’s `OPENAI_API_KEY` is **not** injected into guest Python.
 
 There is no per-request `pip install`. Scientific packages that need blocked
 syscalls (some C extensions, `subprocess`) fail inside seccomp. That is a
@@ -169,6 +256,13 @@ directory. Graphile does not need the tab for that. After DifySandbox
 `Chroot(".")`, guest `/tmp` is the sidecar’s
 `/var/sandbox/sandbox-python/tmp`. Do **not** mount a shared `/mnt/data`
 volume; that would mix files across pooled UIDs (10,000–10,999).
+
+Any **chat attachment** on that topic is copied (images included), not
+Excel-only. Knowledge Base files are MarkItDown/RAG only unless also attached
+to the message. With the package list above, typical analysis works for
+`.xlsx` `.xls` `.csv` `.docx` `.pptx` `.ods` `.html` `.json` `.txt`. `reportlab`
+**writes** PDFs; add `pypdf` if you need Python text extract. Legacy `.doc` /
+`.ppt` are not supported.
 
 Which conversation files are included depends on the thread:
 
@@ -202,13 +296,16 @@ tab for the **whole** send. See
 
 | Symptom | Likely cause |
 | --- | --- |
-| Tool result `CODE_INTERPRETER_SANDBOX_URL is not set` | Env missing on the ChatHub container |
+| `yaml: did not find expected '-' indicator` | Mixed `depends_on` list and mapping; use only mappings |
+| Tool result `CODE_INTERPRETER_SANDBOX_URL is not set` | Keys missing in the ChatHub env file; recreate `lobe-chat` / `chathub` |
 | HTTP 401 | `CODE_INTERPRETER_SANDBOX_API_KEY` does not match sandbox `API_KEY` |
-| HTTP 503 / unreachable | Sandbox not healthy, wrong URL, or still installing dependencies |
+| HTTP 503 / unreachable | Sandbox not healthy, wrong URL host (use the Compose service name), or still installing dependencies |
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
-| `ImportError` | Package not in `/dependencies`; it is not installed per request |
-| Seccomp / syscall errors | C extension or `subprocess` not allowed in DifySandbox |
+| `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
+| Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
+| Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
+| Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox |
 
 With `CHATHUB_GENERATION_DEBUG=1`, a healthy CI turn shows
 `enqueue_persisted` → `sandbox_run_settled(outcome=ok)` → model continue.
