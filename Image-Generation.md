@@ -309,8 +309,11 @@ text-to-image generation.
   one resumes waiting. If Stop happened after the task id was saved but
   **before** the paid create ran, remount and reload do **not** start that
   generation automatically — the tile shows that it was stopped and waits for
-  **Retry**. **Retry** reuses an existing successful or still-running task; a
-  new (paid) generation is only started when you press Retry after Stop, or
+  **Retry**, including when the conversation save is interrupted. A later
+  image that you started after Stop, then lost to a tab crash before the
+  provider request, still resumes on reload. **Retry** reuses an existing successful
+  or still-running task; a new (paid) generation is only started when you press
+  Retry after Stop, or
   when the server itself reports the previous task failed. One deliberate
   exception: conversations brought in from a backup or import do not restart
   image generations on their own — such an image shows a short "could not be

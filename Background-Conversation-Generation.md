@@ -85,8 +85,10 @@ When a send does stay on the tab, the result is never silently lost:
   on iPhone/Safari, WebKit may abort the stream (`Load failed`) **before**
   those cards appear — stay until Prompt cards show, or send again. **Stop**
   is different from leave: a Stop after a task id is saved does **not** auto-
-  start that unpaid create when you reopen the topic. Press **Retry** on the
-  tile if you still want the image.
+  start that unpaid create when you reopen the topic, even if the conversation
+  save is interrupted. Press **Retry** on the tile if you still want the image.
+  A later image started after Stop that crashed before the provider request
+  still resumes on reload.
 - If that reply asked for a tool **or** a Knowledge Base / RAG search, the
   **same tab keeps going** after you switch topics: HTTP MCP, built-in tools
   (web search, code interpreter, and similar), and KB retrieval finish, then
