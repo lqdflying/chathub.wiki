@@ -14,9 +14,9 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Chat Router**                    | `CHATHUB_DEBUG=1`                             | Message routing timing                                                     | Yes                  |
 | **MCP OAuth**                      | `DEBUG=lobe-mcp:oauth-service`                | OAuth flow status                                                          | Yes                  |
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
-| **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured image submission, dispatch, provider, upload, and task state    | Yes                  |
+| **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured `/image` workspace submission, dispatch, provider, upload, and task state. Chat Image tool tiles use `CHATHUB_GENERATION_DEBUG`. | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
-| **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation | Yes |
+| **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -291,6 +291,10 @@ The core event chain includes `submission_accepted`, `batch_persisted`,
 `provider_call_started`, `provider_call_settled`, `transform_settled`,
 `upload_settled`, and `task_status_settled`.
 
+This switch is the **Image workspace** (`/image`) path. Chat Image tool tiles
+in a conversation (`lobe-image-designer`) emit `chat_image_*` events on
+`CHATHUB_GENERATION_DEBUG` instead.
+
 Safe records may include counts, dimensions, provider/model/task/batch hashes,
 HTTP status, media type, body classification, elapsed time, outcome, and
 bounded response fingerprints. Provider values are always represented by keyed
@@ -464,6 +468,7 @@ Key events:
 | `deferred_lane_resumed`   | client | Return to a browser-fallback topic (`resume_tools` / `resume_model` / `finalize` / `still_producing` / `loading_flat`). `still_producing` includes `chatLoading` / `toolsCalling` / `streamActive` / `pendingModelContinue` |
 | `tool_loop_continue` / `tool_loop_continue_skipped` | client | After MCP/tools settle, whether the model started the follow-up (`reason=no_resumable_tool` / `batch_gated` / `not_alive` / … plus outcome counts) |
 | `builtin_tool_settled` | client | A builtin (web search, code interpreter, DALL·E, …) finished. Uses the tool's conversation + deferred `spanId`, not the topic you clicked (`visible=false` after leave is OK) |
+| `chat_image_run_started` / `chat_image_item_settled` / `chat_image_run_settled` | client | Chat Image tool tiles on the same send `spanId` (`toolName=lobe-image-designer`). `visible=false` after leave is OK. Run `outcome`: `ok` / `partial` / `failed` / `no_origin` / `already_done` / `no_model` / `persist_unproven` / `not_current`. Item `outcome`: `attached` / `failed` / `not_current` / `persist_unproven` / `skipped`. Counts and hashes only — never prompts. |
 | `invalidate_preserved` | client | Topic/session switch kept vs aborted in-flight plugin / RAG / search / chat-loading ids (counts only) |
 | `rag_retrieve_settled` | client | Knowledge Base retrieve finished: `ok` / `empty` / `hard_cancelled` / `error` plus `chunkCount` |
 | `message_persist_skipped` | client | A message write returned before persisting (`hard_cancelled` = Stop; `not_visible` should be rare) |
@@ -488,6 +493,7 @@ Key events:
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
 | `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter sandbox HTTP run (counts, `provider`, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
 | `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
+| `chat_image_task_created` / `chat_image_task_rejected` | server | Chat Image billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated`). Hashed message/task ids only. |
 
 A healthy durable send shows, in order and sharing one `spanId`:
 `send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
@@ -529,6 +535,15 @@ Notes:
   `rag_retrieve_settled(outcome=hard_cancelled)` is Stop,
   not leave. `message_persist_skipped(reason=not_visible)` after leave is the
   persist-context regression; `hard_cancelled` is Stop.
+- Chat Image tool tiles: on the same `spanId`, a turn that actually started
+  generating should show `chat_image_run_started`, then
+  `chat_image_item_settled(outcome=attached)` per tile and
+  `chat_image_run_settled(outcome=ok)` (`visible=false` after you switch
+  topics is expected). Server `chat_image_task_created(outcome=inserted)` is
+  the billable insert. `fetch_stream_interrupted(errorKind=webkit_load_failed)`
+  with **no** `chat_image_run_started` means Safari aborted during Deep
+  Thinking before any cards appeared. `persist_unproven` or missing
+  `attached` after leave is a persist problem, not a Safari abort.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
 
@@ -900,7 +915,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | -------------------------------- | ------------------------------------ | --------------------------- |
 | Safe server diagnostics          | `CHATHUB_DEBUG=1`                    | Yes                         |
 | Tool + MCP lifecycle diagnostics | `CHATHUB_TOOLS_DEBUG=1` / `=verbose` | Yes (sanitized)             |
-| Image generation diagnostics     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
+| Image workspace diagnostics      | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Knowledge Base diagnostics       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose` | Yes (sanitized)          |
 | Durable generation send-path diagnostics | `CHATHUB_GENERATION_DEBUG=1`   | Yes (sanitized)             |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |

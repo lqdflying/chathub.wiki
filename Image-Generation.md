@@ -274,7 +274,9 @@ batch after the new submission is accepted.
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
 
 For production-safe server diagnostics, use `CHATHUB_IMAGE_DEBUG=1` as described
-in [Debug and Diagnostics](Debug-and-Diagnostics). Response diagnostics sample
+in [Debug and Diagnostics](Debug-and-Diagnostics) for the **Image workspace**.
+Chat Image tool tiles in a conversation use `CHATHUB_GENERATION_DEBUG=1`
+(`chat_image_*` events) instead. Response diagnostics sample
 the normal internal JSON read without cloning the response stream, and internal
 correlation headers are accepted only with the server bearer credential.
 Provider identifiers appear only as keyed hashes, and each async request has
@@ -315,3 +317,9 @@ text-to-image generation.
 - If one image fails, its card shows the error with a **Retry** button that
   regenerates only the failed image — successful images are kept and not
   re-generated.
+
+If Prompt cards appear and you switch topics, generation should keep going in
+that tab. If iPhone/Safari shows `Load failed` during Deep Thinking **before**
+any cards appear, send again — that is a WebKit abort, not a stuck tile.
+Operators diagnosing either case should enable `CHATHUB_GENERATION_DEBUG=1`
+(see [Debug and Diagnostics](Debug-and-Diagnostics)), not `CHATHUB_IMAGE_DEBUG`.
