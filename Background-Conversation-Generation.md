@@ -83,7 +83,10 @@ When a send does stay on the tab, the result is never silently lost:
 - Chat Image tool cards keep generating after you switch topics in the **same
   tab**: tiles attach to the original topic. If you leave during Deep Thinking
   on iPhone/Safari, WebKit may abort the stream (`Load failed`) **before**
-  those cards appear — stay until Prompt cards show, or send again.
+  those cards appear — stay until Prompt cards show, or send again. **Stop**
+  is different from leave: a Stop after a task id is saved does **not** auto-
+  start that unpaid create when you reopen the topic. Press **Retry** on the
+  tile if you still want the image.
 - If that reply asked for a tool **or** a Knowledge Base / RAG search, the
   **same tab keeps going** after you switch topics: HTTP MCP, built-in tools
   (web search, code interpreter, and similar), and KB retrieval finish, then

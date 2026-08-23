@@ -540,7 +540,11 @@ Notes:
   `chat_image_item_settled(outcome=attached)` per tile and
   `chat_image_run_settled(outcome=ok)` (`visible=false` after you switch
   topics is expected). Server `chat_image_task_created(outcome=inserted)` is
-  the billable insert. `fetch_stream_interrupted(errorKind=webkit_load_failed)`
+  the billable insert. Live creates copy the send `spanId` (`gd_…`) onto the
+  unresolved tile so a remount or reload can still join `chat_image_task_created`
+  after the in-memory deferred lane is gone. Filter with
+  `| where spanId == '<gd_...>'` — never join on raw task, message, or prompt
+  ids. `fetch_stream_interrupted(errorKind=webkit_load_failed)`
   with **no** `chat_image_run_started` means Safari aborted during Deep
   Thinking before any cards appeared. `persist_unproven` or missing
   `attached` after leave is a persist problem, not a Safari abort.

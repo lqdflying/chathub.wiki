@@ -303,13 +303,17 @@ text-to-image generation.
   durably on the server before it appears in the chat.
 - Each image remembers its background task, and the task id is saved with the
   message **before** the generation request is even sent — so navigating away,
-  reloading, or closing the tab mid-generation cannot orphan it. Opening that
-  conversation again picks the task back up: a finished image is filled in and
-  a still-running one resumes waiting. **Retry** reuses an existing successful
-  or still-running task; a new (paid) generation is only started when the
-  server itself reports the previous task failed. One deliberate exception:
-  conversations brought in from a backup or import do not restart image
-  generations on their own — such an image shows a short "could not be
+  reloading, or closing the tab mid-generation cannot orphan a task that was
+  already submitted. Opening that conversation again picks a **running or
+  finished** task back up: a finished image is filled in and a still-running
+  one resumes waiting. If Stop happened after the task id was saved but
+  **before** the paid create ran, remount and reload do **not** start that
+  generation automatically — the tile shows that it was stopped and waits for
+  **Retry**. **Retry** reuses an existing successful or still-running task; a
+  new (paid) generation is only started when you press Retry after Stop, or
+  when the server itself reports the previous task failed. One deliberate
+  exception: conversations brought in from a backup or import do not restart
+  image generations on their own — such an image shows a short "could not be
   verified" note and waits for you to press **Retry**, so restoring old chats
   can never silently start new paid generations.
 - If no image model is enabled, the tool shows a clear "no image model" message
