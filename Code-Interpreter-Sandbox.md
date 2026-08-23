@@ -275,9 +275,13 @@ real `subprocess` hangs until the 60s timeout. ChatHub also stubs
 thread, and points fontconfig at an empty session-dir config
 ([fonts-conf `FONTCONFIG_FILE`](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html)).
 A retry after a 60s `import pyplot` timeout is not a font-cache rebuild — it
-will hang again. Bundled matplotlib fonts still work. You do not need to set
+will hang again. `import matplotlib` can succeed while `import pyplot` hangs
+inside `font_manager.FontManager` (`threading.Timer.start` without `clone3`,
+or `Path.unlink` on the font-cache lock after the scan). ChatHub no-ops
+`threading.Timer` and `unlink` for that. Bundled matplotlib fonts still work. You do not need to set
 those variables in the Python snippet. Guest `subprocess` / `os.system`
-cannot start binaries.
+cannot start binaries. Guest `os.remove` / `unlink` are ignored (Dify would
+kill the process).
 
 The workdir is created in Dify **`preload`**, which runs as **root before**
 chroot, seccomp, and setuid. Guest Python cannot `os.makedirs` / `os.chdir` /
@@ -340,7 +344,7 @@ tab for the **whole** send. See
 | HTTP 503 / unreachable | Sandbox not healthy, wrong URL host (use the Compose service name), or still installing dependencies |
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
-| Timeout at ~60s after `import matplotlib.pyplot`, empty stdout | Hang, not a font-cache warmup. Do **not** retry the same snippet. `import matplotlib` can succeed while `import pyplot` blocks: pyplot loads Agg → `font_manager` ([pyplot `switch_backend`](https://github.com/matplotlib/matplotlib/blob/v3.11.1/lib/matplotlib/pyplot.py)). Confirm ChatHub is actually `1.0.27-canary.23+` with `docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q lobe-chat)"` (not `printenv NEXT_PUBLIC_APP_TAG`). If the image already stubs `Popen` and it still hangs, the spawn is C-level (`clone3` / fontconfig / OpenBLAS). Recreate **ChatHub** on the image that also stubs `os.fork`/`posix_spawn` and sets `OMP_NUM_THREADS=1`. Leave the sidecar as-is unless you are dropping `435` (`clone3`) from `ALLOWED_SYSCALLS` (turns the hang into a fast SIGSYS; retest `import pandas`). |
+| Timeout at ~60s after `import matplotlib.pyplot`, empty stdout | Hang, not a font-cache warmup. Do **not** retry the same snippet. `import matplotlib` can succeed while `import pyplot` blocks in `FontManager` (a `threading.Timer` when `clone3` is not allowed, or `unlink` of the matplotlib lock file which Dify kills). Confirm ChatHub is actually `1.0.27-canary.24+` with `docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q lobe-chat)"` (not `printenv NEXT_PUBLIC_APP_TAG`). |
 | `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
 | `Sandbox could not create an isolated working directory.` | (1) Sidecar missing `ENABLE_PRELOAD=true`. Dify 0.2.10+ strips HTTP `preload` by default, so ChatHub’s mkdir never runs. Add the env, recreate **`code-interpreter`**, wait for `python dependencies sandbox initialized`, then retry. ChatHub does not need a new image if it already sends `preload`. (2) ChatHub image still mkdir’s **after** seccomp. Recreate **ChatHub** on an image that creates the workdir in Dify `preload`. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200). |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
