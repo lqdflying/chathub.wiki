@@ -267,12 +267,17 @@ mount a shared `/mnt/data` volume; that would mix files across pooled UIDs
 `MPL_IGNORE_SYSTEM_FONTS` is required for plots, not a speed tweak.
 Matplotlib’s `import pyplot` otherwise runs `fc-list`
 ([font_manager.py](https://github.com/matplotlib/matplotlib/blob/v3.11.1/lib/matplotlib/font_manager.py)).
-The sandbox cannot `execve`. If `clone3`/`pipe2` are allowed, a real
-`subprocess` hangs until the 60s timeout. ChatHub also stubs
-`subprocess.Popen` so that fails immediately with `FileNotFoundError`.
-Bundled matplotlib fonts still work. You do not need to set those variables
-in the Python snippet. Guest `subprocess` / `os.system` cannot start
-binaries.
+The sandbox cannot `execve`. If `clone3`/`pipe2`/`posix_spawn` are allowed, a
+real `subprocess` hangs until the 60s timeout. ChatHub also stubs
+`subprocess.Popen`, `os.fork`, `os.posix_spawn`, and
+`_posixsubprocess.fork_exec` so those fail immediately with
+`FileNotFoundError`, forces `MPLBACKEND=Agg`, pins OpenBLAS/OpenMP to one
+thread, and points fontconfig at an empty session-dir config
+([fonts-conf `FONTCONFIG_FILE`](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html)).
+A retry after a 60s `import pyplot` timeout is not a font-cache rebuild — it
+will hang again. Bundled matplotlib fonts still work. You do not need to set
+those variables in the Python snippet. Guest `subprocess` / `os.system`
+cannot start binaries.
 
 The workdir is created in Dify **`preload`**, which runs as **root before**
 chroot, seccomp, and setuid. Guest Python cannot `os.makedirs` / `os.chdir` /
@@ -335,7 +340,7 @@ tab for the **whole** send. See
 | HTTP 503 / unreachable | Sandbox not healthy, wrong URL host (use the Compose service name), or still installing dependencies |
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
-| Timeout at ~60s after `import matplotlib.pyplot`, empty stdout | ChatHub image still actually `Popen`s `fc-list` (or another binary). Dify can `clone3`/`pipe2` but not `execve`, so the parent waits until abort. Recreate **ChatHub** on an image that stubs `subprocess.Popen` and sets `MPL_IGNORE_SYSTEM_FONTS=1`. Sidecar `ALLOWED_SYSCALLS` and env-only canary.21 do not fix this hang. Confirm the image with `docker inspect` (not `printenv NEXT_PUBLIC_APP_TAG`; that build arg is not a runtime env). |
+| Timeout at ~60s after `import matplotlib.pyplot`, empty stdout | Hang, not a font-cache warmup. Do **not** retry the same snippet. `import matplotlib` can succeed while `import pyplot` blocks: pyplot loads Agg → `font_manager` ([pyplot `switch_backend`](https://github.com/matplotlib/matplotlib/blob/v3.11.1/lib/matplotlib/pyplot.py)). Confirm ChatHub is actually `1.0.27-canary.23+` with `docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q lobe-chat)"` (not `printenv NEXT_PUBLIC_APP_TAG`). If the image already stubs `Popen` and it still hangs, the spawn is C-level (`clone3` / fontconfig / OpenBLAS). Recreate **ChatHub** on the image that also stubs `os.fork`/`posix_spawn` and sets `OMP_NUM_THREADS=1`. Leave the sidecar as-is unless you are dropping `435` (`clone3`) from `ALLOWED_SYSCALLS` (turns the hang into a fast SIGSYS; retest `import pandas`). |
 | `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
 | `Sandbox could not create an isolated working directory.` | (1) Sidecar missing `ENABLE_PRELOAD=true`. Dify 0.2.10+ strips HTTP `preload` by default, so ChatHub’s mkdir never runs. Add the env, recreate **`code-interpreter`**, wait for `python dependencies sandbox initialized`, then retry. ChatHub does not need a new image if it already sends `preload`. (2) ChatHub image still mkdir’s **after** seccomp. Recreate **ChatHub** on an image that creates the workdir in Dify `preload`. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200). |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
