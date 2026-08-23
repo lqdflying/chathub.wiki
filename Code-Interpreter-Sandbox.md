@@ -279,7 +279,9 @@ will hang again. `import matplotlib` can succeed while `import pyplot` hangs
 inside `font_manager.FontManager` (`threading.Timer.start` without `clone3`,
 or `Path.unlink` on the font-cache lock after the scan). ChatHub no-ops
 `threading.Timer` and `unlink` for that. Bundled matplotlib fonts still work. You do not need to set
-those variables in the Python snippet. Guest `subprocess` / `os.system`
+those variables in the Python snippet. `plt.show()` saves each open figure as
+`plot_N.png` and closes it (matplotlib’s Agg `show` is otherwise a no-op).
+Guest `subprocess` / `os.system`
 cannot start binaries. Guest `os.remove` / `unlink` are ignored (Dify would
 kill the process).
 
@@ -291,8 +293,10 @@ on `chdir`/`unlink`
 Dify **0.2.10+ discards** `preload` unless the sidecar sets
 `ENABLE_PRELOAD=true`
 ([python.go](https://github.com/langgenius/dify-sandbox/blob/0.2.15/internal/service/python.go)).
-ChatHub patches `open` and `getcwd` so relative paths still land in that
-directory. Leftover `chathub-ci-*` dirs are not deleted (unlink is blocked);
+ChatHub patches `open`, `io.open`, and `getcwd` so relative paths still land in that
+directory. Stdlib `zipfile` (xlsx/docx/pptx/ods) calls `io.open`, which is only
+an alias for builtin `open` at interpreter start — patching `open` alone leaves
+those writes on the unwritable jail root (`PermissionError`). Leftover `chathub-ci-*` dirs are not deleted (unlink is blocked);
 recreate the sidecar if you need to reclaim space.
 
 Any **chat attachment** on that topic is copied (images included), not
@@ -345,6 +349,7 @@ tab for the **whole** send. See
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
 | Timeout at ~60s after `import matplotlib.pyplot`, empty stdout | Hang, not a font-cache warmup. Do **not** retry the same snippet. `import matplotlib` can succeed while `import pyplot` blocks in `FontManager` (a `threading.Timer` when `clone3` is not allowed, or `unlink` of the matplotlib lock file which Dify kills). Confirm ChatHub is actually `1.0.27-canary.24+` with `docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q lobe-chat)"` (not `printenv NEXT_PUBLIC_APP_TAG`). |
+| `PermissionError` writing `.xlsx` / `.docx` / `.pptx` / `.ods` | ChatHub image still patches builtin `open` only. Recreate **ChatHub** on an image that also patches `io.open` (zipfile). Sidecar packages can be fine. |
 | `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
 | `Sandbox could not create an isolated working directory.` | (1) Sidecar missing `ENABLE_PRELOAD=true`. Dify 0.2.10+ strips HTTP `preload` by default, so ChatHub’s mkdir never runs. Add the env, recreate **`code-interpreter`**, wait for `python dependencies sandbox initialized`, then retry. ChatHub does not need a new image if it already sends `preload`. (2) ChatHub image still mkdir’s **after** seccomp. Recreate **ChatHub** on an image that creates the workdir in Dify `preload`. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200). |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
