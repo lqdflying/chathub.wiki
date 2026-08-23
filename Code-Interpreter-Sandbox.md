@@ -35,7 +35,7 @@ Do not invent fields. Pin **`langgenius/dify-sandbox:0.2.15`**.
 | Health | `GET /health` (no auth) → `ok` |
 | Run | `POST /v1/sandbox/run` |
 | Auth | Header `X-Api-Key` equal to the sandbox `API_KEY` |
-| Body | `{ "language": "python3", "code": "...", "preload": "", "enable_network": true }` |
+| Body | `{ "language": "python3", "code": "...", "preload": "<ChatHub mkdir>", "enable_network": true }` |
 | Transport OK | HTTP 200 and envelope `code === 0` ([Dify client](https://github.com/langgenius/dify/blob/main/api/core/helper/code_executor/code_executor.py)) |
 | Execution failure | `data.error` is stderr; ChatHub still continues the model |
 | Default listen | port `8194` (`SANDBOX_PORT`) |
@@ -251,11 +251,19 @@ sandbox limit, not a ChatHub bug.
 
 ChatHub creates a **per-run** directory `/tmp/chathub-ci-<token>` (mode `0700`)
 inside the sandbox chroot, writes conversation files there, sets
-`MPLBACKEND=Agg`, runs the user program, then collects outputs and removes the
-directory. Graphile does not need the tab for that. After DifySandbox
-`Chroot(".")`, guest `/tmp` is the sidecar’s
-`/var/sandbox/sandbox-python/tmp`. Do **not** mount a shared `/mnt/data`
-volume; that would mix files across pooled UIDs (10,000–10,999).
+`MPLBACKEND=Agg`, runs the user program, then collects outputs. Graphile does
+not need the tab for that. After DifySandbox `Chroot(".")`, guest `/tmp` is the
+sidecar’s `/var/sandbox/sandbox-python/tmp`. Do **not** mount a shared
+`/mnt/data` volume; that would mix files across pooled UIDs (10,000–10,999).
+
+The workdir is created in Dify **`preload`**, which runs as **root before**
+chroot, seccomp, and setuid. Guest Python cannot `os.makedirs` / `os.chdir` /
+`os.remove`: Dify 0.2.15 returns errno for `mkdir` and **kills** the process
+on `chdir`/`unlink`
+([syscalls_amd64.go](https://github.com/langgenius/dify-sandbox/blob/0.2.15/internal/static/python_syscall/syscalls_amd64.go)).
+ChatHub patches `open` and `getcwd` so relative paths still land in that
+directory. Leftover `chathub-ci-*` dirs are not deleted (unlink is blocked);
+recreate the sidecar if you need to reclaim space.
 
 Any **chat attachment** on that topic is copied (images included), not
 Excel-only. Knowledge Base files are MarkItDown/RAG only unless also attached
@@ -303,6 +311,7 @@ tab for the **whole** send. See
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
 | `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
+| `Sandbox could not create an isolated working directory.` | ChatHub image still mkdir’s **after** seccomp. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200, first-run log `sandbox UID passwd entries created`). Recreate **ChatHub** (`lobe-chat`) on an image that creates the workdir in Dify `preload`. Do not recreate only `code-interpreter`. |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
 | Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
 | Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox |
