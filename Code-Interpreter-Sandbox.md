@@ -57,7 +57,8 @@ Do **not** publish a host port; ChatHub reaches the sandbox on the Compose
 network only.
 
 You do not need Dify’s `config.yaml`. The image reads `API_KEY`,
-`WORKER_TIMEOUT`, `ENABLE_NETWORK`, and `GIN_MODE` from the environment.
+`WORKER_TIMEOUT`, `ENABLE_NETWORK`, `ENABLE_PRELOAD`, and `GIN_MODE` from the
+environment.
 
 ### `code-interpreter.env`
 
@@ -68,6 +69,11 @@ GIN_MODE=release
 # Upstream default is 15s. ChatHub Code Interpreter is 60s.
 WORKER_TIMEOUT=60
 ENABLE_NETWORK=true
+# Required. Dify 0.2.10+ ignores HTTP preload unless this is true
+# (default false). ChatHub creates the per-run 0700 workdir in preload,
+# which runs as root before seccomp. ChatHub generates that script
+# (mkdir + chown only); it never puts model or user code there.
+ENABLE_PRELOAD=true
 ```
 
 ### ChatHub env (`lobe.env` or Compose `environment:`)
@@ -261,6 +267,9 @@ chroot, seccomp, and setuid. Guest Python cannot `os.makedirs` / `os.chdir` /
 `os.remove`: Dify 0.2.15 returns errno for `mkdir` and **kills** the process
 on `chdir`/`unlink`
 ([syscalls_amd64.go](https://github.com/langgenius/dify-sandbox/blob/0.2.15/internal/static/python_syscall/syscalls_amd64.go)).
+Dify **0.2.10+ discards** `preload` unless the sidecar sets
+`ENABLE_PRELOAD=true`
+([python.go](https://github.com/langgenius/dify-sandbox/blob/0.2.15/internal/service/python.go)).
 ChatHub patches `open` and `getcwd` so relative paths still land in that
 directory. Leftover `chathub-ci-*` dirs are not deleted (unlink is blocked);
 recreate the sidecar if you need to reclaim space.
@@ -311,7 +320,7 @@ tab for the **whole** send. See
 | Timeout at ~15s | Sandbox `WORKER_TIMEOUT` still at the upstream default |
 | Timeout at ~60s | User code exceeded ChatHub `CODE_INTERPRETER_TIMEOUT` |
 | `ImportError` / `No module named 'pandas'` | Empty requirements, pip not finished, or missing `sandbox initialized` |
-| `Sandbox could not create an isolated working directory.` | ChatHub image still mkdir’s **after** seccomp. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200, first-run log `sandbox UID passwd entries created`). Recreate **ChatHub** (`lobe-chat`) on an image that creates the workdir in Dify `preload`. Do not recreate only `code-interpreter`. |
+| `Sandbox could not create an isolated working directory.` | (1) Sidecar missing `ENABLE_PRELOAD=true`. Dify 0.2.10+ strips HTTP `preload` by default, so ChatHub’s mkdir never runs. Add the env, recreate **`code-interpreter`**, wait for `python dependencies sandbox initialized`, then retry. ChatHub does not need a new image if it already sends `preload`. (2) ChatHub image still mkdir’s **after** seccomp. Recreate **ChatHub** on an image that creates the workdir in Dify `preload`. Sidecar can look healthy (`GET /health` 200, `POST /v1/sandbox/run` 200). |
 | Health `Healthy` but first run fails | `/health` is not pip-complete; wait for `python dependencies sandbox initialized` |
 | Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
 | Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox |
