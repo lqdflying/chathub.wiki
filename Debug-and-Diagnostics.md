@@ -548,6 +548,11 @@ Notes:
   with **no** `chat_image_run_started` means Safari aborted during Deep
   Thinking before any cards appeared. `persist_unproven` or missing
   `attached` after leave is a persist problem, not a Safari abort.
+  `chat_image_run_settled(outcome=ok, attachedCount=N)` while the topic still
+  shows Prompt-only cards means a later message refresh dropped `imageId`
+  (overlapping `getMessages` / focus revalidate). Current builds merge those
+  ids on fetch and adopt the finished file from the deterministic task id on
+  remount without creating a new paid task.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
 

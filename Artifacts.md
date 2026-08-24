@@ -7,10 +7,15 @@ dedicated **Artifacts** tab on mobile. Open it directly at `/artifacts`.
 ## What appears here
 
 The gallery is scoped to the active account and contains successful generated
-image files recorded by the server. It does not contain ordinary uploads or
-temporary generation thumbnails. Use the name search, newest/oldest sort, and
-pagination controls to find an image. Select an image to preview it or use the
-download action on its card.
+image files recorded by the server, including pictures created from the in-chat
+**Image** tool. It does not contain ordinary uploads or temporary generation
+thumbnails. Use the name search, newest/oldest sort, and pagination controls
+to find an image. Select an image to preview it or use the download action on
+its card.
+
+If a chat topic still shows Prompt text after the same pictures appear here,
+reopen that topic. Current ChatHub builds attach the stored file back onto the
+chat cards without generating again.
 
 Artifacts are independent of Image Topics. Removing a topic or cleaning Image
 history does not remove the generated files shown here.
