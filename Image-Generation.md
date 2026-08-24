@@ -339,9 +339,12 @@ text-to-image generation.
   re-generated.
 
 If Prompt cards appear and you switch topics, generation should keep going in
-that tab. Finished pictures are also stored in [Artifacts](Artifacts). If
-**Retry** is still running, leave this tab on the topic until the picture
-appears. If the topic still shows only the Prompt text after the files appear
+that tab — leaving a topic is not Stop. Open or return to the topic once so a
+Prompt-only card can attach a finished file or join a still-running Retry;
+after that, switching topics does not stop the in-tab poll. Keep the **browser
+tab** open until the picture appears (closing the tab stops in-chat Image
+generation). Finished pictures are also stored in [Artifacts](Artifacts). If
+the topic still shows only the Prompt text after the files appear
 in Artifacts, upgrade to a current ChatHub image — each chat card should pick
 up **its** finished file without generating again, including after you reopen
 the topic. Several prompts in one tool call are not matched by Artifacts list
