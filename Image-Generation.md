@@ -271,7 +271,7 @@ batch after the new submission is accepted.
 | An Image Topic title displays with surrounding `**` markers | Upgrade to a current ChatHub image. New titles are normalized before saving, and historical Markdown-wrapped titles are displayed as plain text. |
 | Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
 | `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
-| Prompt cards in chat, pictures only in Artifacts | Upgrade to a current ChatHub image. Current versions keep the file id on the chat tile when a later message refresh is stale, attach the saved Artifacts file for **that prompt** (even if the background task row is gone), and show it without requiring a topic reopen. A topic with several prompts does **not** assign Artifacts pictures by gallery or list order. If a card is still only Prompt text after that image, press **Retry**. |
+| Prompt cards in chat, pictures only in Artifacts | Upgrade to a current ChatHub image. Current versions keep the file id on the chat tile when a later message refresh is stale and attach the saved Artifacts file for **that prompt**. If **Retry** is still running, leave the topic open in this tab until the picture appears. A topic with several prompts does **not** assign Artifacts pictures by gallery or list order. If a card is still only Prompt text after that image, press **Retry**. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
 
 For production-safe server diagnostics, use `CHATHUB_IMAGE_DEBUG=1` as described
@@ -339,12 +339,13 @@ text-to-image generation.
   re-generated.
 
 If Prompt cards appear and you switch topics, generation should keep going in
-that tab. Finished pictures are also stored in [Artifacts](Artifacts). If the
-topic still shows only the Prompt text after the files appear there, upgrade
-to a current ChatHub image — each chat card should pick up **its** finished
-file without generating again, including after you reopen the topic. Several
-prompts in one tool call are not matched by Artifacts list order. If a card is
-still Prompt-only on that image, press **Retry**. If iPhone/Safari
+that tab. Finished pictures are also stored in [Artifacts](Artifacts). If
+**Retry** is still running, leave this tab on the topic until the picture
+appears. If the topic still shows only the Prompt text after the files appear
+in Artifacts, upgrade to a current ChatHub image — each chat card should pick
+up **its** finished file without generating again, including after you reopen
+the topic. Several prompts in one tool call are not matched by Artifacts list
+order. If a card is still Prompt-only on that image, press **Retry**. If iPhone/Safari
 shows `Load failed` during Deep Thinking **before** any cards appear, send again
 — that is a WebKit abort, not a stuck tile.
 Operators diagnosing either case should enable `CHATHUB_GENERATION_DEBUG=1`
