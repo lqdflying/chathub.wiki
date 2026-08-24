@@ -86,10 +86,11 @@ When a send does stay on the tab, the result is never silently lost:
   those cards appear — stay until Prompt cards show, or send again. **Stop**
   is different from leave: a Stop after a task id is saved does **not** auto-
   start that unpaid create when you reopen the topic, including on another
-  device and when the conversation save is interrupted (a cancelled
-  placeholder is stored for that unpaid id). If the server never received Stop
-  and this browser could not store the stop id, reopen can still recover as a
-  crash; press **Retry** only if you still want the image. A later image
+  device and when the conversation save is interrupted. The cancelled
+  placeholder is written as soon as you press Stop, without waiting for the
+  rest of the conversation to finish cancelling. If the server never received
+  Stop and this browser could not store the stop id, reopen can still recover
+  as a crash; press **Retry** only if you still want the image. A later image
   started after Stop that crashed before the provider request still resumes on
   reload.
 - If that reply asked for a tool **or** a Knowledge Base / RAG search, the
