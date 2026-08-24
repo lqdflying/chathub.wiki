@@ -18,7 +18,9 @@ upgrade to a current ChatHub image. Current builds attach the stored file back
 onto **that prompt's** chat card without generating again, including when you
 reopen the topic. Open the topic once so reconciliation can start; after that,
 switching topics does not Stop a still-running Retry. Keep the **browser tab**
-open until the picture appears. Artifacts order is not the prompt order:
+open to see the card attach as soon as the file is ready. Closing the tab
+stops that wait, not the submitted server task — reopen the topic to adopt the
+finished picture. Artifacts order is not the prompt order:
 a tool call with more than one prompt attaches each file by its saved
 generation, not by the gallery list. If a card is still Prompt-only after that
 image, use **Retry** on the chat tile.
