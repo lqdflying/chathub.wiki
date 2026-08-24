@@ -14,8 +14,10 @@ to find an image. Select an image to preview it or use the download action on
 its card.
 
 If a chat topic still shows Prompt text after the same pictures appear here,
-reopen that topic. Current ChatHub builds attach the stored file back onto the
-chat cards without generating again.
+upgrade to a current ChatHub image. Current builds attach the stored file back
+onto the chat cards without generating again, including when you reopen the
+topic. If a card is still Prompt-only after that image, use **Retry** on the
+chat tile.
 
 Artifacts are independent of Image Topics. Removing a topic or cleaning Image
 history does not remove the generated files shown here.

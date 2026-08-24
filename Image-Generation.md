@@ -271,7 +271,7 @@ batch after the new submission is accepted.
 | An Image Topic title displays with surrounding `**` markers | Upgrade to a current ChatHub image. New titles are normalized before saving, and historical Markdown-wrapped titles are displayed as plain text. |
 | Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
 | `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
-| Prompt cards in chat, pictures only in Artifacts | Upgrade to a current ChatHub image and reopen that topic. Current versions keep the file id on the chat tile when a later message refresh is stale, and they fill in a finished picture from the saved generation task without billing again. |
+| Prompt cards in chat, pictures only in Artifacts | Upgrade to a current ChatHub image. Current versions keep the file id on the chat tile when a later message refresh is stale, attach the Artifacts file from the saved generation (even if the background task row is gone), and show it without requiring a topic reopen. If the tile is still only Prompt text after that image, press **Retry**. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |
 
 For production-safe server diagnostics, use `CHATHUB_IMAGE_DEBUG=1` as described
@@ -340,9 +340,10 @@ text-to-image generation.
 
 If Prompt cards appear and you switch topics, generation should keep going in
 that tab. Finished pictures are also stored in [Artifacts](Artifacts). If the
-topic still shows only the Prompt text after the files appear there, reopen the
-topic (or upgrade if this ChatHub image predates the tile-id merge) — the chat
-cards should pick the finished files up without generating again. If iPhone/Safari
+topic still shows only the Prompt text after the files appear there, upgrade
+to a current ChatHub image — the chat cards should pick the finished files up
+without generating again, including after you reopen the topic. If a card is
+still Prompt-only on that image, press **Retry**. If iPhone/Safari
 shows `Load failed` during Deep Thinking **before** any cards appear, send again
 — that is a WebKit abort, not a stuck tile.
 Operators diagnosing either case should enable `CHATHUB_GENERATION_DEBUG=1`
