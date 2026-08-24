@@ -323,7 +323,10 @@ text-to-image generation.
   resumes on reload. **Retry** reuses an existing successful
   or still-running task; a new (paid) generation is only started when you press
   Retry after Stop, or
-  when the server itself reports the previous task failed. One deliberate
+  when the server itself reports the previous task failed. If Image tiles
+  already show a generic server error (`PRECONDITION_FAILED`) from an earlier
+  build, press **Retry** — that resubmits the same unpaid id and does not
+  double-bill a task that never started. One deliberate
   exception: conversations brought in from a backup or import do not restart
   image generations on their own — such an image shows a short "could not be
   verified" note and waits for you to press **Retry**, so restoring old chats

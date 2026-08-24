@@ -493,7 +493,7 @@ Key events:
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
 | `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter sandbox HTTP run (counts, `provider`, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
 | `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
-| `chat_image_task_created` / `chat_image_task_rejected` | server | Chat Image billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated` / `stopped` / `conflict`). `stopped` is only a `ChatImageTaskCancelled` placeholder — a duplicate create against a generic provider/task error is `created` (`idempotent`) and does not dispatch. Hashed message/task ids only. |
+| `chat_image_task_created` / `chat_image_task_rejected` | server | Chat Image billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated` / `unproven` / `stopped` / `conflict`). `unproven` is a UUID that does not derive from this request's principal aliases (`user:<raw>` / mapped `user:<userId>` / `local` / `anonymous` / `guest`) plus message/index/attempt. `scopeKind` on create is `canonical` / `mapped` / `local` / `anonymous` / `guest`; on `unproven` it is `none`. `stopped` is only a `ChatImageTaskCancelled` placeholder — a duplicate create against a generic provider/task error is `created` (`idempotent`) and does not dispatch. Hashed message/task ids only. |
 
 A healthy durable send shows, in order and sharing one `spanId`:
 `send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
