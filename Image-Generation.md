@@ -138,7 +138,9 @@ For durable generated-image browsing, use the top-level
 [Artifacts](Artifacts) gallery. Artifacts remain available after an Image Topic
 is removed. The Image Topics overflow menu also provides manual history
 [housekeeping](Artifacts#housekeep-image-history), which removes topic records
-and disposable history media while preserving the generated originals.
+and disposable history media while preserving the generated originals. Delete
+those originals from [Artifacts](Artifacts) with **Select this page** and
+**Delete**; housekeeping still does not remove them.
 
 ## Manage results and reference images
 

@@ -10,8 +10,17 @@ The gallery is scoped to the active account and contains successful generated
 image files recorded by the server, including pictures created from the in-chat
 **Image** tool. It does not contain ordinary uploads or temporary generation
 thumbnails. Use the name search, newest/oldest sort, and pagination controls
-to find an image. Select an image to preview it or use the download action on
-its card.
+to find an image. The gallery shows 20 images per page and keeps the pager
+visible even when there is only one page. Each card uses the image's stored
+width and height instead of a square frame. Select an image to preview it or
+use the download action on its card.
+
+Use **Select this page** and **Delete** to remove selected images on the current
+page. That permanently deletes the generated original, including the stored
+file when nothing else references it. Matching Image history records and chat
+Image-tool attachments for those files are also removed. Image Topics
+housekeeping still does not delete Artifacts files. There is no wipe-all
+action; only the current page can be selected at once.
 
 If a chat topic still shows Prompt text after the same pictures appear here,
 upgrade to a current ChatHub image. Current builds attach the stored file back
