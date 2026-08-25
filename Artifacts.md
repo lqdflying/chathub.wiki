@@ -16,11 +16,14 @@ width and height instead of a square frame. Select an image to preview it or
 use the download action on its card.
 
 Use **Select this page** and **Delete** to remove selected images on the current
-page. That permanently deletes the generated original, including the stored
-file when nothing else references it. Matching Image history records and chat
-Image-tool attachments for those files are also removed. Image Topics
-housekeeping still does not delete Artifacts files. There is no wipe-all
-action; only the current page can be selected at once.
+page. That removes them from the gallery immediately, along with matching Image
+history records and chat Image-tool attachments. Originals and workspace
+thumbnails are deleted from object storage when nothing else references them.
+Storage cleanup is best-effort after the database commit, the same as Image
+history housekeeping: if cleanup fails, the images stay gone from Artifacts
+and cannot be retried from the gallery. Image Topics housekeeping still does
+not delete Artifacts files. There is no wipe-all action; only the current page
+can be selected at once.
 
 If a chat topic still shows Prompt text after the same pictures appear here,
 upgrade to a current ChatHub image. Current builds attach the stored file back

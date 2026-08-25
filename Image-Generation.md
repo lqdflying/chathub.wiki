@@ -140,7 +140,9 @@ is removed. The Image Topics overflow menu also provides manual history
 [housekeeping](Artifacts#housekeep-image-history), which removes topic records
 and disposable history media while preserving the generated originals. Delete
 those originals from [Artifacts](Artifacts) with **Select this page** and
-**Delete**; housekeeping still does not remove them.
+**Delete**; housekeeping still does not remove them. Gallery deletion also
+tries to remove unused workspace thumbnails from storage after the database
+commit.
 
 ## Manage results and reference images
 
