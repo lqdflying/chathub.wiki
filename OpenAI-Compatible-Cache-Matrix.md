@@ -2,6 +2,8 @@
 
 ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completions` and `/v1/responses`, but compatible gateways do not all use the same cache hints. Use this page as a settings checklist.
 
+The token-badge **Last response cache** percent is **not** this matrix. It is the provider usage on the latest assistant reply in the current topic. See [Memory & Context Compaction](Memory-and-Context-Compaction#token-badge-last-response-cache). The matrix below only controls which cache hints ChatHub sends on OpenAI-compatible requests.
+
 ## Quick Preset Checklist
 
 Backticked values are dropdown/select values. Built-in presets hide the detailed verified matrix; switch to `Custom` to expand every cache and Responses-parameter option for provider-probe testing.
