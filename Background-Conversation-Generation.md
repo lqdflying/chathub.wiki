@@ -43,6 +43,13 @@ the transcript is available, so a topic caught in that race no longer stays
 untitled. If the title still cannot be generated after the final retry, only
 the title job is marked failed — the chat reply itself is never affected.
 
+Background **memory compaction** is the opposite of that title-transcript race:
+an empty summary (for example a thinking model that spent the completion budget
+on hidden reasoning) fails that job once. ChatHub does not run Graphile's
+default eight retries on the same empty content. Chat history is unchanged;
+you can compact again after switching History Compress to a non-thinking model
+or sending more settled turns.
+
 ## What stays on the connected browser
 
 - Image-generation **chat tools** (DALL·E and similar), non-HTTP MCP, and
