@@ -45,16 +45,16 @@ Durable facts extracted from topic compaction summaries. ChatHub maintains this 
 
 Topic compaction is scoped to the topic rather than the assistant settings. Open its read-only viewer from the token-badge popover for the active topic, or from a summarized topic's menu. The viewer includes the summary, model tag, and copy/export action.
 
-### Token badge: last-response cache
+### Token badge: most recent reported cache
 
 The chat-input token badge popover (**Context usage & compaction**) has two independent numbers:
 
 - **Context details / Total Used** is a live tokenizer estimate of the **next request** (instructions, tools, memory, summary, sliced history, and the draft). The small **Used N** chip uses this estimate and is not colored by cache hits.
-- **Last response cache** is the provider-reported prompt-cache hit rate from the **latest completed assistant reply in this topic** that included cache fields (`cached` / `miss` / `write`). It is not a session average and not the next-request estimate above it.
+- **Most recent reported cache** is cached tokens divided by **all provider-reported input** from the latest assistant reply in this topic that included cache fields. A newer completed reply that reports only totals, or an in-flight placeholder, does **not** replace this number. The block shows the source model when that reply stored one. It is not a session average and not the next-request estimate above it.
 
 If no reply in the topic has reported cache counters yet, the block shows **No provider telemetry yet**. A first Anthropic write-only turn can show **0% hit** / **no hit yet** while cache is being created. This popover rate is also separate from the OpenAI-compatible [cache probe matrix](OpenAI-Compatible-Cache-Matrix) and from per-bubble generation details.
 
-**Compact now** and **View topic summary** still run topic compaction; they do not reset or recompute the last-response cache rate.
+**Compact now** and **View topic summary** still run topic compaction; they do not reset or recompute the reported cache rate.
 
 ## Short Setup Path
 
