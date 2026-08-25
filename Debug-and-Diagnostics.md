@@ -17,6 +17,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured `/image` workspace submission, dispatch, provider, upload, and task state. Chat Image tool tiles use `CHATHUB_GENERATION_DEBUG`. | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
+| **Topic compaction**               | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose`     | Why topic compaction ran or skipped (token-threshold vs message-count / daily / manual), estimated token parts, and the context-window number used | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -582,6 +583,77 @@ fields are re-sanitized server-side.
 Filter to one send with `| where spanId == '<gd_...>'`. If no records appear,
 verify the live container environment (`/proc/1/environ`) and recreate the
 container after changing the variable, as with the other switches.
+
+---
+
+## CHATHUB_COMPACTION_DEBUG (Server + Client — Topic Compaction, PII-Safe)
+
+A dedicated switch for **why topic compaction ran**. Token auto-compact does
+not compare the full topic to the vendor's advertised context window. It
+compares a client estimate of the **sliced request** (system role, tools,
+assistant memory, history summary, sliced messages, input) to
+`enabledAiModels[].contextWindowTokens` for the active **chat** model card
+(including user overrides; OpenAI-compatible cards are forced to 258k). The
+80% high-watermark gate applies only to `token_threshold`. `message_count`
+(history overflow after a browser turn), `scheduled` (daily topic note), and
+`manual` (**Compact now**) ignore that gate and can compact a short chat.
+
+`CHATHUB_GENERATION_DEBUG` already logs Graphile `kind=memory_compaction`
+`execute_started` / `execute_settled`. It does **not** log client
+`not_needed` / `ineligible` outcomes, estimate parts, or the window used.
+This switch fills that gap. It does not change when compaction runs.
+
+```bash
+CHATHUB_COMPACTION_DEBUG=1       # safe metadata
+CHATHUB_COMPACTION_DEBUG=verbose # safe set plus flag booleans
+```
+
+### Values
+
+| Value                        | Effect                                          |
+| ---------------------------- | ----------------------------------------------- |
+| unset / `0` / `off`          | Off (default)                                   |
+| `1` / `true` / `on` / `safe` | Safe structured metadata events                 |
+| `verbose` / `2`              | Same records plus compaction-flag booleans      |
+
+Set it as a container env var and recreate the service; no image rebuild is
+needed. The server flag is exposed as `GlobalServerConfig.compactionDebug`.
+The client also honors `localStorage['chathub.compactionDebug']` (`1`/`true`/`on`
+force-on; `0`/`false`/`off` force-off). Client events flush through
+`conversationGeneration.reportCompactionDebug` (not `reportClientDebug`) and
+are re-sanitized as untrusted input.
+
+### Events
+
+Records use `[chathub-compaction-debug:<event>] {JSON}` with `schemaVersion: 1`.
+A planner `spanId` (`cd_...`) is forwarded on durable enqueue so worker events
+join generation-debug enqueue/execute records.
+
+| Event             | Side   | Meaning |
+| ----------------- | ------ | ------- |
+| `watcher_armed`   | client | Token auto-compact watcher **scheduled** an attempt (not every 750ms skip). Includes `totalToken`, `maxTokens`, `highWatermark`, `ratio`, `knowledgeBaseToken`. The watcher ratio includes in-flight Knowledge Base tokens; the planner estimate does not. |
+| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, and estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`). |
+| `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
+
+### How to read “compacted before 80%”
+
+```apl
+['chathub'] | where debug_namespace == 'chathub-compaction-debug'
+| extend payload=parse_json(extract("(\\{.*\\})$", 1, ['message']))
+| extend event=tostring(debug_event), trigger=tostring(payload.trigger),
+  status=tostring(payload.status), reason=tostring(payload.reason),
+  ratio=todouble(payload.ratio), maxTokens=tolong(payload.maxTokens)
+```
+
+- `trigger=message_count` / `scheduled` / `manual` — expected; not an 80% bug
+- `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card (especially OpenAI-compatible 258k)
+- `memoryToken` or `historySummaryToken` dominating `totalToken` — memory/archives, not chat length
+- `watcher_armed.ratio` high then `planner_settled.reason=below_high_watermark` — RAG tokens on the watcher only
+
+Privacy: counts, ratios, and allowlisted labels only. Built-in model ids stay
+readable; custom ids are fingerprinted. Session/topic ids are hashed. Summary
+text, message content, and archives are never logged. The in-app
+`memoryDebugLog` strip is separate and is not copied into Axiom.
 
 ---
 
