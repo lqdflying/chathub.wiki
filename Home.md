@@ -53,3 +53,4 @@ ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It shi
 - **MCP OAuth 2.1** — auto-discovery, popup flow, server-side token injection
 - **Knowledge Base and RAG** — external OpenAI/Cohere/Voyage embeddings, explicit readiness, pgvector indexing, and supported-document filtering. [Setup and behavior](Knowledge-Base-and-RAG)
 - **Background conversation generation** — replies continue after you close the tab; Stop and destructive history actions cancel matching work. [Details](Background-Conversation-Generation)
+- **Pasted text cards** — large dumps collapse to a compact **PASTED** chip in the composer and a matching card in the topic; the model still receives the full text. [Details](Pasted-Text)
