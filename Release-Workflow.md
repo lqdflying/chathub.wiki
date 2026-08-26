@@ -6,7 +6,7 @@ ChatHub uses a canary → GA promotion workflow. Docker images are built on tag 
 
 ## Versioning
 
-- Version scheme: `v1.x.x` (ChatHub independent versioning, unrelated to upstream v1.x)
+- Version scheme: `v2.x.x` (ChatHub independent versioning, unrelated to upstream v1.x). Current GA is v2.0.0; the next canary is `v2.0.1-canary.N`.
 - GA tags: `v*.*.*` → pushes `lqdflying/chathub:X.Y.Z` and `:latest`
 - Canary tags: `v*.*.*-canary.*` → pushes `lqdflying/chathub:X.Y.Z-canary.N` (does not touch `:latest`)
 
