@@ -1,35 +1,18 @@
 # ChatHub
 
-A self-hosted, production-ready AI chat platform — built on [LobeChat](https://github.com/lobehub/lobe-chat), significantly extended for real-world self-hosted deployments.
+Self-hosted AI chat for Docker and PostgreSQL — a fork of [LobeChat](https://github.com/lobehub/lobe-chat) that grew into its own product. **Current GA is 2.0.**
 
-**Current GA is ChatHub 2.0.** ChatHub diverged from LobeChat at v3.0.0 and is maintained independently. It ships as a single Docker image targeting PostgreSQL deployments, adds built-in authentication that requires no external OAuth service, ships a broader model bank, and includes tools and sidecars not present upstream.
+v1.0.0 was a rebranded, self-hosted LobeChat (credentials login, Tools Hub, MCP OAuth, per-provider gear). 2.0 is the same Docker upgrade path, but the runtime contract changed: leave is not Stop, Knowledge Base has its own embedding keys, Python and MarkItDown are optional sidecars, and there is no Electron or browser-local database.
 
----
+Product story and deploy example: [repository README](https://github.com/lqdflying/chathub#readme). Full 1.0.0→2.0.0 write-up: [v2.0.0 release](https://github.com/lqdflying/chathub/releases/tag/v2.0.0). This page is the procedure index.
 
-## What's Different from Upstream LobeChat
-
-| Area                         | Upstream LobeChat                       | ChatHub                                                                                                                                                  |
-| ---------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deployment target            | Vercel / Docker / Desktop               | Docker + PostgreSQL only                                                                                                                                 |
-| Versioning                   | v1.x                                    | v2.x (ChatHub; unrelated to upstream)                                                                                                                    |
-| Browser login (no OAuth)     | Not supported                           | Username/password or token login page built-in                                                                                                           |
-| Chat generation              | In-tab request; closing the tab cancels | Background worker in PostgreSQL; closing the tab does not cancel. [Details](Background-Conversation-Generation)                                          |
-| Knowledge Base RAG           | Implicit provider defaults              | Dedicated external embeddings, pgvector HNSW search, readiness banner, and document-only ingestion. [Details](Knowledge-Base-and-RAG)                    |
-| Code Interpreter             | Not a first-class sidecar               | Optional DifySandbox sibling for Python that survives tab close. [Details](Code-Interpreter-Sandbox)                                                     |
-| Agent Skills                 | Marketplace / different contract        | Globally installed `SKILL.md` bundles with lazy `load_skill`. [Details](Skills)                                                                          |
-| Artifacts gallery            | Image workspace only                    | Account-scoped gallery of generated images, including in-chat Image tool output. [Details](Artifacts)                                                    |
-| Document conversion          | In-process loaders                      | Optional MarkItDown sidecar for structured Markdown before chunking. [Details](MarkItDown-Sidecar)                                                       |
-| Huge pastes                  | Full-bleed composer and topic           | Compact **PASTED** chips in the composer and matching topic cards. [Details](Pasted-Text)                                                                |
-| Model bank                   | Upstream releases                       | Extended: Claude 4.x, GPT-5.x, Gemini 3.x, Kimi K2.x/K3, MiniMax, DeepSeek, Zhipu GLM                                                                    |
-| Compatible gateways          | Generic OpenAI-compat                   | OpenAI-compatible and Anthropic-compatible with documented cache / auth matrices                                                                         |
-| Tools Hub                    | Not present                             | Built-in (Picbed, API Tester, Password Generator + extensible sidebar)                                                                                   |
-| Picbed                       | Not present                             | Image and video hosting with S3, auto URL copy                                                                                                           |
-| API Tester                   | Not present                             | Browser-based REST API client at `/tools/apitest`                                                                                                        |
-| Changelog page               | Enabled                                 | Disabled (skips external fetch at build time)                                                                                                            |
-| Mobile `Me` help shortcuts   | Changelog, Feedback, User Manual        | Removed from `Me`; destinations remain available elsewhere                                                                                               |
-| Topic memory / context UX    | Basic rolling summary                   | Assistance presets, token auto-compact, manual compact, daily opt-in, debug log, optional archives, **assistant-level memory** with cross-session rollup |
-| MCP plugin authentication    | API keys only                           | **OAuth 2.1 auto-discovery** (RFC 9728 + RFC 8414) with popup flow, server-side token storage                                                            |
-| Model gear (extendParams) UI | Single generic form                     | **Per-provider panels** (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek) with compact layout; MiniMax request trimming                                   |
+| | Upstream LobeChat | ChatHub 2.0 |
+| --- | --- | --- |
+| Deploy | Vercel / Docker / Desktop | Docker + PostgreSQL only |
+| Chat after you leave | Cancels with the tab | [Server worker continues](Background-Conversation-Generation) |
+| Knowledge embeddings | Implicit chat-provider defaults | [Dedicated RAG provider](Knowledge-Base-and-RAG) |
+| Code Interpreter | Not a first-class sidecar | [Optional DifySandbox sibling](Code-Interpreter-Sandbox) |
+| Client | Includes desktop / local DB editions | Browser and PWA against the server |
 
 ---
 
