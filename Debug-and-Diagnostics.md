@@ -474,7 +474,8 @@ Key events:
 | `rag_retrieve_settled` | client | Knowledge Base retrieve finished: `ok` / `empty` / `hard_cancelled` / `error` plus `chunkCount` |
 | `message_persist_skipped` | client | A message write returned before persisting (`hard_cancelled` = Stop; `not_visible` should be rare) |
 | `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
-| `event_dropped`           | client | Browser received an event it could not apply (`not_attached`, `stale_revision`); snapshot drops are throttled, `done`/`error` drops are always logged |
+| `event_dropped`           | client | Browser could not apply an event for an operation **this tab had attached** (`hadAttached=true`; `not_attached` / `stale_revision`). Snapshot/`status` drops are throttled per operation; `done`/`error` always log. SSE replay of other operations is not this event |
+| `event_drop_summary`      | client | Count of suppressed replay drops (`suppressedCount`, `notAttachedDone`, `distinctOps`). Flushed at 50 suppressed, SSE end, cursor reset, or tab hide |
 | `event_applied_terminal`  | client | A terminal (`done`/`error`) event was applied — proves end-to-end delivery |
 | `sse_client_stream_ended` / `sse_client_stream_failed` | client | SSE stream ended or failed; reconnect episode counter |
 | `sse_client_poll_failed`  | client | Fallback polling failed (first failure per episode only)            |
@@ -518,10 +519,13 @@ Notes:
   answer a different user turn than the one that triggered it.
 - "Server finished but the reply never appeared": look for
   `execute_settled(outcome=succeeded)` without a matching
-  `event_applied_terminal`. The gap is explained by `event_dropped` (browser
-  could not apply the event), `sse_client_stream_failed` /
-  `sse_client_poll_failed` (delivery broken), or the browser simply being
-  closed (the next `sync_summary` reattaches and refreshes).
+  `event_applied_terminal`. The gap is explained by
+  `event_dropped(hadAttached=true, type=done|error)` (this tab had attached
+  the operation and then could not apply the terminal event),
+  `sse_client_stream_failed` / `sse_client_poll_failed` (delivery broken), or
+  the browser simply being closed (the next `sync_summary` reattaches and
+  refreshes). High `event_drop_summary.suppressedCount` on reconnect is
+  expected SSE history replay, not a missing reply.
 - MCP/tools returned JSON but no summary: look for `call_tool_complete` (tools
   debug) then `tool_loop_continue` on the same generation `spanId`. If you
   instead see `tool_loop_continue_skipped` or `deferred_lane_resumed` stuck
