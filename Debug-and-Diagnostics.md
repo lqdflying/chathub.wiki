@@ -475,7 +475,7 @@ Key events:
 | `message_persist_skipped` | client | A message write returned before persisting (`hard_cancelled` = Stop; `not_visible` should be rare) |
 | `orphan_deleted`          | client | A stale `...` placeholder row was cleaned up (hash + age)          |
 | `event_dropped`           | client | Browser could not apply an event for an operation **this tab had attached** (`hadAttached=true`; `not_attached` / `stale_revision`). Snapshot/`status` drops are throttled per operation; `done`/`error` always log. SSE replay of other operations is not this event |
-| `event_drop_summary`      | client | Count of suppressed replay drops (`suppressedCount`, `notAttachedDone`, `distinctOps`). Flushed at 50 suppressed, SSE end, cursor reset, or tab hide |
+| `event_drop_summary`      | client | Count of suppressed replay drops (`suppressedCount`, `notAttachedDone`, `distinctOps`). Flushed at 50 suppressed, SSE end, cursor reset, or tab hide; hide also drains the client debug queue so the summary is not left on the 2s timer |
 | `event_applied_terminal`  | client | A terminal (`done`/`error`) event was applied — proves end-to-end delivery |
 | `sse_client_stream_ended` / `sse_client_stream_failed` | client | SSE stream ended or failed; reconnect episode counter |
 | `sse_client_poll_failed`  | client | Fallback polling failed (first failure per episode only)            |
