@@ -637,7 +637,7 @@ join generation-debug enqueue/execute records.
 | Event             | Side   | Meaning |
 | ----------------- | ------ | ------- |
 | `watcher_armed`   | client | Token auto-compact watcher **scheduled** an attempt (not every 750ms skip). Includes `totalToken`, `maxTokens`, `highWatermark`, `ratio`, `knowledgeBaseToken`. The watcher ratio includes in-flight Knowledge Base tokens; the planner estimate does not. |
-| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount`, `excludedByHistoryCount`, `preSendMessageCountCompact`). |
+| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount` as the history-limit setting rather than included rows, `excludedByHistoryCount`, `preSendMessageCountCompact`). |
 | `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
 
 ### How to read “compacted before 80%”
