@@ -17,7 +17,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured `/image` workspace submission, dispatch, provider, upload, and task state. Chat Image tool tiles use `CHATHUB_GENERATION_DEBUG`. | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
-| **Topic compaction**               | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose`     | Why topic compaction ran or skipped (token-threshold vs message-count / daily / manual), estimated token parts, and the context-window number used | Yes |
+| **Topic compaction / memory dream** | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose` | Why topic compaction ran or skipped, estimated token parts, the context-window number used, and why the scheduled memory dream ran or skipped (`dream_scheduler_tick` / `dream_scheduler_settled`) | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -590,9 +590,10 @@ container after changing the variable, as with the other switches.
 
 ---
 
-## CHATHUB_COMPACTION_DEBUG (Server + Client — Topic Compaction, PII-Safe)
+## CHATHUB_COMPACTION_DEBUG (Server + Client — Topic Compaction and Memory Dream, PII-Safe)
 
-A dedicated switch for **why topic compaction ran**. Token auto-compact does
+A dedicated switch for **why topic compaction ran** and **why the scheduled
+memory dream ran or skipped**. Token auto-compact does
 not compare the full topic to the vendor's advertised context window. It
 compares a client estimate of the **sliced request** (system role, tools,
 assistant memory, history summary, sliced messages, input) to
@@ -600,8 +601,10 @@ assistant memory, history summary, sliced messages, input) to
 (including user overrides; OpenAI-compatible cards are forced to 258k). The
 80% high-watermark gate applies only to `token_threshold`. `message_count`
 (history overflow — also run **pre-send** before truncate on server-mode
-sends), `scheduled` (daily topic note), and `manual` (**Compact now**) ignore
-that gate and can compact a short chat.
+sends) and `manual` (**Compact now**) ignore
+that gate and can compact a short chat. There is no browser daily-topic
+scheduler; `planner_settled` with `trigger=scheduled` on a topic path is a
+regression. Dream runs emit `path=assistant_memory_rollup` instead.
 
 `CHATHUB_GENERATION_DEBUG` already logs Graphile `kind=memory_compaction`
 `execute_started` / `execute_settled`. It does **not** log client
@@ -637,8 +640,10 @@ join generation-debug enqueue/execute records.
 | Event             | Side   | Meaning |
 | ----------------- | ------ | ------- |
 | `watcher_armed`   | client | Token auto-compact watcher **scheduled** an attempt (not every 750ms skip). Includes `totalToken`, `maxTokens`, `highWatermark`, `ratio`, `knowledgeBaseToken`. The watcher ratio includes in-flight Knowledge Base tokens; the planner estimate does not. |
-| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount` as the history-limit setting rather than included rows, `excludedByHistoryCount`, `preSendMessageCountCompact`). |
+| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount` as the history-limit setting rather than included rows, `excludedByHistoryCount`, `preSendMessageCountCompact`). `trigger=scheduled` on these topic paths is a regression. |
 | `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
+| `dream_scheduler_tick` | server | Memory-dream dispatcher: `frequency`, `scheduleTime` (UTC `HH:mm`), `due`, `skippedReason` (`before_time` / `wrong_weekday` / `already_ran` / `disabled` / `off` / `backoff`), `path=assistant_memory_rollup`, `trigger=scheduled`. |
+| `dream_scheduler_settled` | server | Memory-dream job outcome: `status` (`success` / `skipped` / `failed`), `reason`, `activeTopicCount`, `topicsWithSummary`, `activityWindowStart` / `activityWindowEnd` (UTC dates), `path=assistant_memory_rollup`. |
 
 ### How to read “compacted before 80%”
 
@@ -650,7 +655,9 @@ join generation-debug enqueue/execute records.
   ratio=todouble(payload.ratio), maxTokens=tolong(payload.maxTokens)
 ```
 
-- `trigger=message_count` / `scheduled` / `manual` — expected; not an 80% bug
+- `trigger=message_count` / `manual` — expected; not an 80% bug
+- `trigger=scheduled` on a topic `path` (`pre_send` / `durable_enqueued` / `client_inline`) — regression; the daily topic note scheduler was removed
+- Dream runs show `path=assistant_memory_rollup` with `dream_scheduler_tick` / `dream_scheduler_settled`
 - `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card (especially OpenAI-compatible 258k)
 - `memoryToken` or `historySummaryToken` dominating `totalToken` — memory/archives, not chat length
 - `watcher_armed.ratio` high then `planner_settled.reason=below_high_watermark` — RAG tokens on the watcher only
