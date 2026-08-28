@@ -642,8 +642,8 @@ join generation-debug enqueue/execute records.
 | `watcher_armed`   | client | Token auto-compact watcher **scheduled** an attempt (not every 750ms skip). Includes `totalToken`, `maxTokens`, `highWatermark`, `ratio`, `knowledgeBaseToken`. The watcher ratio includes in-flight Knowledge Base tokens; the planner estimate does not. |
 | `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount` as the history-limit setting rather than included rows, `excludedByHistoryCount`, `preSendMessageCountCompact`). `trigger=scheduled` on these topic paths is a regression. |
 | `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
-| `dream_scheduler_tick` | server | Memory-dream dispatcher: `frequency`, `scheduleTime` (UTC `HH:mm`), `due`, `skippedReason` (`before_time` / `wrong_weekday` / `already_ran` / `disabled` / `off` / `backoff`), `path=assistant_memory_rollup`, `trigger=scheduled`. |
-| `dream_scheduler_settled` | server | Memory-dream job outcome: `status` (`success` / `skipped` / `failed`), `reason`, `activeTopicCount`, `topicsWithSummary`, `activityWindowStart` / `activityWindowEnd` (UTC dates), `path=assistant_memory_rollup`. |
+| `dream_scheduler_tick` | server | Memory-dream dispatcher sweep (every agent considered): `frequency`, `scheduleTime` (UTC `HH:mm`), `due`, `skippedReason` (`before_time` / `already_ran` / `disabled` / `off` / `backoff`), `markerKeyHash` (hashed `assistant-memory-dream:<agentId>:<periodStamp>` job key), `path=assistant_memory_rollup`, `trigger=scheduled`. |
+| `dream_scheduler_settled` | server | Terminal memory-dream event — emitted when a Graphile job finishes **or** when the dispatcher fails to enqueue one. `status` (`success` / `skipped` / `failed`), `reason` (including `enqueue_failed`, `completion_failed`, `stale_conflict`, `no_changes`, `no_summaries`, `no_active_topics_yesterday`, `stale_job`, …), `markerKeyHash` (join to the matching tick), `activeTopicCount`, `topicsWithSummary`, `activityWindowStart` / `activityWindowEnd` (UTC dates, job path only), `path=assistant_memory_rollup`. `reason=enqueue_failed` means no job ran — correlate via `markerKeyHash`, not `activityWindow*`. |
 
 ### How to read “compacted before 80%”
 
@@ -657,7 +657,8 @@ join generation-debug enqueue/execute records.
 
 - `trigger=message_count` / `manual` — expected; not an 80% bug
 - `trigger=scheduled` on a topic `path` (`pre_send` / `durable_enqueued` / `client_inline`) — regression; the daily topic note scheduler was removed
-- Dream runs show `path=assistant_memory_rollup` with `dream_scheduler_tick` / `dream_scheduler_settled`
+- Dream runs show `path=assistant_memory_rollup` with `dream_scheduler_tick` / `dream_scheduler_settled`; join tick and settled on `markerKeyHash`
+- `dream_scheduler_settled` with `reason=enqueue_failed` — dispatcher could not enqueue the Graphile job (no worker execution; no `activityWindow*` dates)
 - `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card (especially OpenAI-compatible 258k)
 - `memoryToken` or `historySummaryToken` dominating `totalToken` — memory/archives, not chat length
 - `watcher_armed.ratio` high then `planner_settled.reason=below_high_watermark` — RAG tokens on the watcher only
