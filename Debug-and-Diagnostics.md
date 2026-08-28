@@ -599,8 +599,9 @@ assistant memory, history summary, sliced messages, input) to
 `enabledAiModels[].contextWindowTokens` for the active **chat** model card
 (including user overrides; OpenAI-compatible cards are forced to 258k). The
 80% high-watermark gate applies only to `token_threshold`. `message_count`
-(history overflow after a browser turn), `scheduled` (daily topic note), and
-`manual` (**Compact now**) ignore that gate and can compact a short chat.
+(history overflow — also run **pre-send** before truncate on server-mode
+sends), `scheduled` (daily topic note), and `manual` (**Compact now**) ignore
+that gate and can compact a short chat.
 
 `CHATHUB_GENERATION_DEBUG` already logs Graphile `kind=memory_compaction`
 `execute_started` / `execute_settled`. It does **not** log client
@@ -636,7 +637,7 @@ join generation-debug enqueue/execute records.
 | Event             | Side   | Meaning |
 | ----------------- | ------ | ------- |
 | `watcher_armed`   | client | Token auto-compact watcher **scheduled** an attempt (not every 750ms skip). Includes `totalToken`, `maxTokens`, `highWatermark`, `ratio`, `knowledgeBaseToken`. The watcher ratio includes in-flight Knowledge Base tokens; the planner estimate does not. |
-| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, and estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`). |
+| `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount`, `excludedByHistoryCount`, `preSendMessageCountCompact`). |
 | `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
 
 ### How to read “compacted before 80%”
