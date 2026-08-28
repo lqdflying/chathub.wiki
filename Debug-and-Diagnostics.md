@@ -643,7 +643,7 @@ join generation-debug enqueue/execute records.
 | `planner_settled` | client | Every compaction planner return, including `not_needed` / `ineligible`. `trigger`, `status`, `reason`, `path` (`pre_send` / `durable_enqueued` / `client_inline`), watermarks, `totalToken` / `maxTokens` / `ratio`, estimate parts (`systemRoleToken`, `toolsToken`, `inputToken`, `chatsToken`, `memoryToken`, `historySummaryToken`), and window fields (`topicMessageCount`, `slicedMessageCount`, `effectiveHistoryCount` as the history-limit setting rather than included rows, `excludedByHistoryCount`, `preSendMessageCountCompact`). `trigger=scheduled` on these topic paths is a regression. |
 | `worker_settled`  | server | Graphile compaction outcome: `trigger`, `outcome`, `candidateCount`, and `contentChars` / `reasoningChars` when the summary was empty. |
 | `dream_scheduler_tick` | server | Memory-dream dispatcher sweep (every agent considered): `frequency`, `scheduleTime` (UTC `HH:mm`), `due`, `skippedReason` (`before_time` / `already_ran` / `disabled` / `off` / `backoff`), `markerKeyHash` (hashed `assistant-memory-dream:<agentId>:<periodStamp>` job key), `path=assistant_memory_rollup`, `trigger=scheduled`. |
-| `dream_scheduler_settled` | server | Terminal memory-dream event — emitted when a Graphile job finishes **or** when the dispatcher fails to enqueue one. `status` (`success` / `skipped` / `failed`), `reason` (including `enqueue_failed`, `completion_failed`, `stale_conflict`, `no_changes`, `no_summaries`, `no_active_topics_yesterday`, `stale_job`, …), `markerKeyHash` (join to the matching tick), `activeTopicCount`, `topicsWithSummary`, `activityWindowStart` / `activityWindowEnd` (UTC dates, job path only), `path=assistant_memory_rollup`. `reason=enqueue_failed` means no job ran — correlate via `markerKeyHash`, not `activityWindow*`. |
+| `dream_scheduler_settled` | server | Terminal memory-dream event — emitted when a Graphile job finishes **or** when the dispatcher fails to enqueue one. `status` (`success` / `skipped` / `failed`), `reason` (including `enqueue_failed`, `completion_failed`, `stale_conflict`, `no_changes`, `no_summaries`, `no_active_topics_yesterday`, `stale_job`, `malformed_job`, …), `activeTopicCount`, `topicsWithSummary`, `activityWindowStart` / `activityWindowEnd` (UTC dates, worker path only), `path=assistant_memory_rollup`. `markerKeyHash` is present **only** when `reason=enqueue_failed` (join to the matching tick); normal worker outcomes and `malformed_job` omit it. |
 
 ### How to read “compacted before 80%”
 
@@ -657,8 +657,9 @@ join generation-debug enqueue/execute records.
 
 - `trigger=message_count` / `manual` — expected; not an 80% bug
 - `trigger=scheduled` on a topic `path` (`pre_send` / `durable_enqueued` / `client_inline`) — regression; the daily topic note scheduler was removed
-- Dream runs show `path=assistant_memory_rollup` with `dream_scheduler_tick` / `dream_scheduler_settled`; join tick and settled on `markerKeyHash`
-- `dream_scheduler_settled` with `reason=enqueue_failed` — dispatcher could not enqueue the Graphile job (no worker execution; no `activityWindow*` dates)
+- Dream runs show `path=assistant_memory_rollup` with `dream_scheduler_tick` / `dream_scheduler_settled`
+- `dream_scheduler_settled` with `reason=enqueue_failed` — dispatcher could not enqueue the Graphile job (no worker execution; no `activityWindow*` dates); `markerKeyHash` on the settled event matches the preceding tick
+- Worker `dream_scheduler_settled` events (success, skip, or failure after enqueue) do not include `markerKeyHash`
 - `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card (especially OpenAI-compatible 258k)
 - `memoryToken` or `historySummaryToken` dominating `totalToken` — memory/archives, not chat length
 - `watcher_armed.ratio` high then `planner_settled.reason=below_high_watermark` — RAG tokens on the watcher only
