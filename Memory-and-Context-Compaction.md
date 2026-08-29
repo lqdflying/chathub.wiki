@@ -4,34 +4,32 @@ ChatHub separates **topic-level compaction** from **assistant-level memory**.
 
 ## Assistant → Memory
 
-Open **Assistant** (pick the agent) → **Memory**. The page holds the assistant-memory controls plus the **Memory** settings group. The **Compact** group (Assist preset, auto-compact, threshold) lives under **Assistant → Chat Preference**, not here.
+Open **Assistant** (pick the agent) → **Memory**. The page has three areas: the **Enable assistant memory** master switch, **Fixed memory (user-curated)**, and the **Dreaming Memory** group (topic snippets, dream schedule, and the dynamic-memory editor). The **Compact** group (Assist preset, auto-compact, threshold) lives under **Assistant → Chat Preference**, not here.
+
+Each section title and **Topic snippets** carry inline **?** help icons (hover or click). There is no separate setup banner.
 
 The **Enable assistant memory** switch is the master control for that assistant. When it is off, ChatHub does not inject fixed or dynamic memory, run memory rollups, or offer the model's memory tools. The remaining compaction settings still work independently.
 
-### 1. Memory
+### Fixed memory (user-curated)
 
-Stored-summary behavior and the scheduled memory dream.
-
-- **Topic snippets** — When on, stores short snippet text on each topic so the model can reuse prior summaries.
-- **Daily memory dream** — Server-side schedule (Off / Daily / Weekly plus a UTC time, and a UTC weekday when Weekly). At the configured UTC time, ChatHub reads topic summaries that were **active on the previous UTC calendar day** and learns how you work with this assistant (tone, format, tool habits, standing preferences) into **dynamic memory**. It is not a recap and it does not compact topics. The browser does not need to be open. When the schedule is on, the group also shows the **last dream run** — the latest scheduled attempt's time, with a failure hint when that attempt failed (it retries on the next cycle). Only scheduled dream attempts appear here; a historical manual Regenerate from before this release is never shown as a dream run.
-
-### 2. Fixed memory
-
-User-curated facts, preferences, and standing instructions that remain available across every chat with this assistant. A short **How to set up** note above the list explains that fixed memory is yours — the assistant can append entries via its built-in memory tool, and automatic summarization never rewrites it.
+User-curated facts, preferences, and standing instructions that remain available across every chat with this assistant. The title-row help icon explains that fixed memory is yours — the assistant can append entries via its built-in memory tool, and automatic summarization and the memory dream never rewrite it.
 
 - Use **Add memory** to create one entry, or edit and delete individual cards. Entries are numbered automatically and renumbered after deletion.
 - Use **Edit** for the raw document view when you need free-form Markdown. Saving that view also normalizes numbered entries without changing free-form lines.
 - In a normal one-to-one chat, the model can add, correct, or remove fixed-memory entries when appropriate. These memory actions are hidden from the plugin picker and are not offered for group/member requests.
 - Ask the assistant explicitly to forget something when you want it removed. The model verifies the current entry before an update or deletion so a stale number cannot overwrite the wrong memory.
 
-### 3. Dynamic memory
+### Dreaming Memory
 
-Durable facts extracted from topic compaction summaries. The memory dream maintains this tier incrementally and avoids copying information already present in fixed memory.
+Stored-summary behavior, the scheduled memory dream, and **dynamic memory**. The section title help icon summarizes how topic snippets and Chat Preference compaction feed the dream and where output lands.
 
-- You can edit and save the text directly, copy it, or clear it. The memory dream updates it automatically at the scheduled time.
-- If the dream has nothing useful to process, enable **Limit history messages** and **Summarize history** under **Assistant → Chat Preference**, then chat or use **Compact now** from the token badge until topic summaries exist.
+- **Topic snippets** — When on, stores short snippet text on each topic so the model can reuse prior summaries. The help icon notes that **Limit history messages** and **Summarize history** on **Chat Preference** must be on for compaction summaries to feed the dream.
+- **Daily memory dream** — Server-side schedule (Off / Daily / Weekly plus a UTC time, and a UTC weekday when Weekly). At the configured UTC time, ChatHub reads topic summaries that were **active on the previous UTC calendar day** and learns how you work with this assistant (tone, format, tool habits, standing preferences) into **dynamic memory**. It is not a recap and it does not compact topics. The browser does not need to be open. When the schedule is on, the group also shows the **last dream run** — the latest scheduled attempt's time, with a failure hint when that attempt failed (it retries on the next cycle). Only scheduled dream attempts appear here; a historical manual Regenerate from before this release is never shown as a dream run.
+- **Dynamic memory** — Shown at the bottom of this group. Durable facts extracted from topic compaction summaries. The memory dream maintains this tier incrementally and avoids copying information already present in fixed memory.
+  - You can edit and save the text directly, copy it, or clear it. The memory dream updates it automatically at the scheduled time.
+  - If the dream has nothing useful to process, enable **Limit history messages** and **Summarize history** under **Assistant → Chat Preference**, then chat or use **Compact now** from the token badge until topic summaries exist.
 
-### 4. Current topic summary
+### Current topic summary
 
 Topic compaction is scoped to the topic rather than the assistant settings. Open its read-only viewer from the token-badge popover for the active topic, or from a summarized topic's menu. The viewer includes the summary, model tag, and copy/export action.
 
@@ -49,7 +47,7 @@ If no reply in the topic has reported cache counters yet, the block shows **No p
 
 ## Short Setup Path
 
-**Assistant → Memory** → leave **Enable assistant memory** on → add any fixed facts → adjust **Memory** (dream schedule) → **Save**. The **Compact** group (Assist preset, auto-compact, threshold) is under **Assistant → Chat Preference**. For dynamic memory, also enable **Limit history messages** + **Summarize history** under **Assistant → Chat Preference**, create or compact some topic history, and let the memory dream update it at the scheduled time.
+**Assistant → Memory** → leave **Enable assistant memory** on → add any fixed facts under **Fixed memory** → adjust **Dreaming Memory** (topic snippets, dream schedule; edit **Dynamic memory** at the bottom of that group) → **Save**. The **Compact** group (Assist preset, auto-compact, threshold) is under **Assistant → Chat Preference**. For dynamic memory, also enable **Limit history messages** + **Summarize history** under **Assistant → Chat Preference**, create or compact some topic history, and let the memory dream update it at the scheduled time.
 
 ## Topic Compaction (per topic)
 
