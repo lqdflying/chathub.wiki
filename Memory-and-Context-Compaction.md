@@ -29,7 +29,7 @@ Stored-summary behavior, the scheduled memory dream, and **dynamic memory**. The
 - **Dynamic memory** — Shown at the bottom of this group. Durable facts extracted from topic compaction summaries. Each successful dream run **appends** a new numbered card tagged with that run's **UTC history day** (`YYYY-MM-DD`), not a full rewrite of the whole document.
   - Cards work like fixed memory: **#N**, a date chip, and the body. Edit or delete individual cards. **Regenerate** (refresh icon) re-runs the dream for that card's UTC day only; it is hidden on merged range cards (`YYYY-MM-DD – YYYY-MM-DD`) and on legacy-wrapped blobs.
   - **Copy** exports the full document; **Clear** removes all cards. There is no **Add memory** — only the scheduled dream creates dated cards.
-  - When you keep more single-day cards than **Keep dream cards**, the oldest ones merge into one range-tagged card (deterministic concat, no extra LLM call).
+  - When you keep more single-day cards than **Keep dream cards**, the oldest ones merge into one range-tagged card (deterministic concat, no extra LLM call). The merged slot shares the same total size budget as one single-day card; oldest folded details may be truncated to stay within `(N+1) ×` the per-card limit.
   - If the dream has nothing useful to process, enable **Limit history messages** and **Summarize history** under **Assistant → Chat Preference**, then chat or use **Compact now** from the token badge until topic summaries exist.
 
 ### Current topic summary
