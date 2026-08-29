@@ -13,7 +13,7 @@ The **Enable assistant memory** switch is the master control for that assistant.
 Stored-summary behavior and the scheduled memory dream.
 
 - **Topic snippets** — When on, stores short snippet text on each topic so the model can reuse prior summaries.
-- **Daily memory dream** — Server-side schedule (Off / Daily / Weekly plus a UTC time, and a UTC weekday when Weekly). At the configured UTC time, ChatHub reads topic summaries that were **active on the previous UTC calendar day** and learns how you work with this assistant (tone, format, tool habits, standing preferences) into **dynamic memory**. It is not a recap and it does not compact topics. The browser does not need to be open. When the schedule is on, the group also shows the **last dream run** time (or a failure hint when the last run failed).
+- **Daily memory dream** — Server-side schedule (Off / Daily / Weekly plus a UTC time, and a UTC weekday when Weekly). At the configured UTC time, ChatHub reads topic summaries that were **active on the previous UTC calendar day** and learns how you work with this assistant (tone, format, tool habits, standing preferences) into **dynamic memory**. It is not a recap and it does not compact topics. The browser does not need to be open. When the schedule is on, the group also shows the **last dream run** — the latest scheduled attempt's time, with a failure hint when that attempt failed (it retries on the next cycle). Only scheduled dream attempts appear here; a historical manual Regenerate from before this release is never shown as a dream run.
 
 ### 2. Fixed memory
 
