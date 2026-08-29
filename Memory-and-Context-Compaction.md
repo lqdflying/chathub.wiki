@@ -25,8 +25,11 @@ Stored-summary behavior, the scheduled memory dream, and **dynamic memory**. The
 
 - **Topic snippets** — When on, stores short snippet text on each topic so the model can reuse prior summaries. The help icon notes that **Limit history messages** and **Summarize history** on **Chat Preference** must be on for compaction summaries to feed the dream.
 - **Daily memory dream** — Server-side schedule (Off / Daily / Weekly plus a UTC time, and a UTC weekday when Weekly). At the configured UTC time, ChatHub reads topic summaries that were **active on the previous UTC calendar day** and learns how you work with this assistant (tone, format, tool habits, standing preferences) into **dynamic memory**. It is not a recap and it does not compact topics. The browser does not need to be open. When the schedule is on, the group also shows the **last dream run** — the latest scheduled attempt's time, with a failure hint when that attempt failed (it retries on the next cycle). Only scheduled dream attempts appear here; a historical manual Regenerate from before this release is never shown as a dream run.
-- **Dynamic memory** — Shown at the bottom of this group. Durable facts extracted from topic compaction summaries. The memory dream maintains this tier incrementally and avoids copying information already present in fixed memory.
-  - You can edit and save the text directly, copy it, or clear it. The memory dream updates it automatically at the scheduled time.
+- **Keep dream cards** — How many single-day dream cards to keep before older ones are merged into one range card (default **14**, range **1–90**). Lowering this value and saving runs retention immediately on the current document.
+- **Dynamic memory** — Shown at the bottom of this group. Durable facts extracted from topic compaction summaries. Each successful dream run **appends** a new numbered card tagged with that run's **UTC history day** (`YYYY-MM-DD`), not a full rewrite of the whole document.
+  - Cards work like fixed memory: **#N**, a date chip, and the body. Edit or delete individual cards. **Regenerate** (refresh icon) re-runs the dream for that card's UTC day only; it is hidden on merged range cards (`YYYY-MM-DD – YYYY-MM-DD`) and on legacy-wrapped blobs.
+  - **Copy** exports the full document; **Clear** removes all cards. There is no **Add memory** — only the scheduled dream creates dated cards.
+  - When you keep more single-day cards than **Keep dream cards**, the oldest ones merge into one range-tagged card (deterministic concat, no extra LLM call).
   - If the dream has nothing useful to process, enable **Limit history messages** and **Summarize history** under **Assistant → Chat Preference**, then chat or use **Compact now** from the token badge until topic summaries exist.
 
 ### Current topic summary
@@ -47,7 +50,7 @@ If no reply in the topic has reported cache counters yet, the block shows **No p
 
 ## Short Setup Path
 
-**Assistant → Memory** → leave **Enable assistant memory** on → add any fixed facts under **Fixed memory** → adjust **Dreaming Memory** (topic snippets, dream schedule; edit **Dynamic memory** at the bottom of that group) → **Save**. The **Compact** group (Assist preset, auto-compact, threshold) is under **Assistant → Chat Preference**. For dynamic memory, also enable **Limit history messages** + **Summarize history** under **Assistant → Chat Preference**, create or compact some topic history, and let the memory dream update it at the scheduled time.
+**Assistant → Memory** → leave **Enable assistant memory** on → add any fixed facts under **Fixed memory** → adjust **Dreaming Memory** (topic snippets, dream schedule, **Keep dream cards**; edit **Dynamic memory** cards at the bottom of that group) → **Save**. The **Compact** group (Assist preset, auto-compact, threshold) is under **Assistant → Chat Preference**. For dynamic memory, also enable **Limit history messages** + **Summarize history** under **Assistant → Chat Preference**, create or compact some topic history, and let the memory dream append a new dated card at the scheduled time.
 
 ## Topic Compaction (per topic)
 
@@ -73,5 +76,6 @@ If no reply in the topic has reported cache counters yet, the block shows **No p
 
 - Each assistant has separate **fixed** and **dynamic** memory stored in PostgreSQL. Both are injected before the active topic's compaction summary when the assistant-memory master switch is on.
 - Fixed memory changes only through user or model memory actions. Automatic rollups treat it as context and do not rewrite it.
-- The scheduled **Daily memory dream** is a Graphile job. It runs on the server at the configured UTC time and only reads topic summaries that were active on the previous UTC calendar day. The settings UI no longer exposes a manual Regenerate; the dream is the only automatic writer, and you can still edit, copy, or clear dynamic memory directly.
-- Dynamic memory keeps one previous-version backup internally. A successful no-change run does not replace the document.
+- The scheduled **Daily memory dream** is a Graphile job. It runs on the server at the configured UTC time and only reads topic summaries that were active on the previous UTC calendar day. Each successful run **appends** a new `#N [YYYY-MM-DD]:` card to dynamic memory (weekly schedule still tags the previous UTC calendar day). Use per-card **Regenerate** to re-run the dream for one day; merged range cards and legacy blobs cannot be regenerated.
+- **Keep dream cards** (`memoryDreamMaxEntries`, default 14) retains the newest N single-day cards; older single-day cards merge into one range card. Lowering N on save applies retention immediately.
+- Dynamic memory keeps one previous-version backup internally. A successful no-change run does not append a card.
