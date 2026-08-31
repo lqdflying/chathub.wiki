@@ -131,11 +131,11 @@ Built-in cards:
 
 Pricing in the model bank uses the overseas USD pay-as-you-go rates. Domestic CNY rates are on the [official price page](https://mimo.mi.com/docs/zh-CN/price/pay-as-you-go). V2 ids (`mimo-v2-pro`, `omni`, `flash`, `tts`) were deprecated on 2026-06-30 and are not shipped.
 
-The vendor defaults **thinking on**. ChatHub’s gear toggle **Enable Deep Thinking (MiMo)** maps to `thinking: { type: "enabled" | "disabled" }`. Off (ChatHub default) sends `disabled` so replies stay short. When thinking is on, `temperature` / `top_p` / penalty fields are stripped (the API ignores them). Official max-token field is `max_completion_tokens` (ChatHub maps `max_tokens` to it). `tool_choice` is coerced to `auto`.
+The vendor defaults **thinking on**. ChatHub’s gear toggle **Enable Deep Thinking (MiMo)** maps to `thinking: { type: "enabled" | "disabled" }`. Off (ChatHub default) sends `disabled` so replies stay short. When thinking is on, ChatHub omits `temperature` and `top_p` (the API forces `1.0` / `0.95`); `frequency_penalty` and `presence_penalty` are still sent. Official max-token field is `max_completion_tokens` (ChatHub maps `max_tokens` to it). `tool_choice` is coerced to `auto`.
 
-Native web search is **opt-in**: turn on “Use the model's built-in search engine” in the search panel. The runtime then appends `{ type: "web_search" }` to `tools`. ChatHub does not send `force_search` (the model decides). Thinking stays on if you also enabled it; Xiaomi’s FAQ recommends turning thinking off with search/tools, but the API still allows both.
+Native web search is **opt-in**. First activate the [Web Search Plugin](https://platform.xiaomimimo.com/#/console/plugin) in Xiaomi’s console ([setup](https://mimo.mi.com/docs/en-US/quick-start/usage-guide/text-generation/tool-calling/web-search)); ChatHub’s toggle has nothing to call until that plugin is on. Then turn on “Use the model's built-in search engine” in the search panel. The runtime appends `{ type: "web_search" }` to `tools`. ChatHub does not send `force_search` (the model decides). Search is billed separately from model tokens (China ¥16 / 1K requests, overseas $5 / 1K; one round can fire several keyword calls). Thinking stays on if you also enabled it; Xiaomi’s FAQ recommends turning thinking off with search/tools, but the API still allows both.
 
-Multi-turn tool calls in thinking mode must keep `reasoning_content` on assistant messages (empty string if the history row has none). ChatHub patches that on the wire. Fetch models excludes TTS/ASR/voice-clone/voice-design ids from the chat list.
+Multi-turn tool calls in thinking mode must keep `reasoning_content` on assistant messages. ChatHub maps stored `reasoning.content` when present and only injects an empty string when that history is missing. Fetch models excludes TTS/ASR/voice-clone/voice-design ids from the chat list.
 
 `@lobehub/icons` has no Xiaomi/MiMo logo yet; Settings shows the letter fallback.
 
