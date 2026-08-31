@@ -517,6 +517,11 @@ Notes:
 - In `execute_transcript_loaded`, a `parentUserHash` that differs from
   `lastTranscriptUserHash` proves a transcript/binding race: the worker would
   answer a different user turn than the one that triggered it.
+- Failed `execute_settled` rows may include `errorParamClass` (an enum such as
+  `web_search_disabled` / `temperature_out_of_range` / `other`) and
+  `errorParamHash`. Provider `error.param` text is **not** copied into this
+  channel — it can echo prompt or customer data. The chat UI error can still
+  show Xiaomi's `param` string.
 - "Server finished but the reply never appeared": look for
   `execute_settled(outcome=succeeded)` without a matching
   `event_applied_terminal`. The gap is explained by
