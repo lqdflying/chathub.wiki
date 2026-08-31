@@ -137,7 +137,7 @@ Native web search is **opt-in**. First activate the [Web Search Plugin](https://
 
 Multi-turn tool calls in thinking mode must keep `reasoning_content` on assistant messages. ChatHub maps stored `reasoning.content` when present and only injects an empty string when that history is missing. Fetch models excludes TTS/ASR/voice-clone/voice-design ids from the chat list.
 
-`@lobehub/icons` has no Xiaomi/MiMo logo yet; Settings shows the letter fallback.
+Brand mark: ChatHub vendors the official Xiaomi MiMo logo from `@lobehub/icons-static-*` under `public/icons/providers/mimo*` (the React `@lobehub/icons` package ChatHub pins is still 2.x; XiaomiMiMo landed in v3+ as `xiaomimimo`). Settings and model pickers use that local asset for `id: mimo`.
 
 Cache telemetry is `usage.prompt_tokens_details.cached_tokens`. Use `DEBUG_MIMO_CACHE=1` (see the table below). ChatHub does not invent cache request fields.
 
