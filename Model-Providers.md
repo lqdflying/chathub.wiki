@@ -141,6 +141,8 @@ Brand mark: ChatHub vendors the official Xiaomi MiMo logo from `@lobehub/icons-s
 
 Cache telemetry is `usage.prompt_tokens_details.cached_tokens`. Use `DEBUG_MIMO_CACHE=1` (see the table below). ChatHub does not invent cache request fields.
 
+If chat fails with **`400 Invalid request parameters`** on Token Plan while Settings connectivity check still passes, ChatHub was sending undeclared Chat Completions fields. Current builds whitelist the [official request body](https://mimo.mi.com/docs/en-US/api/chat/openai-api) only (and clamp `temperature` to `[0, 1.5]`, `top_p` to `[0.01, 1.0]`). Use a `tp-...` key with `https://token-plan-cn.xiaomimimo.com/v1` (or your cluster host from the Token Plan page); do not mix pay-as-you-go `sk-...` keys with the Token Plan base URL ([error codes](https://mimo.mi.com/docs/en-US/api/guidance/error-codes)).
+
 ## OpenAI-compatible (fixed GPT gateway)
 
 Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-5.6-sol` followed by `gpt-5.5`; `gpt-image-2` remains the image card. Native OpenAI GPT-5.6 Sol and GPT-5.5 have 1,050,000-token context windows, but ChatHub assigns both cards a 258,000-token context window under the OpenAI-compatible provider as a gateway compatibility constraint. Native OpenAI cards keep their 1,050,000-token windows. Both compatible chat cards retain a 128,000 maximum output, text and image input, function calling, structured output, and Chat Completions plus Responses support.
