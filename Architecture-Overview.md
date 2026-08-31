@@ -189,4 +189,5 @@ When adding per-model extension toggles (gear menu), follow this pipeline:
 | `anthropic` | `providers/AnthropicOptions.tsx` |
 | `openai` | `providers/OpenAIOptions.tsx` |
 | `deepseek` | `providers/DeepSeekOptions.tsx` |
+| `mimo` | `providers/MimoOptions.tsx` |
 | *everything else* | `ControlsForm.tsx` |

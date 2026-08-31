@@ -1,6 +1,6 @@
 # Model Providers
 
-ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek / Zhipu), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
+ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek / Zhipu / Xiaomi MiMo), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
 
 Knowledge Base embeddings are configured independently from these chat/LLM
 providers. ChatHub does not reuse a chat API key or selected chat model for
@@ -110,6 +110,37 @@ Important GLM-5.2 constraints enforced by the runtime:
 - When `temperature` is `0`, the runtime sends `do_sample: false` (greedy) and omits sampling params.
 - `tool_stream` is never sent. Some gateway backends reject it with HTTP 400, so tool-call arguments arrive as one chunk instead of being incrementally streamed (on native Zhipu too).
 
+## Xiaomi MiMo
+
+```env
+MIMO_API_KEY=...
+# Optional custom HTTP endpoint (pay-as-you-go default):
+# MIMO_PROXY_URL=https://api.xiaomimimo.com/v1
+# Token Plan (China) uses a `tp-...` key and a different host:
+# MIMO_PROXY_URL=https://token-plan-cn.xiaomimimo.com/v1
+# Optional troubleshooting:
+# DEBUG_MIMO_CHAT_COMPLETION=1
+```
+
+Xiaomi MiMo is a first-class OpenAI Chat Completions provider (`id: mimo`). The default base URL is `https://api.xiaomimimo.com/v1`. Auth is `Authorization: Bearer $MIMO_API_KEY` (the platform also accepts `api-key`; ChatHub uses Bearer). Settings → Provider can override the base URL; `MIMO_PROXY_URL` is the server fallback for Token Plan or a custom gateway.
+
+Built-in cards:
+
+- `mimo-v2.5-pro` — text, 1M context, 131,072 max output, function calling, structured output, deep thinking
+- `mimo-v2.5` — omni (image / audio / video / text), same context and thinking/tools
+
+Pricing in the model bank uses the overseas USD pay-as-you-go rates. Domestic CNY rates are on the [official price page](https://mimo.mi.com/docs/zh-CN/price/pay-as-you-go). V2 ids (`mimo-v2-pro`, `omni`, `flash`, `tts`) were deprecated on 2026-06-30 and are not shipped.
+
+The vendor defaults **thinking on**. ChatHub’s gear toggle **Enable Deep Thinking (MiMo)** maps to `thinking: { type: "enabled" | "disabled" }`. Off (ChatHub default) sends `disabled` so replies stay short. When thinking is on, `temperature` / `top_p` / penalty fields are stripped (the API ignores them). Official max-token field is `max_completion_tokens` (ChatHub maps `max_tokens` to it). `tool_choice` is coerced to `auto`.
+
+Native web search is **opt-in**: turn on “Use the model's built-in search engine” in the search panel. The runtime then appends `{ type: "web_search" }` to `tools`. ChatHub does not send `force_search` (the model decides). Thinking stays on if you also enabled it; Xiaomi’s FAQ recommends turning thinking off with search/tools, but the API still allows both.
+
+Multi-turn tool calls in thinking mode must keep `reasoning_content` on assistant messages (empty string if the history row has none). ChatHub patches that on the wire. Fetch models excludes TTS/ASR/voice-clone/voice-design ids from the chat list.
+
+`@lobehub/icons` has no Xiaomi/MiMo logo yet; Settings shows the letter fallback.
+
+Cache telemetry is `usage.prompt_tokens_details.cached_tokens`. Use `DEBUG_MIMO_CACHE=1` (see the table below). ChatHub does not invent cache request fields.
+
 ## OpenAI-compatible (fixed GPT gateway)
 
 Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-5.6-sol` followed by `gpt-5.5`; `gpt-image-2` remains the image card. Native OpenAI GPT-5.6 Sol and GPT-5.5 have 1,050,000-token context windows, but ChatHub assigns both cards a 258,000-token context window under the OpenAI-compatible provider as a gateway compatibility constraint. Native OpenAI cards keep their 1,050,000-token windows. Both compatible chat cards retain a 128,000 maximum output, text and image input, function calling, structured output, and Chat Completions plus Responses support.
@@ -185,6 +216,7 @@ from raw `DEBUG_*_CHAT_COMPLETION` and
 | Google Gemini / Vertex AI | `DEBUG_GOOGLE_CACHE=1`              | Automatic cache usage observability; no cached-content resources are created.                                      |
 | Azure AI Inference        | `DEBUG_AZUREAI_CACHE=1`             | Explicitly `unobservable`; no counters are fabricated.                                                             |
 | Zhipu (GLM)               | `DEBUG_ZHIPU_CACHE=1`               | Implicit prefix caching; reads `usage.prompt_tokens_details.cached_tokens`; no request fields are sent.            |
+| Xiaomi MiMo               | `DEBUG_MIMO_CACHE=1`                | Reads `usage.prompt_tokens_details.cached_tokens`; no cache request fields are sent.                               |
 
 These switches emit bounded `request`, `usage`, `usage_missing`, and
 `terminal_error` JSON. They require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`

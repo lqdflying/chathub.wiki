@@ -20,7 +20,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 
 ### Core (inherited from LobeChat)
 
-- Multi-model chat — OpenAI, Anthropic, Google, Moonshot/Kimi, MiniMax, DeepSeek, OpenAI-compatible (custom URL + API key + models), Ollama
+- Multi-model chat — OpenAI, Anthropic, Google, Moonshot/Kimi, MiniMax, DeepSeek, Xiaomi MiMo, OpenAI-compatible (custom URL + API key + models), Ollama
 - Knowledge base with RAG (file upload, chunking, vector search)
 - MCP plugin system with one-click installation
 - Multi-user management with NextAuth / OIDC / Clerk
@@ -63,8 +63,8 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 
 #### Providers
 
-- **Extended model bank** — latest Claude, GPT-5.x, Gemini 3.x, Kimi K2.x/K3, MiniMax, DeepSeek, Zhipu GLM
-- **Model extension options** — per-provider gear panels (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek). [Details](Model-Extension-Options)
+- **Extended model bank** — latest Claude, GPT-5.x, Gemini 3.x, Kimi K2.x/K3, MiniMax, DeepSeek, Zhipu GLM, Xiaomi MiMo
+- **Model extension options** — per-provider gear panels (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek, Xiaomi MiMo). [Details](Model-Extension-Options)
 - **OpenAI-compatible prompt cache** — provider-settings matrix. [Details](OpenAI-Compatible-Cache-Matrix)
 
 #### Ops

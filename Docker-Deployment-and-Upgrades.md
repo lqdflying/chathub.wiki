@@ -32,6 +32,8 @@ services:
       # MOONSHOT_PROXY_URL=https://your-moonshot-compatible-host/v1
       # MINIMAX_API_KEY=...
       # DEEPSEEK_API_KEY=...
+      # MIMO_API_KEY=...
+      # MIMO_PROXY_URL=https://api.xiaomimimo.com/v1
       # OpenAI-compatible gateway:
       # OPENAICOMPATIBLE_API_KEY=...
       # OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
@@ -369,6 +371,7 @@ The container refuses to start without at least one of these configured.
 | Moonshot (Kimi)      | `MOONSHOT_API_KEY` + optional `MOONSHOT_PROXY_URL`                                                         |
 | MiniMax              | `MINIMAX_API_KEY`                                                                                          |
 | DeepSeek             | `DEEPSEEK_API_KEY`                                                                                         |
+| Xiaomi MiMo          | `MIMO_API_KEY` + optional `MIMO_PROXY_URL`                                                                 |
 | OpenAI-compatible    | `OPENAICOMPATIBLE_API_KEY` + `OPENAICOMPATIBLE_PROXY_URL`                                                  |
 | Anthropic-compatible | `ANTHROPICCOMPATIBLE_API_KEY` + `ANTHROPICCOMPATIBLE_PROXY_URL` + optional `ANTHROPICCOMPATIBLE_AUTH_MODE` |
 | Ollama               | auto-discovered (set `ENABLED_OLLAMA=0` to disable)                                                        |
