@@ -63,10 +63,14 @@ or sending more settled turns.
 
 ## Leaving a topic is not Stop
 
-Switching to another topic on PC, tapping **Back** on mobile (inbox), or
-closing the PWA does **not** call Stop. A server job keeps running. When you
-return, ChatHub reattaches that job or refreshes the finished messages. You
-should see streamed text, not a stuck loading ring.
+Switching to another **topic or chat/session** on PC, tapping **Back** on
+mobile (inbox), or hiding the tab does **not** call Stop. A server job keeps
+running. When a turn stays on the browser (Kagi, DALL·E chat tools, non-HTTP
+MCP), that **same tab** also keeps going after you switch away — tools finish
+and the model summary starts without you coming back first. Closing the PWA
+or killing the tab still stops a browser-only turn. When you return, ChatHub
+reattaches a server job or refreshes the finished messages. You should see
+streamed text, not a stuck loading ring.
 
 Background continuation requires a **server job**. These plugins cannot run on
 Graphile and force the connected tab for the **whole turn**:
@@ -101,15 +105,15 @@ When a send does stay on the tab, the result is never silently lost:
   started after Stop that crashed before the provider request still resumes on
   reload.
 - If that reply asked for a tool **or** a Knowledge Base / RAG search, the
-  **same tab keeps going** after you switch topics: HTTP MCP, built-in tools
-  (web search, code interpreter, and similar), and KB retrieval finish, then
-  the model writes the summary **immediately**, while you are still looking
-  at the other topic. You do not have to come back first, and you should not
-  need to type `?`. The topic-list star keeps spinning until that follow-up
-  finishes. Closing the tab still interrupts a browser-fallback turn — the
-  tab is the producer. On mobile, tapping the topic name in the header opens
-  the topic list; it does not leave a floating black title in the middle of
-  the screen.
+  **same tab keeps going** after you switch topics **or sessions**: HTTP MCP,
+  built-in tools (web search, code interpreter, and similar), and KB retrieval
+  finish, then the model writes the summary **immediately**, while you are
+  still looking at the other chat. You do not have to come back first, and you
+  should not need to type `?`. The topic-list star keeps spinning until that
+  follow-up finishes. Closing the tab still interrupts a browser-fallback turn
+  — the tab is the producer. On mobile, tapping the topic name in the header
+  opens the topic list; it does not leave a floating black title in the middle
+  of the screen.
 - If you come back before that continue started (or if it was skipped), ChatHub
   still resumes the model on return as a backup. A finished Tavily JSON with
   no next assistant message is that leftover case, not the healthy path.
