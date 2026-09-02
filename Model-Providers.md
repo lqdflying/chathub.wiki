@@ -71,6 +71,8 @@ MINIMAX_API_KEY=...
 
 MiniMax defaults to `MiniMax-M3` for connection checks and supports provider model fetching. Fetched MiniMax M-series models are normalized so `MiniMax-M3` gets reasoning, tool-call, image, and video capabilities, and the model gear exposes the documented `reasoning_split` control.
 
+**Connectivity Check** sends `thinking: { type: "disabled" }` for MiniMax-M3 (thinking is on by default when omitted) and does **not** force `reasoning_split: false`. `reasoning_split` only changes where thinking appears in the response; it does not turn thinking off. Forcing the old probe shape could leave Check spinning on Safari iOS while desktop Check and normal mobile chat still worked. M2.x models cannot disable thinking per MiniMax docs.
+
 Attaching an image or video is supported. MiniMax does not accept OpenAI's `image_url.detail: auto` (HTTP 400, error `2013`). ChatHub strips that field and keeps MiniMax's documented values (`low`, `default`, `high`). Text-only MiniMax is unchanged. Official schema: [MiniMax Chat Completions](https://platform.minimax.io/docs/api-reference/text-chat-openai).
 
 ## DeepSeek
