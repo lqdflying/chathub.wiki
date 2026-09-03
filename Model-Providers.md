@@ -26,17 +26,31 @@ For the complete list of supported providers, flags, and optional URLs, see [`sr
 OPENAI_API_KEY=sk-...
 ```
 
+Built-in cards are 2026 GPT-5.2+ / 5.4 / 5.5 / GPT-5.6 (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), plus `gpt-image-2` (current Images API), `gpt-image-1.5` (until 1 Dec 2026), `gpt-audio-1.5`, `gpt-realtime-1.5` / `gpt-realtime-2.1`, and `gpt-transcribe`. Chat default is `gpt-5.6-sol`. Connectivity Check uses `gpt-5.6-luna`. Pre-2026 chat/image ids (GPT-4o, GPT-5.0/5.1, DALL·E, `gpt-image-1`, Whisper) are not in the picker; a saved agent id still goes to OpenAI.
+
+**Utility exceptions** (still official APIs with no 2026 replacement): embeddings `text-embedding-3-small` (Knowledge Base default) and `text-embedding-3-large`; TTS `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`.
+
+GPT-5.6 Sol reasoning effort is `high` / `xhigh` / `max` (quality floor `high`). GPT-5.6 Terra/Luna use `none` / `low` / `medium` / `high` / `xhigh` / `max` (default `medium`). GPT-5.5 family is `high` / `xhigh`. Official: [Models](https://developers.openai.com/api/docs/models), [Deprecations](https://developers.openai.com/api/docs/deprecations).
+
 ## Anthropic (Claude)
 
 ```env
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
+Built-in chat cards: `claude-fable-5-1` (enabled), `claude-opus-5`, `claude-sonnet-5`, plus legacy Opus 4.8 / 4.7 / 4.6 and Sonnet 4.6. Connectivity Check uses `claude-sonnet-5`. Pre-2026 ids (Haiku 4.5, Claude 3.x) are not in the picker. Official: [Models overview](https://platform.claude.com/docs/en/models/overview).
+
 ## Google (Gemini)
 
 ```env
 GOOGLE_API_KEY=...
 ```
+
+Built-in chat cards are 2026 Gemini 3.x Flash / Lite (`gemini-3.8-flash` through `gemini-3.1-flash-lite`), `gemini-3.1-pro-preview`, and native image ids (`gemini-3.1-flash-image`, `gemini-3-pro-image`, `gemini-3.1-flash-lite-image`). Connectivity Check uses `gemini-3.5-flash-lite`. Gemini 2.x, Gemma, Imagen 4, and 2025-12 Gemini 3 preview ids are not in the picker. Flash/Lite intro vs standard tariffs through 2026-12-31 are omitted from the cards (do not invent an average). Official: [Gemini models](https://ai.google.dev/gemini-api/docs/models).
+
+## Azure OpenAI / Azure AI (Foundry)
+
+Azure OpenAI and Azure AI share the 2026 Foundry GPT-5.x list: `gpt-5.6-sol` / `terra` / `luna`, `gpt-5.5`, `gpt-5.4` / Pro / mini / nano, plus image `gpt-image-2`. `gpt-5.2` is not shipped (Foundry version date 2025-12-11). Azure subscription tariffs are omitted from the cards. Deployment names default to the model id. Official: [Models sold by Azure](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure).
 
 ## Moonshot (Kimi K2.x and related)
 
@@ -50,7 +64,7 @@ MOONSHOT_API_KEY=...
 
 If a Moonshot provider base URL is saved in user/provider settings, that request value overrides `MOONSHOT_PROXY_URL`. Otherwise the server uses `MOONSHOT_PROXY_URL` before falling back to `https://api.moonshot.cn/v1`.
 
-The built-in model bank includes Kimi K2.5, K2.6, K2.7 Code, and K2 Thinking variants. Fetched Moonshot models are normalized through Moonshot-specific capability rules so K2.7 Code is detected as reasoning, function-calling, image, and video capable. K2.7 Code uses native forced thinking/preserved reasoning, so ChatHub does not expose an on/off thinking toggle for it.
+The built-in model bank includes Kimi K3, K2.6, K2.7 Code, and K2.7 Code Highspeed. K2.5 and `moonshot-v1*` were discontinued 31 Aug 2026 and are not shipped. Connectivity Check uses `kimi-k2.6` (K3 always sends `reasoning_effort: max` and cannot disable thinking for a cheap probe). Fetched Moonshot models are normalized through Moonshot-specific capability rules so K2.7 Code (and Highspeed) is detected as reasoning, function-calling, image, and video capable. K2.7 Code uses native forced thinking/preserved reasoning, so ChatHub does not expose an on/off thinking toggle for it. Leftover fetched `kimi-k2.5` still gets the Enable Deep Thinking toggle.
 
 Before a Moonshot/OpenAI-compatible request is sent, ChatHub repairs historical
 assistant/tool blocks by assistant occurrence. Repeated Kimi `tool_call_id`
@@ -69,7 +83,7 @@ MINIMAX_API_KEY=...
 # DEBUG_MINIMAX_CHAT_COMPLETION=1
 ```
 
-MiniMax defaults to `MiniMax-M3` for connection checks and supports provider model fetching. Fetched MiniMax M-series models are normalized so `MiniMax-M3` gets reasoning, tool-call, image, and video capabilities, and the model gear exposes the documented `reasoning_split` control.
+MiniMax defaults to `MiniMax-M3` for connection checks and supports provider model fetching. Built-in cards: M3, M2.7 / M2.7 Highspeed, M2.5 / M2.5 Highspeed, M2-Her. M2.1* and M2-Stable (2025) are not shipped. Fetched MiniMax M-series models are normalized so `MiniMax-M3` gets reasoning, tool-call, image, and video capabilities, and the model gear exposes the documented `reasoning_split` control.
 
 **Connectivity Check** sends `thinking: { type: "disabled" }` for MiniMax-M3 (thinking is on by default when omitted), `stream: false`, and does **not** force `reasoning_split: false`. `reasoning_split` only changes where thinking appears in the response; it does not turn thinking off. Check asks ChatHub for **JSON**, not a chat-style event stream, so iPhone Safari can read a normal response body. The one-message probe is also proven under MiniMax's context budget without starting the browser tokenizer worker, which may be unavailable in a mobile Safari tab or installed web app. A successful MiniMax completion counts as connected when it contains answer text, reasoning, or a completed JSON choice with MiniMax status zero. Chat itself still streams. The Check button must still show pass or fail after the spinner. If an empty-response failure remains, **Show Details** reports the canary client version, browser/server request path, response types and lengths, finish reason, MiniMax status, or a content-free pre-transport failure class without displaying or logging the model's answer. If the new fields are absent after an upgrade, fully close and reopen the mobile tab or installed web app so it loads the current client bundle. M2.x models cannot disable thinking per MiniMax docs.
 
@@ -97,15 +111,15 @@ ZHIPU_API_KEY=...
 # DEBUG_ZHIPU_CHAT_COMPLETION=1
 ```
 
-The built-in model bank ships 10 GLM cards: `glm-5.3` (enabled flagship, text-only, 1M-token context), `glm-5.3-flash` (enabled native multimodal: image, video, and file), `glm-5.2` (also enabled; Connectivity Check still uses this id), plus `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`, and the multimodal `glm-5v-turbo`. Per the Zhipu API reference, `glm-5.3`/`5.3-flash`/`5.2`/`5.1`/`5`/`5-turbo`/`4.7`/`4.6` support 128K (131,072) max output, `glm-4.5` supports 96K (98,304), and `glm-5v-turbo` supports 128K (131,072); the shipped `maxOutput` values match. Fetched Zhipu models are normalized so reasoning-capable GLM ids are detected as reasoning and function-calling.
+The built-in model bank ships 7 GLM-5.x cards: `glm-5.3` (enabled flagship, text-only, 1M-token context), `glm-5.3-flash` (enabled native multimodal: image, video, and file), `glm-5.2` (also enabled; Connectivity Check still uses this id), plus `glm-5.1`, `glm-5`, `glm-5-turbo`, and the multimodal `glm-5v-turbo`. GLM-4.7 / 4.6 / 4.5 are not in the picker. Per the Zhipu API reference, GLM-5.3/5.3-Flash/5.2/5.1/5/5-turbo support 128K (131,072) max output; the shipped `maxOutput` values match. Fetched leftover `glm-4.7*` ids still force thinking at runtime. Fetched Zhipu models are normalized so reasoning-capable GLM ids are detected as reasoning and function-calling.
 
 The model gear exposes up to three toggles, gated by what each model actually supports:
 
-- **Enable Deep Thinking (GLM)** — on supported models (`glm-5.2` and older disable-capable GLM-5.x, plus `glm-4.5`/`4.6`), toggles thinking on/off. **`glm-5.3`, `glm-5.3-flash`, and `glm-4.7` do not expose this toggle** because Zhipu forces thinking (GLM-5.3 rejects `thinking.type: "disabled"`; GLM-4.7 "will think compulsorily"). Wire detail: thinking ON sends **no** `thinking` field at all (the official API defaults `thinking.type` to `"enabled"`, so omitting is identical), while OFF sends `thinking.type: "disabled"` on models that allow it. Omitting the enabled form also avoids HTTP 400s from some OpenAI-compatible GLM gateways (LiteLLM → vLLM) that reject the literal `type: "enabled"`.
+- **Enable Deep Thinking (GLM)** — on supported models (`glm-5.2` and older disable-capable GLM-5.x), toggles thinking on/off. **`glm-5.3` and `glm-5.3-flash` do not expose this toggle** because Zhipu forces thinking (GLM-5.3 rejects `thinking.type: "disabled"`). Leftover fetched `glm-4.7*` also force thinking. Wire detail: thinking ON sends **no** `thinking` field at all (the official API defaults `thinking.type` to `"enabled"`, so omitting is identical), while OFF sends `thinking.type: "disabled"` on models that allow it. Omitting the enabled form also avoids HTTP 400s from some OpenAI-compatible GLM gateways (LiteLLM → vLLM) that reject the literal `type: "enabled"`.
 - **Reasoning Effort (`reasoning_effort`)** — `glm-5.2` and above. On `glm-5.2`: `Max` (deep, default), `High` (enhanced), or `Skip` (bypass thinking, mapped to API `none` — the equivalent `minimal` value is rejected by some gateways); only effective when Deep Thinking is on. On `glm-5.3` / `glm-5.3-flash`: `Low`, `High`, or `Max` (vendor default `max`); thinking cannot be skipped. Title, translation, History Compress, and assistant-memory completions send `reasoning_effort: low` for those ids so forced thinking does not run at `max` against a bounded output budget.
-- **Preserve Historical Thinking (Preserved Thinking)** — sends `thinking.clear_thinking: false` (in the gateway-safe type-less form, without an explicit `type`). Default off (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it on replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost. On models with a Deep Thinking toggle, Preserved Thinking requires Deep Thinking to be on. On forced-thinking models (`glm-5.3`, `glm-5.3-flash`, `glm-4.7`), Preserved Thinking is always available since thinking is always on.
+- **Preserve Historical Thinking (Preserved Thinking)** — sends `thinking.clear_thinking: false` (in the gateway-safe type-less form, without an explicit `type`). Default off (Zhipu strips historical `reasoning_content` from context to lower cost). Turning it on replays prior `reasoning_content` unmodified for multi-turn reasoning continuity; this increases context length and cost. On models with a Deep Thinking toggle, Preserved Thinking requires Deep Thinking to be on. On forced-thinking models (`glm-5.3`, `glm-5.3-flash`, leftover `glm-4.7*`), Preserved Thinking is always available since thinking is always on.
 
-Built-in web search (`web_search` tool) is available on the 8 text models (`glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `glm-5-turbo`, `glm-4.7`, `glm-4.6`, `glm-4.5`) via the "Use the model's built-in search engine" toggle in the search panel; `glm-5.3-flash` and `glm-5v-turbo` do not expose it (the Vision request schema has no `web_search` tool). When the toggle is ON, the runtime injects `{ type: "web_search", web_search: { search_engine: "search_pro_jina", enable: true } }` into the `tools` array.
+Built-in web search (`web_search` tool) is available on the shipped text models (`glm-5.3`, `glm-5.2`, `glm-5.1`, `glm-5`, `glm-5-turbo`) via the "Use the model's built-in search engine" toggle in the search panel; `glm-5.3-flash` and `glm-5v-turbo` do not expose it (the Vision request schema has no `web_search` tool). When the toggle is ON, the runtime injects `{ type: "web_search", web_search: { search_engine: "search_pro_jina", enable: true } }` into the `tools` array.
 
 Important GLM constraints enforced by the runtime:
 
@@ -160,10 +174,11 @@ The UI does not allow adding/fetching arbitrary model IDs for this provider; con
 
 Reasoning effort follows the selected model rather than one shared GPT-5 range:
 
-- `gpt-5.6-sol`: `none`, `low`, `medium`, `high`, `xhigh`, `max`
-- GPT-5.5 family: `low`, `medium`, `high`, `xhigh`; saved `none` or `minimal` maps to `low`
-- Earlier GPT-5 models: `minimal`, `low`, `medium`, `high`
-- Unsupported saved values after switching models fall back to `medium`
+- `gpt-5.6-sol`: `high`, `xhigh`, `max` (quality floor `high`)
+- GPT-5.5 family: `high`, `xhigh`
+- Native GPT-5.6 Terra/Luna (not cloned on this provider): `none`, `low`, `medium`, `high`, `xhigh`, `max`
+- Earlier leftover GPT-5 ids: `minimal`, `low`, `medium`, `high`
+- Unsupported saved values after switching models fall back to `medium`, except Sol/GPT-5.5 map too-low values to `high`
 
 By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics. Chat Completions sends the selected value as top-level `reasoning_effort`; Responses sends it as `reasoning: { effort }`.
 
@@ -179,7 +194,7 @@ OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
 
 ## Anthropic-compatible (fixed Claude gateway)
 
-Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL`. By default, requests use Anthropic-style `x-api-key` authentication. Set `ANTHROPICCOMPATIBLE_AUTH_MODE=bearer` for gateways that require `Authorization: Bearer` instead (e.g. HaloCloud). The UI also exposes an **Auth Mode** dropdown in the provider settings page. The UI uses a fixed Claude model list and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL`. By default, requests use Anthropic-style `x-api-key` authentication. Set `ANTHROPICCOMPATIBLE_AUTH_MODE=bearer` for gateways that require `Authorization: Bearer` instead (e.g. HaloCloud). The UI also exposes an **Auth Mode** dropdown in the provider settings page. The UI uses a fixed Claude model list (`claude-sonnet-5` and `claude-opus-5`; Connectivity Check uses `claude-sonnet-5`) and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
 ```env
 ANTHROPICCOMPATIBLE_API_KEY=your-key
