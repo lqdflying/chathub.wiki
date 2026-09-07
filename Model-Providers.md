@@ -26,11 +26,11 @@ For the complete list of supported providers, flags, and optional URLs, see [`sr
 OPENAI_API_KEY=sk-...
 ```
 
-Built-in cards are 2026 GPT-5.2+ / 5.4 / 5.5 / GPT-5.6 (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), plus `gpt-image-2` (current Images API), `gpt-image-1.5` (until 1 Dec 2026), `gpt-audio-1.5`, `gpt-realtime-1.5` / `gpt-realtime-2.1`, and `gpt-transcribe`. Chat default is `gpt-5.6-sol`. Connectivity Check uses `gpt-5.6-luna`. Pre-2026 chat/image ids (GPT-4o, GPT-5.0/5.1, DALL·E, `gpt-image-1`, Whisper) are not in the picker; a saved agent id still goes to OpenAI.
+Built-in cards are 2026 GPT-6 Astra (`gpt-6-astra`), GPT-5.2+ / 5.4 / 5.5 / GPT-5.6 (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), plus `gpt-image-2` (current Images API), `gpt-image-1.5` (until 1 Dec 2026), `gpt-audio-1.5`, `gpt-realtime-1.5` / `gpt-realtime-2.1`, and `gpt-transcribe`. Chat default is `gpt-5.6-sol`. Connectivity Check uses `gpt-5.6-luna`. Pre-2026 chat/image ids (GPT-4o, GPT-5.0/5.1, DALL·E, `gpt-image-1`, Whisper) are not in the picker; a saved agent id still goes to OpenAI.
 
 **Utility exceptions** (still official APIs with no 2026 replacement): embeddings `text-embedding-3-small` (Knowledge Base default) and `text-embedding-3-large`; TTS `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`.
 
-GPT-5.6 Sol reasoning effort is `high` / `xhigh` / `max` (quality floor `high`). GPT-5.6 Terra/Luna use `none` / `low` / `medium` / `high` / `xhigh` / `max` (default `medium`). GPT-5.5 family is `high` / `xhigh`. Official: [Models](https://developers.openai.com/api/docs/models), [Deprecations](https://developers.openai.com/api/docs/deprecations).
+GPT-6 Astra reasoning effort is `low` / `medium` / `high` / `xhigh` / `max` (unset and unsupported values, including `none`, send `high`; official `none` is HTTP 400). GPT-5.6 Sol reasoning effort is `high` / `xhigh` / `max` (quality floor `high`). GPT-5.6 Terra/Luna use `none` / `low` / `medium` / `high` / `xhigh` / `max` (default `medium`). GPT-5.5 family is `high` / `xhigh`. Official: [Models](https://developers.openai.com/api/docs/models), [GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [Deprecations](https://developers.openai.com/api/docs/deprecations).
 
 ## Anthropic (Claude)
 
@@ -170,19 +170,20 @@ If chat fails with **`400 Invalid request parameters`** on Token Plan while Sett
 
 ## OpenAI-compatible (fixed GPT gateway)
 
-Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-5.6-sol` followed by `gpt-5.5`; `gpt-image-2` remains the image card. Native OpenAI GPT-5.6 Sol and GPT-5.5 have 1,050,000-token context windows, but ChatHub assigns both cards a 258,000-token context window under the OpenAI-compatible provider as a gateway compatibility constraint. Native OpenAI cards keep their 1,050,000-token windows. Both compatible chat cards retain a 128,000 maximum output, text and image input, function calling, structured output, and Chat Completions plus Responses support.
+Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-6-astra`, then `gpt-5.6-sol`, then `gpt-5.5`; `gpt-image-2` remains the image card. Native OpenAI GPT-6 Astra, GPT-5.6 Sol, and GPT-5.5 have 1,050,000-token context windows, but ChatHub assigns every compatible chat card a 258,000-token context window as a gateway compatibility constraint. Native OpenAI cards keep their 1,050,000-token windows. Compatible chat cards retain a 128,000 maximum output, text and image input, function calling, structured output, and Chat Completions plus Responses support.
 
-The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. `gpt-5.5` remains the connection-check model so gateways that have not added GPT-5.6 Sol can still be validated. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. `gpt-5.5` remains the connection-check model so gateways that have not added GPT-5.6 Sol or GPT-6 Astra can still be validated. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
 Reasoning effort follows the selected model rather than one shared GPT-5 range:
 
+- `gpt-6-astra`: `low`, `medium`, `high`, `xhigh`, `max` (unset / `none` / `minimal` send `high`; official `none` is HTTP 400)
 - `gpt-5.6-sol`: `high`, `xhigh`, `max` (quality floor `high`)
 - GPT-5.5 family: `high`, `xhigh`
 - Native GPT-5.6 Terra/Luna (not cloned on this provider): `none`, `low`, `medium`, `high`, `xhigh`, `max`
 - Earlier leftover GPT-5 ids: `minimal`, `low`, `medium`, `high`
-- Unsupported saved values after switching models fall back to `medium`, except Sol/GPT-5.5 map too-low values to `high`
+- Unsupported saved values after switching models fall back to `medium`, except Astra/Sol/GPT-5.5 map too-low values to `high`
 
-By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics. Chat Completions sends the selected value as top-level `reasoning_effort`; Responses sends it as `reasoning: { effort }`.
+By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics. Official OpenAI documents that GPT-6 Astra tool calling requires Responses; enable that radio for Astra tools on OpenAI-shaped gateways. Chat Completions sends the selected value as top-level `reasoning_effort`; Responses sends it as `reasoning: { effort }`.
 
 OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in modes:
 
