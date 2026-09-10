@@ -99,7 +99,7 @@ DEEPSEEK_API_KEY=...
 # DEBUG_DEEPSEEK_CHAT_COMPLETION=1
 ```
 
-The built-in DeepSeek list tracks the V4 models (`deepseek-v4-pro`, `deepseek-v4-flash`, and experimental `deepseek-v4-flash-vision-exp`). Fetched DeepSeek V4 models are normalized as reasoning and function-calling capable; ids containing `vision` also get image input. The model gear exposes the reasoning toggle plus `reasoning_effort` on all three. `deepseek-v4-flash-vision-exp` accepts JPEG, PNG, GIF, and WebP via Chat Completions `image_url`; FIM is not supported. Official: [Vision](https://api-docs.deepseek.com/guides/vision). ChatHub omits a fixed cost estimate for Vision Exp because DeepSeek publishes separate peak and off-peak rates ([pricing](https://api-docs.deepseek.com/quick_start/pricing)).
+The built-in DeepSeek list is `deepseek-flash` (DeepSeek-V4.1-Flash) and `deepseek-v4-pro`. Flash has native image input (JPEG, PNG, GIF, WebP via Chat Completions `image_url`). Fetched DeepSeek ids are normalized as reasoning and function-calling capable; ids containing `flash` or `vision` also get image input. The model gear exposes the reasoning toggle plus `reasoning_effort` on both cards. ChatHub omits a fixed cost estimate for Flash because DeepSeek publishes separate peak and off-peak rates ([pricing](https://api-docs.deepseek.com/quick_start/pricing)). Retired ids `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` still route upstream to V4.1-Flash. Official: [Vision](https://api-docs.deepseek.com/guides/vision), [Models & Pricing](https://api-docs.deepseek.com/quick_start/pricing).
 
 ## Zhipu (智谱 / GLM)
 
