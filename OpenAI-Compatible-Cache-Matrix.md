@@ -4,6 +4,8 @@ ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completio
 
 The token-badge **Most recent reported cache** percent is **not** this matrix. It is cached tokens divided by all provider-reported input on the latest assistant reply in the current topic that included cache fields. See [Memory & Context Compaction](Memory-and-Context-Compaction#token-badge-most-recent-reported-cache). The matrix below only controls which cache hints ChatHub sends on OpenAI-compatible requests.
 
+The **OpenAI-compatible API route** radio applies to Graphile background chat as well as the browser send path and Settings Check. Connectivity Check on Responses passes when the JSON envelope has `status: completed`, even if `output_text` is empty. Native OpenAI Astra auto-routing is unchanged.
+
 ## Quick Preset Checklist
 
 Backticked values are dropdown/select values. Built-in presets hide the detailed verified matrix; switch to `Custom` to expand every cache and Responses-parameter option for provider-probe testing.
