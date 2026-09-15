@@ -4,7 +4,7 @@ ChatHub's built-in `openaicompatible` provider supports both `/v1/chat/completio
 
 The token-badge **Most recent reported cache** percent is **not** this matrix. It is cached tokens divided by all provider-reported input on the latest assistant reply in the current topic that included cache fields. See [Memory & Context Compaction](Memory-and-Context-Compaction#token-badge-most-recent-reported-cache). The matrix below only controls which cache hints ChatHub sends on OpenAI-compatible requests.
 
-The **OpenAI-compatible API route** radio applies to Graphile background chat as well as the browser send path and Settings Check. Connectivity Check streams like chat on both routes so the gateway can record First/TTFT, and still passes on streamed text, reasoning, or a completed terminal even if `output_text` is empty. Native OpenAI Astra auto-routing is unchanged.
+The **OpenAI-compatible API route** radio applies to Graphile background chat as well as the browser send path and Settings Check. Connectivity Check streams like chat on both routes so the gateway can record First/TTFT, and still passes on streamed text, reasoning, or an explicit completed terminal (`stop` / `completed`) even if `output_text` is empty. Native OpenAI Astra auto-routing is unchanged.
 
 ## Quick Preset Checklist
 
