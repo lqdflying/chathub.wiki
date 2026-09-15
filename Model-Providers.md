@@ -185,7 +185,7 @@ Reasoning effort follows the selected model rather than one shared GPT-5 range:
 
 By default, requests use the Chat Completions-compatible path. Use the **OpenAI-compatible API route** radio in provider settings to choose `Chat Completions` or `Responses API`; choose Responses only if your gateway supports `/v1/responses` and OpenAI Responses typed streaming/tool semantics. That radio applies to Graphile background chat as well as the browser send path and Settings Check — not only the Check button. Official OpenAI documents that GPT-6 Astra tool calling requires Responses; enable that radio for Astra tools on OpenAI-shaped gateways. Native OpenAI routing is separate and automatic for Astra tools; this compatible radio is not auto-forced. Chat Completions sends the selected value as top-level `reasoning_effort`; Responses sends it as `reasoning: { effort }`.
 
-Connectivity Check on the Responses route passes when the JSON envelope has `status: completed`, even if `output_text` is empty. Incomplete or error envelopes still fail. Compatible probes still omit `max_tokens` / `max_output_tokens`.
+Connectivity Check streams like chat (`stream: true`) on both Chat Completions and Responses so the gateway can record First/TTFT. Compatible probes still omit `max_tokens` / `max_output_tokens`. Check passes on streamed text, reasoning, or a completed terminal even if `output_text` is empty. Incomplete or error terminals still fail.
 
 OpenAI-compatible cache behavior is configured separately from the API route. See [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix) for the preset matrix and probe workflow. Current built-in modes:
 
