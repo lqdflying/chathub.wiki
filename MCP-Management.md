@@ -151,6 +151,14 @@ MCP connections recover automatically from common failures:
 - **Dead connections**: a crashed or unreachable server is dropped from the connection cache immediately, and idle connections are reclaimed automatically.
 - **Cancellation**: stopping a generation (or closing the browser request) aborts the in-flight MCP call instead of letting it run to the full timeout.
 
+## Model-Boundary Hygiene
+
+Tool metadata and results are sanitized before they reach the model:
+
+- **Description scrubbing**: MCP tool descriptions are server-controlled text. Classic prompt-injection imperatives (for example "ignore all previous instructions") are redacted and descriptions are capped at 1,200 characters when tools are discovered.
+- **Protocol metadata stripped**: `_meta` fields on tool results (reserved for MCP protocol extensions) are removed before the result is shown to the model; the tool's own data payload is passed through untouched.
+- **Stable tool ordering**: the tool list sent to the model is sorted by tool name, so identical tool sets produce byte-identical requests across turns — this keeps provider prompt caches warm.
+
 Operator environment variables:
 
 | Variable | Default | Purpose |
