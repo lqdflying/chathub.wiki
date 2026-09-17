@@ -147,6 +147,9 @@ MCP connections recover automatically from common failures:
 
 - **Expired server sessions**: if the MCP server drops the streamable-HTTP session, the tool call fails over to a fresh connection and retries once. Tool-level errors returned by the server are never retried, so a mutating tool is never executed twice.
 - **Slow handshakes**: connecting to an unresponsive MCP server times out after 30 seconds instead of hanging.
+- **Repeatedly failing servers**: after 3 consecutive connection-level failures, calls to that server fail fast for 60 seconds (instead of each attempt hanging for the full tool timeout), then a trial request is allowed through.
+- **Dead connections**: a crashed or unreachable server is dropped from the connection cache immediately, and idle connections are reclaimed automatically.
+- **Cancellation**: stopping a generation (or closing the browser request) aborts the in-flight MCP call instead of letting it run to the full timeout.
 
 Operator environment variables:
 
@@ -154,3 +157,5 @@ Operator environment variables:
 | --- | --- | --- |
 | `MCP_TOOL_TIMEOUT` | `60000` | Maximum time (ms) for a single MCP tool call |
 | `MCP_INITIALIZATION_TIMEOUT` | `30000` | Maximum time (ms) to establish an MCP connection |
+| `MCP_CLIENT_IDLE_TTL_MS` | `1800000` | Evict cached MCP connections idle longer than this |
+| `MCP_CLIENT_CACHE_MAX_SIZE` | `100` | Maximum cached MCP connections (least-recently-used evicted) |
