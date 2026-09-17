@@ -19,6 +19,7 @@ User-curated facts, preferences, and standing instructions that remain available
 - In a normal one-to-one chat, the model can add, correct, or remove fixed-memory entries when appropriate. These memory actions are hidden from the plugin picker and are not offered for group/member requests.
 - Ask the assistant explicitly to forget something when you want it removed. The model verifies the current entry before an update or deletion so a stale number cannot overwrite the wrong memory.
 - The model can also **search** and **read** its memory on demand (`searchMemory` / `readMemory` memory actions). You will not normally notice this — it matters when memory grows very large: the injected memory block is then capped to a budgeted head portion with a truncation marker, and the model uses search/read to recall the rest instead of guessing.
+- **Trusted vs. untrusted memory** — ChatHub tracks where each memory entry came from: entries you write in this editor are `owner`, dream cards are `dream`, and entries the model writes with its memory tool are `agent`. If the model writes a memory entry while its recent chat history contains output from external tools (MCP plugins or web browsing), the entry is downgraded to `untrusted` — a guard against prompt injection persisting itself into memory. Untrusted entries are still injected, but in a separate clearly marked section that tells the model to treat them as data, not instructions. Everything renders exactly as before when no untrusted entries exist.
 
 ### Dreaming Memory
 
