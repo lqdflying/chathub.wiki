@@ -138,3 +138,19 @@ Always call `useFetchInstalledPlugins()` to load the installed plugin list from 
 ## Empty State
 
 When no MCP plugins are installed, the page shows an empty state with an **Add MCP Plugin** button.
+
+---
+
+## Connection Reliability
+
+MCP connections recover automatically from common failures:
+
+- **Expired server sessions**: if the MCP server drops the streamable-HTTP session, the tool call fails over to a fresh connection and retries once. Tool-level errors returned by the server are never retried, so a mutating tool is never executed twice.
+- **Slow handshakes**: connecting to an unresponsive MCP server times out after 30 seconds instead of hanging.
+
+Operator environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `MCP_TOOL_TIMEOUT` | `60000` | Maximum time (ms) for a single MCP tool call |
+| `MCP_INITIALIZATION_TIMEOUT` | `30000` | Maximum time (ms) to establish an MCP connection |
