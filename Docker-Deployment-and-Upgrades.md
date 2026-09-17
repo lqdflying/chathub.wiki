@@ -105,6 +105,7 @@ Omit that service, the `chathub` `depends_on` entry, and the
 | `FEATURE_FLAGS=-durable_conversation_generation` | Disable background conversation generation |
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
+| `NODE_OPTIONS` | Node flags for the ChatHub process. Images from this change ship `--max-old-space-size=4096 --dns-result-order=ipv4first --use-openssl-ca`. Compose/`env_file` replaces the **whole** string (it does not merge). Keep one line only; a later duplicate in `lobe.env` wins. Raise the MiB value only when the host has spare RAM. |
 | `SANDBOX_PROVIDER` | Sandbox backend (default `dify`; only `dify` is implemented) |
 | `CODE_INTERPRETER_SANDBOX_URL` | DifySandbox base URL (example `http://code-interpreter:8194`) |
 | `CODE_INTERPRETER_SANDBOX_API_KEY` | Must equal the sandbox container `API_KEY` |
@@ -614,6 +615,22 @@ misconfiguration. `DISABLE_CONVERSATION_WORKER=1` does not skip that import.
 Upgrade to an image that overlays the full `/deps` `node_modules` (including
 `tslib`) onto the standalone tree. See
 [Background Conversation Generation](Background-Conversation-Generation).
+
+If logs show `FATAL ERROR: Reached heap limit Allocation failed - JavaScript
+heap out of memory` then `Process exited after SIGABRT`, V8 hit `--max-old-space-size`.
+Confirm the running value:
+
+```bash
+docker inspect lobe-chat --format '{{range .Config.Env}}{{println .}}{{end}}' | grep NODE_OPTIONS
+docker exec lobe-chat /bin/node -p "Math.round(require('v8').getHeapStatistics().heap_size_limit/1024/1024)+' MiB'"
+```
+
+A 4096 MiB old-space limit prints about **4288 MiB**. About **2240 MiB** means
+the 2 GiB Node default is still in effect (missing heap flag, or a second
+`NODE_OPTIONS` line in `lobe.env` without `--max-old-space-size`). Recreate
+the container after editing env; `docker compose restart` does not reload
+`env_file`. The host must have more free RAM than the heap plus PostgreSQL
+and sidecars.
 
 ### Docker build failures (dev)
 
