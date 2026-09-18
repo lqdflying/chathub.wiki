@@ -74,7 +74,8 @@ streamed text, not a stuck loading ring.
 
 While the next model call is running, the empty assistant shows **Planning
 next step** (then **Still working…** after about 20 seconds). That line means
-the job is still attached. It is not Stop. If a turn uses eight tool rounds
+the job is still attached. It is not Stop. Switching topic or coming back to
+the tab does not restart that 20-second clock. If a turn uses eight tool rounds
 and cannot continue, ChatHub shows **Reached the tool-round limit** instead of
 ending on a blank bubble. A short “I’ll continue” reply with no tool call is a
 finished answer, not a planning state.
