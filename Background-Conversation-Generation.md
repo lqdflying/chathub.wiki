@@ -72,6 +72,13 @@ or killing the tab still stops a browser-only turn. When you return, ChatHub
 reattaches a server job or refreshes the finished messages. You should see
 streamed text, not a stuck loading ring.
 
+While the next model call is running, the empty assistant shows **Planning
+next step** (then **Still working…** after about 20 seconds). That line means
+the job is still attached. It is not Stop. If a turn uses eight tool rounds
+and cannot continue, ChatHub shows **Reached the tool-round limit** instead of
+ending on a blank bubble. A short “I’ll continue” reply with no tool call is a
+finished answer, not a planning state.
+
 Background continuation requires a **server job**. These plugins cannot run on
 Graphile and force the connected tab for the **whole turn**:
 
