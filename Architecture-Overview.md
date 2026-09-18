@@ -18,7 +18,10 @@ ChatHub is a Next.js 15 + React 19 application using a hybrid App Router + SPA a
 
 ChatHub has one deployment mode: the Next.js application server backed by
 PostgreSQL. Browsers, mobile browsers, and installed PWAs all use the same
-server APIs. ChatHub does not ship an Electron desktop client, a PGlite database
+server APIs. On mobile and the installed PWA, the session list stays mounted
+behind the workspace so Back is instant, without keeping every session row
+subscribed while you are in a topic; the topic sheet unmounts while closed.
+ChatHub does not ship an Electron desktop client, a PGlite database
 in the browser, or the older IndexedDB/Dexie local edition.
 
 Browser `localStorage` may still hold transient interface preferences, but it is
