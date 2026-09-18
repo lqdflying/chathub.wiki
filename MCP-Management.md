@@ -145,7 +145,7 @@ When no MCP plugins are installed, the page shows an empty state with an **Add M
 
 MCP connections recover automatically from common failures:
 
-- **Expired server sessions**: if the MCP server drops the streamable-HTTP session, the tool call fails over to a fresh connection and retries once. Tool-level errors returned by the server are never retried, so a mutating tool is never executed twice.
+- **Expired server sessions**: if the MCP server drops the streamable-HTTP session, the tool call fails over to a fresh connection and retries once. Tool-level errors returned by the server are never retried, so a mutating tool is never executed twice. That guarantee is strict: only a raw connection-level failure (the server never saw your request) triggers the retry — an error response the MCP server itself produced is always surfaced to the model as-is, even when its text happens to mention the session.
 - **Slow handshakes**: connecting to an unresponsive MCP server times out after 30 seconds instead of hanging.
 - **Repeatedly failing servers**: after 3 consecutive connection-level failures, calls to that server fail fast for 60 seconds (instead of each attempt hanging for the full tool timeout), then a trial request is allowed through.
 - **Dead connections**: a crashed or unreachable server is dropped from the connection cache immediately, and idle connections are reclaimed automatically.
