@@ -32,6 +32,9 @@ Built-in cards are 2026 GPT-6 Astra (`gpt-6-astra`), GPT-5.2+ / 5.4 / 5.5 / GPT-
 
 GPT-6 Astra reasoning effort is `low` / `medium` / `high` / `xhigh` / `max` (unset and unsupported values, including `none`, send `high`; official `none` is HTTP 400). Native OpenAI automatically sends Astra **tool** chats (function/MCP tools, or a turn that already contains tool calls/results) to the Responses API; tool-free Astra chats stay on Chat Completions. Group supervisors and other `generateObject()` tool selection for native Astra use Responses on the same rule. Official OpenAI documents that Astra tool calling requires Responses, and native OpenAI has no Responses radio. GPT-5.6 Sol reasoning effort is `high` / `xhigh` / `max` (quality floor `high`). GPT-5.6 Terra/Luna use `none` / `low` / `medium` / `high` / `xhigh` / `max` (default `medium`). GPT-5.5 family is `high` / `xhigh`. Official: [Models](https://developers.openai.com/api/docs/models), [GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [Using GPT-6 Astra](https://developers.openai.com/api/docs/guides/latest-model), [Deprecations](https://developers.openai.com/api/docs/deprecations).
 
+You can also sign in with ChatGPT on this page to pay **chat** from a Plus/Pro Codex quota. The API key fields stay. Images, speech, embeddings, and Knowledge Base still use a Platform key. Procedure and limits: [ChatGPT Codex Subscription](ChatGPT-Codex-Subscription).
+
+
 ## Anthropic (Claude)
 
 ```env

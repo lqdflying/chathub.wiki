@@ -66,6 +66,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Extended model bank** — latest Claude, GPT-5.x, Gemini 3.x, Kimi K2.x/K3, MiniMax, DeepSeek, Zhipu GLM, Xiaomi MiMo
 - **Model extension options** — per-provider gear panels (Moonshot, MiniMax, Anthropic, OpenAI, DeepSeek, Xiaomi MiMo). [Details](Model-Extension-Options)
 - **OpenAI-compatible prompt cache** — provider-settings matrix. [Details](OpenAI-Compatible-Cache-Matrix)
+- **ChatGPT / Codex subscription** — per-user Sign in with ChatGPT on Settings → OpenAI. [Details](ChatGPT-Codex-Subscription)
 
 #### Ops
 
