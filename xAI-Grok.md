@@ -37,6 +37,8 @@ There is no chat-input OAuth button and no instance-wide shared SuperGrok login.
 
 While a SuperGrok session is connected, ChatHub forces server-side fetch so tokens never leave the server. Temporary refresh failures keep the session and do not silently bill Console. Confirmed invalid refresh tokens disconnect and the next chat can use the API key.
 
+If chat keeps failing with a temporary SuperGrok refresh error after an interrupted refresh or container restart, Settings can still show **connected**. Waiting or restarting does not clear that stuck refresh owner. Sign out of SuperGrok, then sign in again. Chat then uses the Console API key until the new SuperGrok session is live.
+
 ## Usage meters
 
 Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq)). ChatHub reads `GET /v1/billing?format=credits` on the consumer proxy with the stored SuperGrok token.
@@ -52,9 +54,9 @@ The model gear (when present) maps official Grok effort:
 
 - `grok-4.6`: `low` / `medium` / `high` / `xhigh` (thinking cannot be disabled)
 - `grok-4.5`: `low` / `medium` / `high`
-- `grok-4.3`: `none` / `low` / `medium` / `high`
+- `grok-4.3`: `none` / `low` / `medium` / `high` (`none` is sent as `reasoning_effort: none`; it does not omit the field)
 
-Native Grok search stays **opt-in** on the search panel. When that toggle is on, ChatHub sends Responses `tools: [{ type: "web_search" }]` only. Chat Completions does not invent a search field.
+Native Grok search stays **opt-in** on the search panel. Select **Responses** first, then turn on the model's built-in search toggle. ChatHub then sends `tools: [{ type: "web_search" }]`. Chat Completions does not invent a search field.
 
 ## Prompt cache debug
 
