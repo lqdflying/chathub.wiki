@@ -60,6 +60,8 @@ The model gear (when present) maps official Grok effort:
 
 Native Grok search stays **opt-in** on the search panel. Select **Responses** first, then turn on the model's built-in search toggle. ChatHub then sends `tools: [{ type: "web_search" }]`. Chat Completions does not invent a search field.
 
+xAI Responses rejects Chat Completions `max_tokens`. ChatHub maps the token budget to `max_output_tokens` on `/v1/responses` and keeps `max_tokens` on Chat Completions.
+
 ## Prompt cache debug
 
 xAI prefix cache is automatic. ChatHub also sends a trusted conversation id:
