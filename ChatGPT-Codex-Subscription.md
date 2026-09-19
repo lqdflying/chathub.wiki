@@ -11,7 +11,7 @@ This is an unofficial Codex client path. Official docs only cover Codex CLI / ID
 3. Keep or fill the API key / proxy fields if you still need images, speech, embeddings, group-supervisor structured calls, or a fallback.
 4. Click **Sign in with ChatGPT**.
 5. ChatHub shows a device code. Open the ChatGPT device page (the **Open ChatGPT** link) and enter the code.
-6. After authorization, the page shows the connected email or plan, the session expiry, and remaining Codex usage when ChatGPT reports it.
+6. After authorization, the card shows the connected email, plan tag, 5-hour and weekly remaining bars when ChatGPT reports them, and the session expiry. The billing, device-code permission, and unofficial-client notes live on the title **help** icon, not as body copy.
 
 ChatHub has no env flag, admin toggle, or CLI login. Only this Settings button starts the ChatHub flow. That is separate from the ChatGPT workspace permission above.
 
@@ -27,7 +27,7 @@ While a Codex session is connected, ChatHub does not silently send OpenAI **chat
 
 ## Usage meters
 
-The same Settings card shows **5-hour** and **weekly** remaining when the ChatGPT account has those Codex windows. Plus is the usual case. ChatHub reads the official Codex usage snapshot (`GET /backend-api/wham/usage`) with your stored ChatGPT token and shows leftover percent plus the reset time, the same numbers Codex CLI `/status` uses.
+The same Settings card shows **5-hour** and **weekly** remaining as labeled bars when the ChatGPT account has those Codex windows. Plus is the usual case. ChatHub reads the official Codex usage snapshot (`GET /backend-api/wham/usage`) with your stored ChatGPT token and shows leftover percent plus the reset time, the same numbers Codex CLI `/status` uses.
 
 OpenAI sometimes returns only the weekly window (for example when the 5-hour meter is off). ChatHub then shows weekly only. A failed usage lookup does not sign you out.
 
