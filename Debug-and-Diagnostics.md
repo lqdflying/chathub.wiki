@@ -19,6 +19,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
 | **Topic compaction / memory dream** | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose` | Why topic compaction ran or skipped, estimated token parts, the context-window number used, and why the scheduled memory dream ran or skipped (`dream_scheduler_tick` / `dream_scheduler_settled`) | Yes |
 | **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Structured device-login, refresh, credential overlay, and `chatgpt.com/backend-api/codex` HTTP/SSE outcomes (status, media type, SSE event count, stream lifecycle). No tokens, device codes, emails, or prompts. | Yes |
+| **SuperGrok OAuth** | `CHATHUB_XAI_OAUTH_DEBUG=1` | Structured xAI device-login, refresh, overlay, and billing-fetch outcomes. No tokens, device codes, emails, or prompts. | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -921,6 +922,7 @@ DEBUG_ANTHROPICCOMPATIBLE_CACHE=1
 DEBUG_GOOGLE_CACHE=1
 DEBUG_OPENAICOMPATIBLE_CACHE=1
 DEBUG_ZHIPU_CACHE=1
+DEBUG_XAI_CACHE=1
 ```
 
 These switches emit compact `request`, `usage`, `usage_missing`, and
@@ -1049,6 +1051,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | Knowledge Base diagnostics       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose` | Yes (sanitized)          |
 | Durable generation send-path diagnostics | `CHATHUB_GENERATION_DEBUG=1`   | Yes (sanitized)             |
 | ChatGPT / Codex OAuth + chat diagnostics | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Yes (sanitized)             |
+| SuperGrok OAuth diagnostics | `CHATHUB_XAI_OAUTH_DEBUG=1` | Yes (sanitized)             |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
 | Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |

@@ -1,0 +1,73 @@
+# xAI / Grok
+
+ChatHub talks to official xAI Grok models as a first-class **xAI** provider (`xai`). Model ids stay `grok-*`. v1 is **chat only** (text, vision, tools, reasoning). Grok Imagine image/video and Voice APIs are not included.
+
+Official Console inference uses `https://api.x.ai/v1`. Chat Completions is the ChatHub default; Settings can opt into Responses (`/v1/responses`).
+
+## Console API key
+
+1. Open **Settings → xAI**.
+2. Paste a Console API key from [xAI Console](https://console.x.ai/team/default/api-keys).
+3. Leave the proxy blank to use `https://api.x.ai/v1`, or set `XAI_PROXY_URL` / the proxy field.
+4. Enable the provider. Connection check uses `grok-4.6`.
+
+Browser requests stay off so keys never go through the tab.
+
+## SuperGrok device login (Settings only)
+
+Each account can click **Sign in with SuperGrok** on Settings → xAI and pay **chat** from that user's SuperGrok quota. The API key and proxy fields stay on the same page. Sign-out returns chat to the Console key.
+
+This is an unofficial shared Grok CLI client. Consent may show **Grok Build**. xAI can change the public client or the consumer proxy at any time.
+
+1. Open **Settings → xAI**.
+2. Keep or fill the API key / proxy if you still need a Console fallback.
+3. Click **Sign in with SuperGrok**.
+4. ChatHub shows a device code. Open the xAI device page (**Open Grok authorization**) and enter the code.
+5. After authorization, the card shows the connected email, plan tag when present, the weekly SuperGrok remaining bar, and the session expiry. A 5-hour bar appears **only** if SuperGrok reports a second ~5-hour window. Unofficial-client notes live on the title **help** icon.
+
+There is no chat-input OAuth button and no instance-wide shared SuperGrok login.
+
+## Quota vs API key
+
+| Surface | While SuperGrok is signed in | After sign-out |
+| --- | --- | --- |
+| xAI chat (including background Graphile turns) | SuperGrok / `cli-chat-proxy.grok.com` | Console API key or `XAI_API_KEY` |
+| Structured object generation | Console API key | Console API key |
+| Images / Voice | Not in this release | Not in this release |
+
+While a SuperGrok session is connected, ChatHub forces server-side fetch so tokens never leave the server. Temporary refresh failures keep the session and do not silently bill Console. Confirmed invalid refresh tokens disconnect and the next chat can use the API key.
+
+## Usage meters
+
+Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq)). ChatHub reads `GET /v1/billing?format=credits` on the consumer proxy with the stored SuperGrok token.
+
+- Weekly (or Monthly if that is what the payload says) is always shown when the billing response has it.
+- A 5-hour meter is shown only when a second window is actually present.
+- A failed usage lookup does not sign you out.
+- Console API-key setups have no SuperGrok meters.
+
+## Reasoning and search
+
+The model gear (when present) maps official Grok effort:
+
+- `grok-4.6`: `low` / `medium` / `high` / `xhigh` (thinking cannot be disabled)
+- `grok-4.5`: `low` / `medium` / `high`
+- `grok-4.3`: `none` / `low` / `medium` / `high`
+
+Native Grok search stays **opt-in** on the search panel. When that toggle is on, ChatHub sends Responses `tools: [{ type: "web_search" }]` only. Chat Completions does not invent a search field.
+
+## Prompt cache debug
+
+xAI prefix cache is automatic. ChatHub also sends a trusted conversation id:
+
+- Chat Completions: header `x-grok-conv-id`
+- Responses: body `prompt_cache_key`
+
+Set `DEBUG_XAI_CACHE=1` (plus `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`) to log cache-key / header **presence + hash** and `cached_tokens`, not raw ids. `DEBUG_XAI_CHAT_COMPLETION=1` and `DEBUG_XAI_RESPONSES=1` are transport dumps. `CHATHUB_XAI_OAUTH_DEBUG=1` logs safe SuperGrok login/refresh/billing metadata.
+
+See [Debug and Diagnostics](Debug-and-Diagnostics).
+
+## Limits
+
+- Chat streaming only in the SuperGrok overlay.
+- Tokens are stored encrypted on the server (`xai_oauth_tokens`). They are never written to `keyVaults` or sent to the browser.
