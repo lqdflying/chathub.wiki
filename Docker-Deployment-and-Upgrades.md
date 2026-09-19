@@ -600,6 +600,10 @@ If migrations fail mid-way:
 2. The `ensure*` helpers run after migrations and will create any missing tables/columns regardless of journal state.
 3. Restart the container -- the safety-net queries are idempotent.
 
+### `openai_codex_oauth_tokens_user_id_unique` already exists (`42P07`)
+
+If startup loops on `relation "openai_codex_oauth_tokens_user_id_unique" already exists` from `ensureOpenAICodexOAuthTokens.cjs` after the ChatGPT / Codex tables exist, the image's safety-net helper tried to add a UNIQUE constraint whose index Drizzle already created. PostgreSQL reports that as `42P07` (`duplicate_table`), not a duplicate constraint. Upgrade to an image that skips an existing unique index. Do not drop the table or edit `__drizzle_migrations`.
+
 ### Container won't start
 
 Check:
