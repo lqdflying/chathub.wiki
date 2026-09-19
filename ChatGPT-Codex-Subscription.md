@@ -11,7 +11,7 @@ This is an unofficial Codex client path. Official docs only cover Codex CLI / ID
 3. Keep or fill the API key / proxy fields if you still need images, speech, embeddings, group-supervisor structured calls, or a fallback.
 4. Click **Sign in with ChatGPT**.
 5. ChatHub shows a device code. Open the ChatGPT device page (the **Open ChatGPT** link) and enter the code.
-6. After authorization, the page shows the connected email or plan and the session expiry.
+6. After authorization, the page shows the connected email or plan, the session expiry, and remaining Codex usage when ChatGPT reports it.
 
 ChatHub has no env flag, admin toggle, or CLI login. Only this Settings button starts the ChatHub flow. That is separate from the ChatGPT workspace permission above.
 
@@ -24,6 +24,14 @@ ChatHub has no env flag, admin toggle, or CLI login. Only this Settings button s
 | Knowledge Base / RAG embeddings | Platform / embedding key | unchanged |
 
 While a Codex session is connected, ChatHub does not silently send OpenAI **chat** to the Platform API. Temporary token-refresh failures (429/5xx) keep the session and do not bill Platform. If the access token is still valid, that chat continues on Codex. If it has already expired, that chat fails instead of using the API key. Confirmed `invalid_grant` / reused refresh tokens disconnect and the next chat can use the API key. Browser request mode is forced off so refresh tokens never leave the server. Group supervisors keep using the Platform key for structured `generateObject` decisions.
+
+## Usage meters
+
+The same Settings card shows **5-hour** and **weekly** remaining when the ChatGPT account has those Codex windows. Plus is the usual case. ChatHub reads the official Codex usage snapshot (`GET /backend-api/wham/usage`) with your stored ChatGPT token and shows leftover percent plus the reset time, the same numbers Codex CLI `/status` uses.
+
+OpenAI sometimes returns only the weekly window (for example when the 5-hour meter is off). ChatHub then shows weekly only. A failed usage lookup does not sign you out.
+
+Official usage help: [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 ## Limits
 
@@ -45,6 +53,7 @@ Sign out from the same Settings card, then sign in again. Use this after a confi
 - **Cloudflare / HTML error page** — the Codex backend rejected or challenged the request. Retry later; do not paste tokens into chat.
 - **Device code expired** — codes last 15 minutes. Click **Sign in with ChatGPT** again.
 - **Chat still bills Platform** — confirm the Settings card still shows connected, then send from a server-reachable session (not a stale client-only tab).
+- **Usage meters missing** — ChatGPT omitted that window, or the usage lookup failed. Sign-in stays connected. Refresh Settings → OpenAI. `usage_fetch_settled` on `CHATHUB_OPENAI_CODEX_DEBUG=1` shows whether the 5-hour and weekly windows were present.
 - **Empty chat / no model reply after Sign in** — there is no Codex traffic on `DEBUG_OPENAI_CHAT_COMPLETION` or `DEBUG_OPENAI_RESPONSES` (those dump Platform API only and can leak prompts). Set `CHATHUB_OPENAI_CODEX_DEBUG=1` on the ChatHub container, recreate it, send one OpenAI chat, then look for `[chathub-openai-codex-debug:…]` lines. `resolve_overlay_settled` `outcome=codex` means the turn used the subscription. `chat_request_settled` `ok` only means HTTP 200. `chat_stream_settled` follows the Responses lifecycle, not SSE event count: `ok` is a completed reply; `empty` is a 200 with no events; `failed` / `incomplete` / `unexpected_end` / `parse_error` are provider or stream terminals (`reason` names the allowlisted cause). See [Debug and Diagnostics](Debug-and-Diagnostics).
 
 See also [Model Providers](Model-Providers) and official [Codex Authentication](https://developers.openai.com/codex/auth).
