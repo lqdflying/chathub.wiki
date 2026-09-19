@@ -23,7 +23,7 @@ ChatHub has no env flag, admin toggle, or CLI login. Only this Settings button s
 | Images, TTS, STT, embeddings, realtime | Platform API key | Platform API key |
 | Knowledge Base / RAG embeddings | Platform / embedding key | unchanged |
 
-While a Codex session is connected, ChatHub does not silently send OpenAI **chat** to the Platform API. Temporary token-refresh failures (429/5xx) keep the session and fail that chat instead of billing Platform. Confirmed `invalid_grant` / reused refresh tokens disconnect and the next chat can use the API key. Browser request mode is forced off so refresh tokens never leave the server. Group supervisors keep using the Platform key for structured `generateObject` decisions.
+While a Codex session is connected, ChatHub does not silently send OpenAI **chat** to the Platform API. Temporary token-refresh failures (429/5xx) keep the session and do not bill Platform. If the access token is still valid, that chat continues on Codex. If it has already expired, that chat fails instead of using the API key. Confirmed `invalid_grant` / reused refresh tokens disconnect and the next chat can use the API key. Browser request mode is forced off so refresh tokens never leave the server. Group supervisors keep using the Platform key for structured `generateObject` decisions.
 
 ## Limits
 
