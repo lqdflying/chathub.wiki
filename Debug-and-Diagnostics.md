@@ -18,7 +18,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
 | **Topic compaction / memory dream** | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose` | Why topic compaction ran or skipped, estimated token parts, the context-window number used, and why the scheduled memory dream ran or skipped (`dream_scheduler_tick` / `dream_scheduler_settled`) | Yes |
-| **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Structured device-login, refresh, credential overlay, and `chatgpt.com/backend-api/codex` HTTP/SSE outcomes (status, media type, SSE event count). No tokens, device codes, emails, or prompts. | Yes |
+| **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Structured device-login, refresh, credential overlay, and `chatgpt.com/backend-api/codex` HTTP/SSE outcomes (status, media type, SSE event count, stream lifecycle). No tokens, device codes, emails, or prompts. | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
 | **Context Engine**                 | `DEBUG=context-engine:*`                      | System roles + templates                                                   | No                   |
@@ -31,6 +31,30 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Provider Request Shape**         | provider-specific `DEBUG_*_CHAT_COMPLETION=1` | Redacted request-shape summary plus raw debug logs                         | No                   |
 | **Provider Cache**                 | provider-specific `DEBUG_*_CACHE=1`           | Keyed request/usage correlations and normalized cache status               | Yes                  |
 | **Image Generation (legacy)**      | `DEBUG=lobe-image:*`                          | Image prompts + URLs                                                       | No                   |
+
+---
+
+## ChatGPT / Codex stream outcomes
+
+`CHATHUB_OPENAI_CODEX_DEBUG=1` records `chat_request_settled` for the HTTP
+exchange and `chat_stream_settled` after the Responses lifecycle finishes.
+`chat_request_settled` `ok` only means HTTP 200. `sseEventCount` is a metric,
+not success: a failed or truncated stream can still parse one or more SSE
+frames.
+
+| `chat_stream_settled.outcome` | Meaning |
+| ----------------------------- | ------- |
+| `ok` | Completed stream (`onCompletion`) |
+| `empty` | HTTP 200 with zero SSE events |
+| `failed` | Provider `response.failed` |
+| `incomplete` | Provider `response.incomplete` (`reason` is `max_output_tokens`, `content_filter`, or `response_incomplete`) |
+| `unexpected_end` | Events arrived, then EOF without a terminal event (`reason=missing_terminal_event`) |
+| `parse_error` | Malformed JSON or HTML (`reason` is `invalid_json` or `html_response`) |
+| `cancelled` | Consumer cancelled the stream |
+| `error` | Other terminal stream error (`reason` is the allowlisted terminal reason) |
+
+This flag does not dump Platform Chat Completions or OpenAI-compatible
+traffic. Those remain `DEBUG_OPENAI_*` and `DEBUG_OPENAICOMPATIBLE_*`.
 
 ---
 
@@ -1024,6 +1048,7 @@ For production error tracking, use Sentry or similar tools rather than debug log
 | Image workspace diagnostics      | `CHATHUB_IMAGE_DEBUG=1` / `=verbose` | Yes (sanitized)             |
 | Knowledge Base diagnostics       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose` | Yes (sanitized)          |
 | Durable generation send-path diagnostics | `CHATHUB_GENERATION_DEBUG=1`   | Yes (sanitized)             |
+| ChatGPT / Codex OAuth + chat diagnostics | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Yes (sanitized)             |
 | Cross-provider cache diagnostics | provider-specific `DEBUG_*_CACHE=1`  | Yes (keyed and bounded)     |
 | Specific server debug namespaces | `DEBUG=namespace1,namespace2`        | Only if audited             |
 | Browser store debugging          | `NEXT_PUBLIC_CHATHUB_DEBUG=1`        | No (prompt-adjacent data)   |
