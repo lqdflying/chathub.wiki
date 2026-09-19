@@ -25,7 +25,7 @@ This is an unofficial shared Grok CLI client. Consent may show **Grok Build**. x
 4. ChatHub shows a device code. Open the xAI device page (**Open Grok authorization**) and enter the code.
 5. After authorization, the card shows the connected email, plan tag when present, the weekly SuperGrok remaining bar, and the session expiry. A 5-hour bar appears **only** if SuperGrok reports a second ~5-hour window. Unofficial-client notes live on the title **help** icon.
 
-Leaving **Settings** or the xAI page stops the waiting poll. Click **Sign in with SuperGrok** again if you still need to authorize.
+Leaving **Settings** or the xAI page stops the waiting poll. Click **Sign in with SuperGrok** again if you still need to authorize. If a server restart interrupts sign-in, wait for the device code to expire, then sign in again. ChatHub does not take over an in-flight SuperGrok grant.
 
 There is no chat-input OAuth button and no instance-wide shared SuperGrok login.
 
