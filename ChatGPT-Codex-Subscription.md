@@ -42,14 +42,15 @@ Official usage help: [Using Codex with your ChatGPT plan](https://help.openai.co
 
 ## Re-auth
 
-Sign out from the same Settings card, then sign in again. Use this after a confirmed dead refresh (`invalid_grant` / reused token), or after an interrupted server refresh that retries cannot clear (see Troubleshooting). If refresh fails with `invalid_grant` or a reused refresh token, ChatHub disconnects the session and the next OpenAI chat uses the API key. A temporary token-endpoint error (429/5xx) does not sign you out; wait and retry that chat.
+Sign out from the same Settings card, then sign in again. Use this after a confirmed dead refresh (`invalid_grant` / reused token), or after an interrupted server refresh that retries cannot clear (see Troubleshooting). If refresh fails with `invalid_grant` or a reused refresh token, ChatHub deletes that session. Settings then shows signed-out (not still connected), and the next OpenAI chat uses the API key. A temporary token-endpoint error (429/5xx) or a hung refresh that hits the 8-second timeout does not sign you out; wait and retry that chat. Sign out is not blocked beyond that same refresh budget.
 
 ## Troubleshooting
 
 - **Device login not allowed** — enable device code login in ChatGPT Security settings, or ask the workspace admin to allow it. ChatHub cannot bypass that ChatGPT permission.
 - **`unsupported_region`** — the ChatGPT account cannot use Codex in that region. Use a Platform API key instead.
-- **Expired or reused refresh token** — sign in again. ChatHub will not keep a dead session.
+- **Expired or reused refresh token** — Settings shows signed-out. Sign in again. ChatHub will not keep a dead session.
 - **Chat keeps failing after a server interrupt, Settings still shows connected** — a ChatGPT token refresh that was interrupted (process exit, container restart, or a failed server-side cleanup) can stay stuck. Retrying the chat or restarting ChatHub again does not recover it. Sign out of the ChatGPT connection on Settings → OpenAI, then sign in again. After sign-out, OpenAI chat uses the Platform API key until you reconnect. Ordinary temporary OpenAI errors (429/5xx) are different: keep the session and retry those.
+- **Settings or Sign out stuck while refreshing** — ChatHub waits at most 8 seconds for ChatGPT token refresh. A hung refresh is treated as temporary: the card stays connected without usage meters, and Sign out can finish after that timeout. `refresh_settled` `reason=timeout` on `CHATHUB_OPENAI_CODEX_DEBUG=1` marks that case.
 - **Cloudflare / HTML error page** — the Codex backend rejected or challenged the request. Retry later; do not paste tokens into chat.
 - **Device code expired** — codes last 15 minutes. Click **Sign in with ChatGPT** again.
 - **Chat still bills Platform** — confirm the Settings card still shows connected, then send from a server-reachable session (not a stale client-only tab).
