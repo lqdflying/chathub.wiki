@@ -71,8 +71,9 @@ you can compact again after switching History Compress to a non-thinking model
 or sending more settled turns.
 
 After a finished reply, the message footer can show **total time** next to the
-token count (any model). Tap the row for TTFT, response time, and tok/s when
-the stream reported them. Older messages without those times stay tokens-only.
+token count (any model). Click the time and token figures on the right for
+TTFT, response time, and tok/s when the stream reported them. The model name
+on the left is not a trigger. Older messages without those times stay tokens-only.
 
 ## What stays on the connected browser
 
