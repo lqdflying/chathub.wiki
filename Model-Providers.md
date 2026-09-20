@@ -19,6 +19,7 @@ For the complete list of supported providers, flags, and optional URLs, see [`sr
 - Setting a provider's `*_API_KEY` enables that integration.
 - `ENABLED_OPENAI=0` disables the built-in OpenAI path even if `OPENAI_API_KEY` is present.
 - `ENABLED_OLLAMA=0` hides Ollama from server-side discovery.
+- The **?** next to a native provider title on Settings opens that vendor's official website. OpenAI Compatible and Anthropic Compatible have no icon.
 
 ## OpenAI (GPT series)
 
