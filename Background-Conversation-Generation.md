@@ -9,8 +9,11 @@ after the send is saved.
 
 If that first answer still looks idle after the server has finished (later
 questions on the same topic stream normally), turn on
-`CHATHUB_GENERATION_DEBUG=1` and send one new topic. A healthy first send
-ends with `event_applied_terminal` on the same `spanId` as `durable_attach`.
+`CHATHUB_GENERATION_DEBUG=1` and send one new topic. Look for
+`durable_attach` and `event_applied_terminal`. Match them by
+`operationHash` (the attach line's hashed `operationId`), not by `spanId`.
+A later refresh can also show the finished answer without a terminal SSE
+event.
 
 The feature is **on by default**. Disable it with:
 
