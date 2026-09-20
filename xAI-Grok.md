@@ -45,7 +45,9 @@ If chat keeps failing with a temporary SuperGrok refresh error after an interrup
 
 Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq)). ChatHub reads `GET /v1/billing?format=credits` on the consumer proxy with the stored SuperGrok token.
 
-- Weekly (or Monthly if that is what the payload says) is always shown when the billing response has it.
+- Weekly (or Monthly if that is what the payload says) is shown when the billing response includes a period or a used percent.
+- The used percent comes from `creditUsagePercent` when present. If that field is omitted, ChatHub uses `onDemandUsed / onDemandCap` when the cap is greater than zero. It does **not** invent `0%` for a missing percent.
+- When SuperGrok returns a weekly period but no percent, the weekly row still appears with the reset time and an explicit “not reported” note instead of hiding the bar.
 - A 5-hour meter is shown only when a second window is actually present.
 - A failed usage lookup does not sign you out.
 - Console API-key setups have no SuperGrok meters.
