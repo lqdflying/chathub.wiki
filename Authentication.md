@@ -187,6 +187,19 @@ AUTH_AUTH0_SECRET=...
 AUTH_AUTH0_ISSUER=https://your-domain.auth0.com
 ```
 
+### GitHub sign-in fails with Configuration / unexpected iss
+
+If GitHub login returns to `/next-auth/error` and the container logs include:
+
+```text
+OperationProcessingError: unexpected "iss" (issuer) response parameter value
+expected: "https://authjs.dev"
+```
+
+the running image predates ChatHub's GitHub issuer pin. GitHub now sends RFC 9207 `iss=https://github.com/login/oauth` on the OAuth callback. Auth.js 5.0.0-beta.30 compares that value to the placeholder `https://authjs.dev` unless the GitHub provider declares the issuer.
+
+ChatHub sets the GitHub provider `issuer` to `https://github.com/login/oauth`. Upgrade to an image that includes that change. Do not set the issuer to `https://github.com` (wrong value). `APP_URL` is still the public ChatHub origin used for the GitHub OAuth app callback (`https://<your-host>/api/auth/callback/github`); it is not the issuer.
+
 ---
 
 ## 4. Credentials Login Flow
