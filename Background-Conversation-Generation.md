@@ -17,9 +17,11 @@ event.
 
 After a container recreate or PWA reload, a finished reply must not stay on
 **Still working…**. A healthy reconnect live-tails: `sse_closed.deliveredCount`
-stays small and `event_applied_terminal` still appears for that
-`operationHash`. Thousands of delivered frames plus a missing terminal event
-was the old full-history SSE flood.
+stays small, and the bootstrap tail announces a reset at the latest cursor so
+ChatHub can resync the attached job. A reply that finished before that
+boundary can appear from the persisted messages without replaying its
+terminal SSE event. Thousands of delivered frames plus a missing
+`event_applied_terminal` was the old full-history SSE flood.
 
 The feature is **on by default**. Disable it with:
 
