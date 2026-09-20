@@ -3,6 +3,10 @@
 ChatHub generates chat replies on the **server** so closing a tab, navigating
 away, or restarting a replica does **not** cancel in-flight work.
 
+The first message on a new topic shows the user bubble and assistant
+placeholder immediately, on a stable topic, without rebuilding the thread
+after the send is saved.
+
 The feature is **on by default**. Disable it with:
 
 ```yaml
