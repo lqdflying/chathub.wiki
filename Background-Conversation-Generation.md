@@ -15,6 +15,12 @@ questions on the same topic stream normally), turn on
 A later refresh can also show the finished answer without a terminal SSE
 event.
 
+After a container recreate or PWA reload, a finished reply must not stay on
+**Still working…**. A healthy reconnect live-tails: `sse_closed.deliveredCount`
+stays small and `event_applied_terminal` still appears for that
+`operationHash`. Thousands of delivered frames plus a missing terminal event
+was the old full-history SSE flood.
+
 The feature is **on by default**. Disable it with:
 
 ```yaml
