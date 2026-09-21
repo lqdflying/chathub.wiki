@@ -15,6 +15,13 @@ questions on the same topic stream normally), turn on
 A later refresh can also show the finished answer without a terminal SSE
 event.
 
+Clicking **Regenerate** again while a reply is still running must keep
+streaming the **latest** turn. The earlier job is cancelled. If the new
+bubble freezes after the server finished, search
+`CHATHUB_GENERATION_DEBUG=1` for `event_applied_terminal` on that turn's
+`operationHash`. A missing terminal on the latest hash (not the cancelled
+one) means the tab dropped the finished `done` frame.
+
 After a container recreate or PWA reload, a finished reply must not stay on
 **Still working…**. A healthy reconnect live-tails: `sse_closed.deliveredCount`
 stays small, and the bootstrap tail announces a reset at the latest cursor so
