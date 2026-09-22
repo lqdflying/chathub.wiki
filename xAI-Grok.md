@@ -9,7 +9,7 @@ Official Console inference uses `https://api.x.ai/v1`. Chat Completions is the C
 1. Open **Settings → xAI**.
 2. Paste a Console API key from [xAI Console](https://console.x.ai/team/default/api-keys).
 3. Leave the proxy blank to use `https://api.x.ai/v1`, or set `XAI_PROXY_URL` / the proxy field.
-4. Enable the provider. Connection check uses `grok-4.6`.
+4. Enable the provider. The default connection check uses `grok-4.7`. The checker model menu can select `grok-4.7-build-fast` and run Check. A Console API key may reject Build Fast. A SuperGrok session can accept it.
 
 Browser requests stay off so keys never go through the tab.
 
@@ -56,6 +56,7 @@ Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq))
 
 The model gear (when present) maps official Grok effort:
 
+- `grok-4.7` and `grok-4.7-build-fast`: `low` / `medium` / `high` / `xhigh` (thinking cannot be disabled). Build Fast is the same model on faster serving. The public models table does not list that id; SuperGrok model fetch does.
 - `grok-4.6`: `low` / `medium` / `high` / `xhigh` (thinking cannot be disabled)
 - `grok-4.5`: `low` / `medium` / `high`
 - `grok-4.3`: `none` / `low` / `medium` / `high` (`none` is sent as `reasoning_effort: none`; it does not omit the field)
