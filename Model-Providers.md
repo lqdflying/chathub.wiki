@@ -151,8 +151,11 @@ Xiaomi MiMo is a first-class OpenAI Chat Completions provider (`id: mimo`). The 
 
 Built-in cards:
 
-- `mimo-v2.5-pro` — text, 1M context, 131,072 max output, function calling, structured output, deep thinking
-- `mimo-v2.5` — omni (image / audio / video / text), same context and thinking/tools
+- `mimo-v2.6-pro` — full-modal (image / audio / video / text), 1M context, 131,072 max output, function calling, structured output, deep thinking
+- `mimo-v2.6-flash` — same full-modal capabilities, lower pay-as-you-go rate
+- `mimo-v2.6-pro-ultraspeed` — same capabilities as V2.6 Pro, up to 20× output speed, pay-as-you-go rates 10× V2.6 Pro
+- `mimo-v2.5-pro` — text only; Xiaomi removes this id at 2026-10-21 10:00 UTC+8
+- `mimo-v2.5` — omni (image / audio / video / text); same sunset as V2.5 Pro
 
 Pricing in the model bank uses the overseas USD pay-as-you-go rates. Domestic CNY rates are on the [official price page](https://mimo.mi.com/docs/zh-CN/price/pay-as-you-go). V2 ids (`mimo-v2-pro`, `omni`, `flash`, `tts`) were deprecated on 2026-06-30 and are not shipped.
 
