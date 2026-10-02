@@ -41,6 +41,8 @@ While a SuperGrok session is connected, ChatHub forces server-side fetch so toke
 
 If chat keeps failing with a temporary SuperGrok refresh error after an interrupted refresh or container restart, Settings can still show **connected**. Waiting or restarting does not clear that stuck refresh owner. Sign out of SuperGrok, then sign in again. Chat then uses the Console API key until the new SuperGrok session is live.
 
+If SuperGrok chat says your Grok CLI version is outdated, that string is ChatHub's pinned client header. Update ChatHub. Do not run `grok update` on the host.
+
 ## Usage meters
 
 Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq)). ChatHub reads `GET /v1/billing?format=credits` on the consumer proxy with the stored SuperGrok token.
