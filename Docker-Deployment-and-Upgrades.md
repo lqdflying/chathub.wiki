@@ -93,7 +93,8 @@ Background conversation generation is on by default and uses the same **server**
 LLM keys shown above (container env or Settings vault). Keys that exist only as
 “fetch in the browser” fall back to the connected-tab runtime for that send.
 See [Background Conversation Generation](Background-Conversation-Generation).
-Code Interpreter Python runs in the `code-interpreter` sibling; see
+Code Interpreter Python runs in the `code-interpreter` sibling by default, or
+in OpenSandbox when `SANDBOX_PROVIDER=opensandbox`. Setup for both is
 [Code Interpreter Sandbox](Code-Interpreter-Sandbox). The Quick Start above
 inlines those keys. Split-file deployments (`lobe.env` plus
 `code-interpreter.env`) are in [1Panel Compose env files](#1panel-compose-env-files).
@@ -106,7 +107,7 @@ Omit that service, the `chathub` `depends_on` entry, and the
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
 | `NODE_OPTIONS` | Node flags for the ChatHub process. Images from this change ship `--max-old-space-size=4096 --dns-result-order=ipv4first --use-openssl-ca`. Compose/`env_file` replaces the **whole** string (it does not merge). Keep one line only; a later duplicate in `lobe.env` wins. Raise the MiB value only when the host has spare RAM. |
-| `SANDBOX_PROVIDER` | Sandbox backend (default `dify`; only `dify` is implemented) |
+| `SANDBOX_PROVIDER` | Sandbox backend (default `dify`; `opensandbox` is the other choice). See [Code Interpreter Sandbox](Code-Interpreter-Sandbox) |
 | `CODE_INTERPRETER_SANDBOX_URL` | DifySandbox base URL (example `http://code-interpreter:8194`) |
 | `CODE_INTERPRETER_SANDBOX_API_KEY` | Must equal the sandbox container `API_KEY` |
 

@@ -4,16 +4,17 @@ An optional sibling container that executes Code Interpreter Python over HTTP
 so Graphile (and leftover browser-fallback turns) can run code without a
 connected tab.
 
-ChatHub talks to [langgenius/dify-sandbox](https://github.com/langgenius/dify-sandbox)
-`0.2.15`. Isolation is **seccomp + chroot**, not gVisor or KVM. There is no
-file-upload API; ChatHub wraps the user program so conversation files and
-generated outputs travel inside the run request/response.
+The default backend is [langgenius/dify-sandbox](https://github.com/langgenius/dify-sandbox)
+`0.2.15` (seccomp + chroot). `SANDBOX_PROVIDER=opensandbox` selects
+[OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) instead.
+Dify setup is the rest of this page through Background generation.
+OpenSandbox has its own image and limits in [OpenSandbox](#opensandbox).
 
 ---
 
 ## Why it is a separate container
 
-Code Interpreter needs CPython, scientific packages, and a syscall jail. The
+Code Interpreter needs CPython, scientific packages, and an isolated sandbox. The
 ChatHub runtime image is distroless — `FROM scratch` plus busybox and a copied
 `node` binary, with no interpreter and no package manager.
 
@@ -28,7 +29,9 @@ There is **no** in-browser Pyodide fallback.
 
 ## Official sandbox contract
 
-Do not invent fields. Pin **`langgenius/dify-sandbox:0.2.15`**.
+Do not invent fields. Pin **`langgenius/dify-sandbox:0.2.15`**. There is no
+file-upload API; ChatHub wraps the user program so conversation files and
+generated outputs travel inside the run request/response.
 
 | Item | Value |
 | --- | --- |
@@ -185,16 +188,24 @@ For a 1Panel layout (`lobe-chat`, host port `33210`, external
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SANDBOX_PROVIDER` | `dify` | Sandbox backend. Only `dify` is implemented; unknown values stay boot-safe (`not_configured`) |
+| `SANDBOX_PROVIDER` | `dify` | `dify` (default) or `opensandbox`. Unknown values stay boot-safe (`not_configured`) |
 | `CODE_INTERPRETER_SANDBOX_URL` | unset | DifySandbox base URL, for example `http://code-interpreter:8194` |
 | `CODE_INTERPRETER_SANDBOX_API_KEY` | unset | Sent as `X-Api-Key`; must equal sandbox `API_KEY` |
-| `CODE_INTERPRETER_TIMEOUT` | `60000` | HTTP abort in milliseconds. Keep in line with `WORKER_TIMEOUT` (seconds) |
+| `CODE_INTERPRETER_TIMEOUT` | `60000` | Run budget in milliseconds. For Dify, keep in line with `WORKER_TIMEOUT` (seconds) |
 | `CODE_INTERPRETER_MAX_FILE_BYTES` | `10485760` | Per-file cap for inputs and collected outputs |
 | `CODE_INTERPRETER_MAX_FILE_COUNT` | `20` | Max files gathered or returned |
 | `CODE_INTERPRETER_MAX_STDOUT_CHARS` | `200000` | Stdout/stderr cap before persist |
+| `OPENSANDBOX_SERVER_URL` | unset | OpenSandbox lifecycle server, for example `http://opensandbox:8090` |
+| `OPENSANDBOX_API_KEY` | unset | Sent as `OPEN-SANDBOX-API-KEY`. Must equal the server key |
+| `OPENSANDBOX_IMAGE` | unset | Sandbox image. Required together with the server URL |
+| `OPENSANDBOX_CPU` | `1` | Per-sandbox CPU cap |
+| `OPENSANDBOX_MEMORY` | `2Gi` | Per-sandbox memory cap |
+| `OPENSANDBOX_READY_TIMEOUT` | `60000` | Milliseconds for create plus execd ready. Code still uses `CODE_INTERPRETER_TIMEOUT` |
+| `OPENSANDBOX_EGRESS_ALLOW` | unset | Comma-separated domains. Unset sends no network policy |
 
 Rotate the API key by changing both sides and recreating the containers.
-Leaving the URL unset is the supported “no sandbox” mode.
+Leaving the Dify URL unset, or leaving either OpenSandbox URL or image unset,
+is the supported “no sandbox” mode for that backend.
 
 ---
 
@@ -254,6 +265,10 @@ sandbox limit, not a ChatHub bug.
 ---
 
 ## Files
+
+The directory and seccomp limits in this section are the Dify sandbox.
+OpenSandbox file rules are in [OpenSandbox](#opensandbox). Generated files
+from either backend are stored the same way.
 
 ChatHub creates a **per-run** directory `/tmp/chathub-ci-<token>` (mode `0700`)
 inside the sandbox chroot, writes conversation files there, sets
@@ -342,11 +357,61 @@ the panel/logs icons stay visible so you can still inspect raw JSON.
 
 Enabling Code Interpreter does **not** force the whole turn onto the connected
 tab. Search and other server tools still enqueue on Graphile. When the model
-calls `python`, the worker posts to this sidecar and continues.
+calls `python`, the worker posts to the configured sandbox and continues.
 
 Image-generation chat tools (DALL·E), Kagi, and non-HTTP MCP still require the
 tab for the **whole** send. See
 [Background Conversation Generation](Background-Conversation-Generation).
+
+---
+
+## OpenSandbox
+
+Set `SANDBOX_PROVIDER=opensandbox` when each run should get a fresh container
+with a normal Linux userland (`subprocess`, `mkdir`, `chdir`, and `unlink`
+work). Dify stays the default. Switching back is `SANDBOX_PROVIDER=dify`.
+
+ChatHub talks only to the OpenSandbox lifecycle server and reaches execd
+through that server's proxy. Build the sandbox image on the host that runs
+the server:
+
+```bash
+docker build -t chathub-sandbox-python:1 docker/opensandbox-python
+```
+
+```env
+SANDBOX_PROVIDER=opensandbox
+OPENSANDBOX_SERVER_URL=http://opensandbox:8090
+OPENSANDBOX_API_KEY=<your-server-api-key>
+OPENSANDBOX_IMAGE=chathub-sandbox-python:1
+```
+
+`CODE_INTERPRETER_TIMEOUT` and the `CODE_INTERPRETER_MAX_*` caps still apply.
+`CODE_INTERPRETER_SANDBOX_URL` and `CODE_INTERPRETER_SANDBOX_API_KEY` are
+Dify-only.
+
+Packages are the ones pinned in `docker/opensandbox-python/requirements.txt`.
+They are not installed from a `/dependencies` volume and not installed per
+request. Change that file and rebuild the image.
+
+The workdir is `/tmp/chathub-ci`. Conversation files are copied there by
+basename. Save new files with relative paths. A write to an absolute path
+outside `/dev`, `/proc`, and `/sys` is stored as that basename in the workdir,
+and a later read of the same path sees that file. Files in subdirectories are
+not returned. `STSong.ttf` in the workdir is a link to
+`/usr/share/fonts/truetype/STSong.ttf` (the WenQuanYi collection; ReportLab
+5.0.1 reads it). That link is not attached to the chat.
+
+Do not publish the lifecycle server port. The server mounts the Docker
+socket (root-equivalent on the host). Server 1.1.0 defaults `network_mode` to
+`host` and publishes each sandbox's execd port on `0.0.0.0`. Use bridge
+networking, a dedicated sandbox bridge with ICC off, and drop sandbox-subnet
+traffic to private ranges and the host. `publish_host` exists from 1.1.1.
+
+`OPENSANDBOX_EGRESS_ALLOW` is a deny-by-default domain list. It needs the
+egress sidecar (runc or Kata, not gVisor) and `network_mode = "bridge"`.
+Leave it unset to send no policy. The allowlist path is not verified in
+ChatHub's test environment.
 
 ---
 
@@ -368,9 +433,16 @@ tab for the **whole** send. See
 | Sidecar will not start after `user: "1000"` | Remove `user:`; PID 1 must be root |
 | Seccomp / `Operation not permitted` | C extension or `subprocess` not allowed in DifySandbox. If **`print("hello")`** itself returns only `error: operation not permitted` and empty stdout, the ChatHub image is still importing matplotlib on every run; after sidecar packages finish copying, that import hits a blocked syscall and the process is killed before user code. Recreate **ChatHub** on an image that patches matplotlib only after the user imports it. |
 | Tool `success: false` with useful stdout | Exception or non-zero `sys.exit` in the wrapper sentinel. Library warnings on stderr (`requests` urllib3/chardet, matplotlib fonts) do **not** fail the tool; they still show as stderr |
+| `OPENSANDBOX_SERVER_URL and OPENSANDBOX_IMAGE must both be set` | `SANDBOX_PROVIDER=opensandbox` with either value missing |
+| `OpenSandbox server rejected the API key.` | `OPENSANDBOX_API_KEY` does not match the lifecycle server |
+| OpenSandbox was not ready | Create plus execd `/ping` exceeded `OPENSANDBOX_READY_TIMEOUT` |
+| OpenSandbox stdout with no files | `sandbox_collect_failed`: the manifest or a download failed. Stdout and stderr are still returned |
+| OpenSandbox sandbox left behind | `sandbox_cleanup_failed`. The server TTL still deletes it |
 
 With `CHATHUB_GENERATION_DEBUG=1`, a healthy CI turn shows
 `enqueue_persisted` → `sandbox_run_settled(outcome=ok)` → model continue.
 CI no longer emits `browser_tool_stubbed` (that event is DALL·E only).
 Records include counts, `httpStatus`, `exitCode`, `outcome`, and
-`provider` (`dify`). They never include code, stdout text, or filenames.
+`provider` (`dify` or `opensandbox`). OpenSandbox also emits
+`sandbox_collect_failed` and `sandbox_cleanup_failed`. Records never include
+code, stdout text, or filenames.
