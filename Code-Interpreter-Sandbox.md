@@ -398,7 +398,7 @@ The workdir is `/tmp/chathub-ci`. Conversation files are copied there by
 basename. Save new files with relative paths. A write to an absolute path
 outside `/dev`, `/proc`, and `/sys` is created at that path, including any
 missing parent directory. If that file is still there when the run ends,
-ChatHub also returns it under its basename. Deleting it, or a temporary file
+ChatHub also returns it under its basename. When more than one write shares that basename, the last write is the file that is returned. Deleting it, or a temporary file
 that a library removes, leaves no artifact, and a child process can read the
 real path. Files in subdirectories are not returned. A download stops once
 the output manifest or a file passes its size cap. `STSong.ttf` in the workdir is a link to
