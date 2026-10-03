@@ -324,12 +324,16 @@ wheel). Filenames are basenames only. Oversized
 files are skipped. Code, stdout, and filenames are never written to
 generation-debug logs.
 
-Generated files are uploaded to object storage and shown on the **Code
-Interpreter tool card** — preview (image/video), a copyable URL, and Download.
-They are **not** inserted into the model’s markdown table and **not** added to
-the Picbed library. Download fetches a blob so it works for cross-origin
-storage URLs. The builtin card opens on that gallery by default; on a phone the
-panel/logs icons stay visible so you can still inspect raw JSON.
+Generated files, including PDF and Office documents, are uploaded to object
+storage with their real content type and shown on the **Code Interpreter tool
+card** — preview (image/video), a copyable URL, and Download. The copyable URL
+is the same kind of link Picbed uses when the bucket is public. Otherwise it is
+the ChatHub file link (`/webapi/files/...`), which opens while you are signed
+in. The assistant's next reply links that URL instead of
+`https://<your-chat-host>/<filename>`. Download fetches the file through
+ChatHub, so it does not depend on bucket CORS. Files are **not** added to the
+Picbed library. The builtin card opens on that gallery by default; on a phone
+the panel/logs icons stay visible so you can still inspect raw JSON.
 
 ---
 
