@@ -329,8 +329,9 @@ storage with their real content type and shown on the **Code Interpreter tool
 card** — preview (image/video), a copyable URL, and Download. The copyable URL
 is the same kind of link Picbed uses when the bucket is public. Otherwise it is
 the ChatHub file link (`/webapi/files/...`), which opens while you are signed
-in. The assistant's next reply links that URL instead of
-`https://<your-chat-host>/<filename>`. Download fetches the file through
+in. The assistant's next reply links that URL when it names the file or
+uses `https://<your-chat-host>/<filename>`. A link to a different site, and
+code in the reply, stay as written. Download fetches the file through
 ChatHub, so it does not depend on bucket CORS. Files are **not** added to the
 Picbed library. The builtin card opens on that gallery by default; on a phone
 the panel/logs icons stay visible so you can still inspect raw JSON.
