@@ -520,7 +520,7 @@ Key events:
 | `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
 | `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter sandbox run (counts, `provider` `dify` or `opensandbox`, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
-| `sandbox_collect_failed` | server | OpenSandbox output download failed. Stdout and stderr are still returned; files for that run are empty |
+| `sandbox_collect_failed` | server | OpenSandbox output download failed, including a body past the size cap. Stdout and stderr are still returned; files for that run are empty |
 | `sandbox_cleanup_failed` | server | OpenSandbox sandbox delete failed. The server TTL still reaps it |
 | `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
 | `chat_image_task_created` / `chat_image_task_rejected` | server | Chat Image billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated` / `unproven` / `stopped` / `conflict`). `unproven` is a UUID that does not derive from this request's principal aliases (`user:<raw>` / mapped `user:<userId>` / `local` / `anonymous` / `guest`) plus message/index/attempt. `scopeKind` on create is `canonical` / `mapped` / `local` / `anonymous` / `guest`; on `unproven` it is `none`. `stopped` is only a `ChatImageTaskCancelled` placeholder — a duplicate create against a generic provider/task error is `created` (`idempotent`) and does not dispatch. Hashed message/task ids only. |
