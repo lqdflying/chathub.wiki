@@ -107,10 +107,14 @@ streamed text, not a stuck loading ring.
 While the next model call is running, the empty assistant shows **Planning
 next step** (then **Still working…** after about 20 seconds). That line means
 the job is still attached. It is not Stop. Switching topic or coming back to
-the tab does not restart that 20-second clock. If a turn uses eight tool rounds
-and cannot continue, ChatHub shows **Reached the tool-round limit** instead of
-ending on a blank bubble. A short “I’ll continue” reply with no tool call is a
-finished answer, not a planning state.
+the tab does not restart that 20-second clock. One send can keep calling tools
+for 32 rounds. Several tools in the same reply count as one round. Repeating
+the exact same tool call four times in a row stops that loop. A revised script
+or a different query keeps going. When either limit hits, the next message
+says what finished, what is unfinished, and the next step. **Reached the
+tool-round limit** appears only when the 32-round ceiling is used up, on the
+tool bubble, not on that written outcome. A short “I’ll continue” reply with
+no tool call is a finished answer, not a planning state.
 
 Background continuation requires a **server job**. These plugins cannot run on
 Graphile and force the connected tab for the **whole turn**:
