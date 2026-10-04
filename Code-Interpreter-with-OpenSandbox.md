@@ -43,7 +43,7 @@ The server version matters. Only 1.1.1 and later support `[docker] publish_host`
 - **A free host port range** for sandboxes. This guide uses `40000-41000`. Check that no container publishes a port in that range.
 - **The name of the Docker network ChatHub uses.** This guide uses `1panel-network` as the example; use yours. The OpenSandbox server must join the same network.
 
-None of the steps restart Docker or touch your existing containers.
+None of the steps restart Docker. Step 6 recreates only the ChatHub service so it reads the new env.
 
 ## Step 1: Create the sandbox network
 
@@ -363,7 +363,9 @@ Ask a second question in the **same** chat. That run starts with `GET /v1/sandbo
 | A one-line summary per run in ChatHub | Add `CHATHUB_GENERATION_DEBUG=1` to `lobe.env`, recreate ChatHub, then `docker logs lobe-chat --since 15m 2>&1 \| grep 'chathub-generation-debug:sandbox_'` |
 | A sandbox while it runs | `docker ps --filter label=opensandbox.io/id`, then `docker logs -f <name>` |
 
-The ChatHub summary (`sandbox_run_settled`) shows `provider`, `outcome`, `durationMs`, `fileInCount`, and `fileOutCount`, plus `sandboxReused` (this run used the chat's existing sandbox), `sandboxRetired` (an old one was replaced because it reached the optional maximum age), and `sandboxLookupFailed` (the lookup failed, so a new one was created). Failures add `failurePhase` (`ready`, `upload`, `run`, or `collect`) and `errorKind`. It never logs code, output, or file names.
+The ChatHub summary (`sandbox_run_settled`) shows `provider`, `outcome`, `durationMs`, `fileInCount`, and `fileOutCount`, plus `sandboxReused` (this run used the chat's existing sandbox), `sandboxRetired` (an old one was replaced because it reached the optional maximum age, or because its network policy does not match the current settings), and `sandboxLookupFailed` (the lookup failed, so a new one was created). Failures add `failurePhase` (`ready`, `upload`, `run`, or `collect`) and `errorKind`. It never logs code, output, or file names.
+
+Changing `OPENSANDBOX_EGRESS_ALLOW`, or turning the run's network off, replaces that conversation's sandbox on the next Code Interpreter call. A sandbox from an older ChatHub image, which has no policy label, is replaced the same way once a policy is set. Changing the image, CPU, or memory does not replace a sandbox that is already running.
 
 ### What carries over between runs
 
@@ -373,7 +375,7 @@ In the same chat (topic, or portal thread), these survive from one Code Interpre
 - packages installed with `pip install`
 - background processes
 
-ChatHub copies the conversation's files into the working directory on every run. A file with the same name is replaced by that copy, so deleting an attachment does not stick. Files the chat does not have, including anything installed with `pip`, stay.
+ChatHub copies the conversation's files into the working directory on every run. A file with the same name is replaced by that copy, so deleting an attachment does not stick. Files the chat does not have, including anything installed with `pip`, stay. Only files this run created or changed are sent back to the chat. Older files stay in the sandbox and are not listed again, so a long history does not stop new files from coming back. A run that exits before it can record its outputs does not attach the previous run's files.
 
 Python variables and imports do **not** carry over, because every call is a new Python process. Save intermediate results to files.
 
