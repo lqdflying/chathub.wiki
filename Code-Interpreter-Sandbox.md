@@ -372,23 +372,202 @@ with a normal Linux userland (`subprocess`, `mkdir`, `chdir`, and `unlink`
 work). Dify stays the default. Switching back is `SANDBOX_PROVIDER=dify`.
 
 ChatHub talks only to the OpenSandbox lifecycle server and reaches execd
-through that server's proxy. Build the sandbox image on the host that runs
-the server:
+through that server's proxy. The layout below is the one exercised on a
+1Panel host with `lqdflying/chathub:2.0.12-canary.6` and
+`opensandbox/server:release-1.1.1-rc.1`. The Dify `code-interpreter` service
+can stay in the same Compose file. ChatHub ignores
+`CODE_INTERPRETER_SANDBOX_URL` and `CODE_INTERPRETER_SANDBOX_API_KEY` while
+`SANDBOX_PROVIDER=opensandbox`. If you remove the Dify service, remove its
+`depends_on` entry too.
+
+### Images on the Docker host
+
+The lifecycle server mounts the host Docker socket and starts sandbox
+containers there. Pull or build both images on that host before the first
+run. A registry tag works after `docker pull`; it does not have to be built
+on this machine.
 
 ```bash
+docker pull opensandbox/execd:v1.1.0
 docker build -t chathub-sandbox-python:1 docker/opensandbox-python
+docker image inspect chathub-sandbox-python:1 --format '{{.Os}}/{{.Architecture}}'
 ```
+
+The inspect line should print `linux/amd64` on an amd64 host. Set
+`OPENSANDBOX_IMAGE` to the same reference the host daemon has.
+
+### Sandbox network
+
+Pick a subnet that no existing Docker network uses, then create a bridge
+with inter-container communication off. This host used `172.30.0.0/24`.
+
+```bash
+docker network inspect $(docker network ls -q) \
+  --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep '172\.30\.' || true
+
+docker network create --driver bridge --subnet 172.30.0.0/24 \
+  --opt com.docker.network.bridge.enable_icc=false chathub-sbx
+
+docker network inspect chathub-sbx \
+  --format 'icc={{index .Options "com.docker.network.bridge.enable_icc"}} gateway={{(index .IPAM.Config 0).Gateway}}'
+```
+
+The inspect line should show `icc=false` and `gateway=172.30.0.1`. The
+OpenSandbox server stays on the Compose network (`1panel-network` on this
+host). It is not attached to `chathub-sbx`. Sandboxes are placed on
+`chathub-sbx` by `config.toml`. ChatHub reaches execd only through the
+server proxy, so ChatHub is not attached to `chathub-sbx` either.
+
+Install a firewall that drops new connections from that subnet to private
+ranges, link-local metadata, and the host. The script is safe to run again:
+if the chain already exists it is flushed and rewritten.
+
+```bash
+cat > /usr/local/sbin/chathub-sbx-firewall.sh <<'EOF'
+#!/bin/sh
+# Keep OpenSandbox sandboxes away from the host, private networks,
+# cloud metadata, and each other.
+set -eu
+SBX=172.30.0.0/24
+CHAIN=CHATHUB-SBX
+
+iptables -N "$CHAIN" 2>/dev/null || iptables -F "$CHAIN"
+iptables -A "$CHAIN" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+iptables -A "$CHAIN" -d 10.0.0.0/8 -j DROP
+iptables -A "$CHAIN" -d 172.16.0.0/12 -j DROP
+iptables -A "$CHAIN" -d 192.168.0.0/16 -j DROP
+iptables -A "$CHAIN" -d 169.254.0.0/16 -j DROP
+
+iptables -C DOCKER-USER -s "$SBX" -j "$CHAIN" 2>/dev/null \
+  || iptables -I DOCKER-USER 1 -s "$SBX" -j "$CHAIN"
+iptables -C INPUT -s "$SBX" -m conntrack --ctstate NEW -j DROP 2>/dev/null \
+  || iptables -I INPUT 1 -s "$SBX" -m conntrack --ctstate NEW -j DROP
+EOF
+chmod 0755 /usr/local/sbin/chathub-sbx-firewall.sh
+
+cat > /etc/systemd/system/chathub-sbx-firewall.service <<'EOF'
+[Unit]
+Description=Firewall rules for the ChatHub OpenSandbox sandbox network
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/chathub-sbx-firewall.sh
+
+[Install]
+WantedBy=docker.service
+EOF
+
+systemctl daemon-reload
+systemctl enable --now chathub-sbx-firewall.service
+iptables -S CHATHUB-SBX
+```
+
+`iptables -S CHATHUB-SBX` should list the RETURN rule and the four DROP
+rules. Leave `OPENSANDBOX_EGRESS_ALLOW` unset with this network. The server
+rejects a network policy on a user-defined network. Isolation here is the
+bridge, ICC off, and these rules.
+
+### Server config and Compose
+
+Create `opensandbox/config.toml` next to the Compose file. `publish_host`
+exists on server 1.1.1. Binding it to the sandbox-bridge gateway keeps execd
+ports off `0.0.0.0`.
+
+```toml
+[server]
+host = "0.0.0.0"
+port = 8090
+max_sandbox_timeout_seconds = 3600
+
+[proxy]
+resolve_internal = false
+
+[runtime]
+type = "docker"
+execd_image = "opensandbox/execd:v1.1.0"
+
+[docker]
+network_mode = "chathub-sbx"
+host_ip = "172.30.0.1"
+publish_host = "172.30.0.1"
+port_range_min = 40000
+port_range_max = 41000
+no_new_privileges = true
+pids_limit = 4096
+
+[ingress]
+mode = "direct"
+```
+
+Create `opensandbox.env` once. `chmod 600` it. Use the same key later as
+ChatHub's `OPENSANDBOX_API_KEY`. Do not commit the file.
+
+```bash
+[ -f opensandbox.env ] || {
+  printf 'SANDBOX_CONFIG_PATH=/etc/opensandbox/config.toml\nOPENSANDBOX_SERVER_API_KEY=%s\n' \
+    "$(openssl rand -hex 32)" > opensandbox.env
+  chmod 600 opensandbox.env
+}
+```
+
+Add the server to the existing Compose file. Do not publish port `8090`.
+The volume mounts the host Docker socket and the config file read-only.
+`container_name: chathub-opensandbox` is the hostname ChatHub uses below.
+
+```yaml
+  opensandbox:
+    image: opensandbox/server:release-1.1.1-rc.1
+    container_name: chathub-opensandbox
+    restart: always
+    env_file:
+      - opensandbox.env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./opensandbox/config.toml:/etc/opensandbox/config.toml:ro
+    networks:
+      - 1panel-network
+    security_opt:
+      - no-new-privileges:true
+```
+
+Append the ChatHub env (`lobe.env` on this host). Remove any previous
+`SANDBOX_PROVIDER` or `OPENSANDBOX_*` lines first so the file has one copy.
+`OPENSANDBOX_MEMORY=1Gi` is optional; the product default is `2Gi`. The
+smoke test on this host used `1Gi`.
 
 ```env
 SANDBOX_PROVIDER=opensandbox
-OPENSANDBOX_SERVER_URL=http://opensandbox:8090
-OPENSANDBOX_API_KEY=<your-server-api-key>
-OPENSANDBOX_IMAGE=chathub-sandbox-python:1
+OPENSANDBOX_SERVER_URL=http://chathub-opensandbox:8090
+OPENSANDBOX_API_KEY=<same value as OPENSANDBOX_SERVER_API_KEY>
+OPENSANDBOX_IMAGE=<image reference present on the Docker host>
+OPENSANDBOX_MEMORY=1Gi
 ```
 
 `CODE_INTERPRETER_TIMEOUT` and the `CODE_INTERPRETER_MAX_*` caps still apply.
-`CODE_INTERPRETER_SANDBOX_URL` and `CODE_INTERPRETER_SANDBOX_API_KEY` are
-Dify-only.
+
+Start the server, then recreate ChatHub so it reads the new env.
+
+```bash
+docker compose config --quiet
+docker compose up -d opensandbox
+docker compose up -d
+```
+
+A healthy server log ends with `Uvicorn running on http://0.0.0.0:8090`.
+That listen address is inside the container. The Compose file still has no
+host port for it.
+
+The first execd `/ping` often returns HTTP 502, then HTTP 200. ChatHub polls
+through that. A ChatHub turn that ran code shows
+`sandbox_run_settled` with `provider=opensandbox` and `outcome=ok`.
+After the turn, this should print no containers:
+
+```bash
+docker ps -a --filter label=opensandbox.io/id
+```
 
 Packages are the ones pinned in `docker/opensandbox-python/requirements.txt`.
 They are not installed from a `/dependencies` volume and not installed per
@@ -404,17 +583,6 @@ real path. Files in subdirectories are not returned. A download stops once
 the output manifest or a file passes its size cap. `STSong.ttf` in the workdir is a link to
 `/usr/share/fonts/truetype/STSong.ttf` (the WenQuanYi collection; ReportLab
 5.0.1 reads it). That link is not attached to the chat.
-
-Do not publish the lifecycle server port. The server mounts the Docker
-socket (root-equivalent on the host). Server 1.1.0 defaults `network_mode` to
-`host` and publishes each sandbox's execd port on `0.0.0.0`. Use bridge
-networking, a dedicated sandbox bridge with ICC off, and drop sandbox-subnet
-traffic to private ranges and the host. `publish_host` exists from 1.1.1.
-
-`OPENSANDBOX_EGRESS_ALLOW` is a deny-by-default domain list. It needs the
-egress sidecar (runc or Kata, not gVisor) and `network_mode = "bridge"`.
-Leave it unset to send no policy. The allowlist path is not verified in
-ChatHub's test environment.
 
 ---
 
@@ -438,7 +606,8 @@ ChatHub's test environment.
 | Tool `success: false` with useful stdout | Exception or non-zero `sys.exit` in the wrapper sentinel. Library warnings on stderr (`requests` urllib3/chardet, matplotlib fonts) do **not** fail the tool; they still show as stderr |
 | `OPENSANDBOX_SERVER_URL and OPENSANDBOX_IMAGE must both be set` | `SANDBOX_PROVIDER=opensandbox` with either value missing |
 | `OpenSandbox server rejected the API key.` | `OPENSANDBOX_API_KEY` does not match the lifecycle server |
-| OpenSandbox was not ready | Create plus execd `/ping` exceeded `OPENSANDBOX_READY_TIMEOUT` |
+| OpenSandbox was not ready | Create plus execd `/ping` exceeded `OPENSANDBOX_READY_TIMEOUT`. One HTTP 502 on `/ping` is normal; a ping that stays 502 means `execd_image` or `OPENSANDBOX_IMAGE` is missing on the host Docker daemon |
+| OpenSandbox cannot pull the sandbox image | The lifecycle server uses the host Docker socket. `docker image inspect` the `OPENSANDBOX_IMAGE` reference on the host, not inside the server container |
 | OpenSandbox stdout with no files | `sandbox_collect_failed`: the manifest or a download failed. Stdout and stderr are still returned |
 | OpenSandbox sandbox left behind | `sandbox_cleanup_failed`. The server TTL still deletes it |
 
