@@ -65,8 +65,8 @@ tRPC `UNPROCESSABLE_CONTENT` lines that mention `"kagi"`, `"lobe-artifacts"`,
 DALL·E, or non-HTTP MCP are **expected deferrals**. The server refuses to
 enqueue that turn because those tools cannot run on Graphile; the connected
 tab handles it instead. They are not a sign that the worker is down. Enabling
-Code Interpreter is **not** a deferral — see
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox).
+Sandbox (`lobe-sandbox`) is **not** a deferral — see
+[Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 See [Background Conversation Generation](Background-Conversation-Generation).
 
 A dead worker looks different:
@@ -494,7 +494,7 @@ Key events:
 | `sync_summary`            | client | Per-sync counts: active, attached, detached, fenced cancels, orphans deleted; `resumedTools` / `resumedModel` when return sync restarted tools or the model |
 | `deferred_lane_resumed`   | client | Return to a browser-fallback topic (`resume_tools` / `resume_model` / `finalize` / `still_producing` / `loading_flat`). `still_producing` includes `chatLoading` / `toolsCalling` / `streamActive` / `pendingModelContinue` |
 | `tool_loop_continue` / `tool_loop_continue_skipped` | client | After MCP/tools settle, whether the model started the follow-up (`reason=no_resumable_tool` / `batch_gated` / `not_alive` / … plus outcome counts) |
-| `builtin_tool_settled` | client | A builtin (web search, code interpreter, DALL·E, …) finished. Uses the tool's conversation + deferred `spanId`, not the topic you clicked (`visible=false` after leave is OK) |
+| `builtin_tool_settled` | client | A builtin (web search, Sandbox, DALL·E, …) finished. Uses the tool's conversation + deferred `spanId`, not the topic you clicked (`visible=false` after leave is OK) |
 | `chat_image_run_started` / `chat_image_item_settled` / `chat_image_run_settled` | client | Chat Image tool tiles on the same send `spanId` (`toolName=lobe-image-designer`). `visible=false` after leave is OK. Run `outcome`: `ok` / `partial` / `failed` / `no_origin` / `already_done` / `no_model` / `persist_unproven` / `not_current`. Item `outcome`: `attached` / `failed` / `not_current` / `persist_unproven` / `skipped`. Stop-marker persist failure: `kind=stop_mark` `outcome=persist_failed` plus the hashed assistant/message id and `spanId` (`gd_…`) of the affected tile — never raw task/message/prompt ids. Counts and hashes only — never prompts. |
 | `invalidate_preserved` | client | Topic/session switch kept vs aborted in-flight plugin / RAG / search / chat-loading ids (counts only) |
 | `rag_retrieve_settled` | client | Knowledge Base retrieve finished: `ok` / `empty` / `hard_cancelled` / `error` plus `chunkCount` |
@@ -519,7 +519,7 @@ Key events:
 | `execute_started` / `execute_skipped` | server | Worker claimed the operation, or why it did not (not found, not active, claim failed); `queueAgeMs` measures operation-row age at claim |
 | `execute_transcript_loaded` | server | Transcript size plus content hashes of the triggering user message and the last transcript user message |
 | `execute_settled`         | server | Terminal worker outcome (`succeeded`, `failed`, `cancelled`, ...) |
-| `sandbox_run_started` / `sandbox_run_settled` | server | Code Interpreter sandbox run (counts, `provider` `dify` or `opensandbox`, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
+| `sandbox_run_started` / `sandbox_run_settled` | server | Sandbox run on OpenSandbox (`provider` `opensandbox`, counts, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
 | `sandbox_collect_failed` | server | OpenSandbox output download failed, including a body past the size cap. Stdout and stderr are still returned; files for that run are empty |
 | `sandbox_cleanup_failed` | server | OpenSandbox sandbox delete failed. The server TTL still reaps it |
 | `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
@@ -531,10 +531,10 @@ A healthy durable send shows, in order and sharing one `spanId`:
 `execute_started` → `execute_settled(outcome=succeeded)` →
 `event_applied_terminal` (client, when the browser was open).
 
-A healthy search+Code Interpreter send is the same, plus
-`sandbox_run_settled(outcome=ok)` when the model actually called `python`.
-`enqueue_rejected` / `lobe-code-interpreter` must not appear. CI does not emit
-`browser_tool_stubbed`.
+A healthy search+Sandbox send is the same, plus
+`sandbox_run_settled(outcome=ok)` when the model actually called the tool.
+`enqueue_rejected` with `lobe-sandbox` (or the legacy `lobe-code-interpreter`)
+must not appear. Sandbox does not emit `browser_tool_stubbed`.
 
 Notes:
 

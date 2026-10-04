@@ -13,8 +13,6 @@ services:
     depends_on:
       chathub-db:
         condition: service_healthy
-      code-interpreter:
-        condition: service_healthy
     environment:
       - DATABASE_URL=postgres://user:password@chathub-db:5432/postgres
       - DATABASE_DRIVER=node
@@ -49,9 +47,10 @@ services:
       # RAG_EMBEDDING_PROVIDER=openai
       # RAG_EMBEDDING_MODEL=text-embedding-3-small
       # RAG_EMBEDDING_API_KEY=...
-      - SANDBOX_PROVIDER=dify
-      - CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
-      - CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+      # Optional Sandbox tool, on an OpenSandbox server you run separately:
+      # OPENSANDBOX_SERVER_URL=http://opensandbox:8090
+      # OPENSANDBOX_API_KEY=<your-opensandbox-api-key>
+      # OPENSANDBOX_IMAGE=chathub-sandbox:1
     ports:
       - '3210:3210'
 
@@ -68,38 +67,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
-
-  code-interpreter:
-    image: langgenius/dify-sandbox:0.2.15
-    restart: always
-    environment:
-      - API_KEY=<your-sandbox-api-key>
-      - GIN_MODE=release
-      - WORKER_TIMEOUT=60
-      - ENABLE_NETWORK=true
-    volumes:
-      - ./data/code-interpreter/dependencies:/dependencies
-    healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:8194/health']
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-    security_opt:
-      - no-new-privileges:true
 ```
 
 Background conversation generation is on by default and uses the same **server**
 LLM keys shown above (container env or Settings vault). Keys that exist only as
 “fetch in the browser” fall back to the connected-tab runtime for that send.
 See [Background Conversation Generation](Background-Conversation-Generation).
-Code Interpreter Python runs in the `code-interpreter` sibling by default, or
-in OpenSandbox when `SANDBOX_PROVIDER=opensandbox`. Setup for both is
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox). The Quick Start above
-inlines those keys. Split-file deployments (`lobe.env` plus
-`code-interpreter.env`) are in [1Panel Compose env files](#1panel-compose-env-files).
-Omit that service, the `chathub` `depends_on` entry, and the
-`SANDBOX_PROVIDER` / `CODE_INTERPRETER_*` variables if you do not need it.
+The Sandbox tool runs on an OpenSandbox server you start separately. Setup is
+[Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox). Leave
+`OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` unset if you do not need it.
+If an older Compose file still has a `code-interpreter` service, remove that
+service and its `depends_on` entry together.
 
 | Variable | Purpose |
 | --- | --- |
@@ -107,9 +85,9 @@ Omit that service, the `chathub` `depends_on` entry, and the
 | `CONVERSATION_WORKER_CONCURRENCY` | Graphile worker concurrency (default `4`) |
 | `DISABLE_CONVERSATION_WORKER=1` | Do not start the conversation worker in this process |
 | `NODE_OPTIONS` | Node flags for the ChatHub process. Images from this change ship `--max-old-space-size=4096 --dns-result-order=ipv4first --use-openssl-ca`. Compose/`env_file` replaces the **whole** string (it does not merge). Keep one line only; a later duplicate in `lobe.env` wins. Raise the MiB value only when the host has spare RAM. |
-| `SANDBOX_PROVIDER` | Sandbox backend (default `dify`; `opensandbox` is the other choice). See [Code Interpreter Sandbox](Code-Interpreter-Sandbox) |
-| `CODE_INTERPRETER_SANDBOX_URL` | DifySandbox base URL (example `http://code-interpreter:8194`) |
-| `CODE_INTERPRETER_SANDBOX_API_KEY` | Must equal the sandbox container `API_KEY` |
+| `OPENSANDBOX_SERVER_URL` | OpenSandbox lifecycle server (example `http://opensandbox:8090`). See [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox) |
+| `OPENSANDBOX_API_KEY` | Must equal the server's `OPENSANDBOX_SERVER_API_KEY` |
+| `OPENSANDBOX_IMAGE` | Sandbox image built from `docker/opensandbox` (example `chathub-sandbox:1`) |
 
 `APP_URL` should remain the public browser/OAuth/webhook origin. Background
 async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`
@@ -210,135 +188,21 @@ enforced by another proxy layer or an application failure.
 ## 1Panel Compose env files
 
 If ChatHub already uses split env files (`lobe.env`, `markitdown.env`,
-`pgdb.env`, `redis.env`), add Code Interpreter the same way. Put ChatHub’s
-new sandbox keys in `lobe.env`. Give the sidecar its own `code-interpreter.env`.
-Do not leave those keys only in Compose `environment:` while every other
-service uses `env_file`.
+`pgdb.env`, `redis.env`), put Sandbox keys in `lobe.env` with the other
+ChatHub settings. Do not leave them only in Compose `environment:` while
+every other service uses `env_file`.
 
-Canonical variable meanings, the recommended `python-requirements.txt`,
-identities (root PID 1 vs UID 10000–10999), and log lines live on
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox). You do not need Dify’s
-`config.yaml`. ChatHub images that include this sidecar wiring start at
-**`1.0.27-canary.17`** (do not stay on `1.0.27-canary.16` for Code Interpreter).
+The server, image, and variable list are on
+[Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox). ChatHub does not
+`depends_on` that server. Leave `OPENSANDBOX_SERVER_URL` and
+`OPENSANDBOX_IMAGE` unset if you do not need Sandbox. ChatHub still boots;
+the tool returns a configuration error.
 
-### `code-interpreter.env`
-
-```bash
-openssl rand -hex 32
-```
-
-```env
-API_KEY=<paste-the-hex>
-GIN_MODE=release
-WORKER_TIMEOUT=60
-ENABLE_NETWORK=true
-```
-
-Mode **`600`**. `WORKER_TIMEOUT` must be **60**.
-
-### `lobe.env` additions
-
-```env
-SANDBOX_PROVIDER=dify
-CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
-CODE_INTERPRETER_SANDBOX_API_KEY=<paste-the-same-hex>
-```
-
-`API_KEY` and `CODE_INTERPRETER_SANDBOX_API_KEY` must be identical. The URL
-host is the Compose **service name** `code-interpreter`, not `localhost`.
-
-### Host packages file
-
-```bash
-mkdir -p ~/chathub/code_interpreter_dependencies
-# write python-requirements.txt (see Code Interpreter Sandbox)
-chmod 644 ~/chathub/code_interpreter_dependencies/python-requirements.txt
-chmod 755 ~/chathub/code_interpreter_dependencies
-```
-
-### Compose services to add or bump
-
-Leave `lobe-db`, `redis`, `markitdown`, and `vector` unchanged. Pin
-`lobe-chat` to the image you are deploying. Do not publish sandbox port
-`8194`. Do not set `user:` on `code-interpreter`.
-
-`depends_on` must be **all mappings**. Mixing `- lobe-db` with
-`code-interpreter: { condition: service_healthy }` fails with
-`did not find expected '-' indicator`.
-
-```yaml
-  lobe-chat:
-    image: lqdflying/chathub:1.0.27-canary.17
-    container_name: lobe-chat
-    restart: always
-    ports:
-      - "33210:33210"
-    env_file:
-      - lobe.env
-    depends_on:
-      lobe-db:
-        condition: service_started
-      redis:
-        condition: service_started
-      code-interpreter:
-        condition: service_healthy
-    networks:
-      - 1panel-network
-    labels:
-      - "axiom.dataset=chathub"
-
-  code-interpreter:
-    image: langgenius/dify-sandbox:0.2.15
-    container_name: chathub-code-interpreter
-    restart: always
-    env_file:
-      - code-interpreter.env
-    volumes:
-      - ./code_interpreter_dependencies:/dependencies
-    healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:8194/health']
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-    networks:
-      - 1panel-network
-    security_opt:
-      - no-new-privileges:true
-
-networks:
-  1panel-network:
-    external: true
-```
-
-Replace the image tag when you promote. The bind path
-`./code_interpreter_dependencies` matches a typical 1Panel `~/chathub`
-layout. The generic sample on
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox) uses
-`./data/code-interpreter/dependencies` instead.
-
-```bash
-cd ~/chathub
-docker compose config >/dev/null
-docker compose pull lobe-chat code-interpreter
-docker compose up -d
-docker compose logs -f --tail=200 code-interpreter
-```
-
-Wait for `python dependencies sandbox initialized` (health can go green
-earlier). Then `docker compose logs --tail=50 lobe-chat` should show
-`database migration pass` and `Ready`. `Failed to read crontab file` is
-unrelated.
-
-After later edits to `python-requirements.txt`:
-
-```bash
-docker compose up -d --force-recreate code-interpreter
-```
-
-Omit the `code-interpreter` service, the `depends_on` entry, and the
-`lobe.env` sandbox keys if you do not need Code Interpreter. ChatHub still
-boots; the tool returns `not_configured`.
+Upgrading from the Dify sidecar: remove the `code-interpreter` service and
+its `depends_on` entry in the same edit, and delete `SANDBOX_PROVIDER`,
+`CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER_SANDBOX_API_KEY` from
+`lobe.env`. `depends_on` must stay all mappings. Mixing `- lobe-db` with a
+mapping entry fails with `did not find expected '-' indicator`.
 
 ---
 
@@ -415,17 +279,15 @@ AUTH_TOKEN=your-secret-token
 AUTH_SESSION_MAX_AGE_DAYS=7
 ```
 
-### Code Interpreter sandbox (optional)
+### Sandbox (optional)
 
-ChatHub keys belong in the ChatHub env file (`lobe.env` on 1Panel). Sidecar
-keys belong in `code-interpreter.env`. See
-[Code Interpreter Sandbox](Code-Interpreter-Sandbox) and
-[1Panel Compose env files](#1panel-compose-env-files).
+ChatHub keys belong in the ChatHub env file (`lobe.env` on 1Panel). See
+[Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 
 ```env
-SANDBOX_PROVIDER=dify
-CODE_INTERPRETER_SANDBOX_URL=http://code-interpreter:8194
-CODE_INTERPRETER_SANDBOX_API_KEY=<your-sandbox-api-key>
+OPENSANDBOX_SERVER_URL=http://opensandbox:8090
+OPENSANDBOX_API_KEY=<your-opensandbox-api-key>
+OPENSANDBOX_IMAGE=chathub-sandbox:1
 ```
 
 ### S3 (Picbed and file storage)

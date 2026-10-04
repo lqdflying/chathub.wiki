@@ -1,80 +1,52 @@
-# Code Interpreter with OpenSandbox
+# Sandbox (OpenSandbox)
 
-ChatHub can run Code Interpreter Python on an [OpenSandbox](https://github.com/opensandbox-group/OpenSandbox) server instead of DifySandbox. Each conversation gets **its own container with a normal Linux userland**: `subprocess`, `mkdir`, `chdir`, deleting files, and background processes all work. Files go in and out through a real file API. The container is kept between the conversation's runs, so a `pip install` or a file prepared in one call is still there in the next. It is deleted only after the chat has had no Code Interpreter call for a while (30 minutes by default, configurable, e.g. 1 day). While the chat keeps running code, the sandbox stays.
+The **Sandbox** builtin (identifier `lobe-sandbox`, formerly Code Interpreter) gives the model a Linux container for the conversation. OpenSandbox is the only backend. The DifySandbox backend, `SANDBOX_PROVIDER`, and `CODE_INTERPRETER_SANDBOX_URL` / `_API_KEY` are gone.
 
-DifySandbox stays the default. Switching is one setting, `SANDBOX_PROVIDER`, and switching back is the same setting. For the Dify setup, see [Code Interpreter Sandbox](Code-Interpreter-Sandbox).
+The model can run shell commands (including background servers), git, Node.js, and Python, and it can read, write, edit, list, and export files. The working directory is `/tmp/workspace`. Files, installs, and background processes carry over between calls in that conversation. Python variables do not. Graphile runs these calls after you close the tab. Enabling Sandbox does not force the turn onto the browser.
 
-This page describes a **single-host Docker** setup with the standard `runc` runtime, which needs no change to Docker's own configuration. Per-conversation reuse needs a ChatHub image built after `v2.0.12-canary.6`. That tag has OpenSandbox, and it creates a fresh sandbox for every run.
+Leave the server unset if you do not need it. ChatHub still boots. A Sandbox call then returns a configuration error and the model continues.
 
-## How it fits together
+Setup below is a single-host Docker deployment with `runc`. Kata is optional and untested. Full procedure for the image, the server, and ChatHub's env follows. Maintainer notes live in the repository under `openwiki/architecture/sandbox.md`.
 
-```text
-ChatHub (SANDBOX_PROVIDER=opensandbox)
-   |  HTTP, API key, internal Docker network only
-   v
-OpenSandbox server (container, mounts the Docker socket)
-   |  creates one container per conversation on the sandbox network
-   v
-sandbox container (your Python image + execd injected by the server)
-   -> run code -> return files -> kept for the next run -> deleted once the chat goes idle
-```
+## What the model can call
 
-- **ChatHub** finds or creates the conversation's sandbox, sends the code and the conversation files, then collects the files this run created or changed.
-- **The OpenSandbox server** creates and deletes sandbox containers, and relays ChatHub's requests into them.
-- **The sandbox image** is yours: `python3` plus the libraries runs may import.
-
-## Tested with
-
-| Component | Version |
+| API | Use |
 | --- | --- |
-| Host | Linux x86_64 (amd64), Docker Engine 29.5 / 29.6, containerd 2.2, runtime `runc` |
-| OpenSandbox server | `opensandbox/server:release-1.1.1-rc.1` (also `release-1.1.0`) |
-| execd | `opensandbox/execd:v1.1.0` |
-| Sandbox image base | `python:3.12-slim` (Debian 13), Python 3.12 |
-| ChatHub | `2.0.12-canary.6` has OpenSandbox and a fresh sandbox per run. Reuse needs an image built after that tag. |
+| `runCommand` | A bash command. `background: true` starts a server or watcher and returns a command id. |
+| `getCommandOutput` / `stopCommand` | Read or stop a background command. |
+| `runPython` | Python in a new process. The old API name is `python`. |
+| `readFile` / `writeFile` / `editFile` / `listFiles` | Files in the sandbox. Relative paths start at `/tmp/workspace`. An absolute path is inside the container, not on the ChatHub host. |
+| `exportFile` | Copy sandbox files into the chat so the user can open them. |
 
-The server version matters. Only 1.1.1 and later support `[docker] publish_host`, which keeps sandbox ports off your public network interfaces. 1.1.1 is a release candidate as of this writing; move to 1.1.1 stable when it is released.
+`packages` on `runPython` does not install anything. Use `runCommand` with `pip` or `npm`, or add the package to the image. An install lasts only while that sandbox lives.
 
 ## Before you start
 
-- **A ChatHub image with OpenSandbox support:** `2.0.12-canary.6` or later. Per-conversation reuse is only in a build after `v2.0.12-canary.6`.
-- **Root access** on the Docker host.
-- **A free subnet** for sandboxes. This guide uses `172.30.0.0/24`.
-- **A free host port range** for sandboxes. This guide uses `40000-41000`. Check that no container publishes a port in that range.
-- **The name of the Docker network ChatHub uses.** This guide uses `1panel-network` as the example; use yours. The OpenSandbox server must join the same network.
+- A ChatHub image that includes this Sandbox tool.
+- Root on the Docker host.
+- A free subnet for sandboxes. This guide uses `172.30.0.0/24`.
+- A free host port range. This guide uses `40000-41000`.
+- The Docker network ChatHub already uses. This guide uses `1panel-network` as the example. The OpenSandbox server must join that network. Do not publish the server port.
 
-None of the steps restart Docker. Step 6 recreates only the ChatHub service so it reads the new env.
+## 1. Sandbox network and firewall
 
-## Step 1: Create the sandbox network
-
-Sandboxes get their own bridge network with inter-container traffic disabled, so one sandbox cannot talk to another directly.
+Sandboxes use their own bridge, with inter-container traffic off.
 
 ```bash
-# Must print nothing: the subnet must not be used by any existing network.
-# `|| true` keeps a free subnet (grep exits 1) from stopping the next command.
 docker network inspect $(docker network ls -q) \
   --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep '172\.30\.' || true
 
 docker network create --driver bridge --subnet 172.30.0.0/24 \
   --opt com.docker.network.bridge.enable_icc=false chathub-sbx
-
-# Expect: icc=false gateway=172.30.0.1 containers=0
-docker network inspect chathub-sbx -f 'icc={{index .Options "com.docker.network.bridge.enable_icc"}} gateway={{(index .IPAM.Config 0).Gateway}} containers={{len .Containers}}'
 ```
 
-If the first command prints a line for a different network, pick another subnet. Then use it everywhere this guide says `172.30.0.0/24` and `172.30.0.1`.
+If the first command prints a line, pick another subnet and use it everywhere this guide says `172.30.0.0/24` and `172.30.0.1`.
 
-## Step 2: Add the firewall rules
-
-These rules stop sandbox code from reaching your host, the other containers' published ports, other machines on your private network, cloud metadata (`169.254.0.0/16`), and other sandboxes. Sandboxes can still reach the internet. ChatHub works without the rules, but they are strongly recommended.
-
-`iptables` rules are lost on reboot, so install them as a small service that re-applies them at boot and whenever Docker restarts.
+These iptables rules keep sandbox code off the host, private ranges, cloud metadata (`169.254.0.0/16`), and other sandboxes. They are lost on reboot, so install them as a service. Docker's `DOCKER-USER` chain must exist (`iptables -S DOCKER-USER` prints `-N DOCKER-USER`).
 
 ```bash
 cat > /usr/local/sbin/chathub-sbx-firewall.sh <<'EOF'
 #!/bin/sh
-# Keep OpenSandbox sandboxes (172.30.0.0/24) away from the host, private
-# networks, cloud metadata, and each other. Safe to run repeatedly.
 set -eu
 SBX=172.30.0.0/24
 CHAIN=CHATHUB-SBX
@@ -95,7 +67,7 @@ chmod 0755 /usr/local/sbin/chathub-sbx-firewall.sh
 
 cat > /etc/systemd/system/chathub-sbx-firewall.service <<'EOF'
 [Unit]
-Description=Firewall rules for the ChatHub OpenSandbox sandbox network
+Description=Firewall rules for the ChatHub OpenSandbox network
 After=docker.service
 PartOf=docker.service
 
@@ -112,61 +84,33 @@ systemctl daemon-reload
 systemctl enable --now chathub-sbx-firewall.service
 ```
 
-Check:
+## 2. Build the sandbox image
+
+Build `docker/opensandbox` from this repository on the host that runs OpenSandbox. The tag below is what ChatHub sends as `OPENSANDBOX_IMAGE`.
 
 ```bash
-systemctl is-enabled chathub-sbx-firewall; systemctl is-active chathub-sbx-firewall   # enabled, active
-iptables -S CHATHUB-SBX                                                                # 5 rules
-iptables -S DOCKER-USER | grep CHATHUB-SBX                                             # 1 line
-iptables -S INPUT | grep 172.30                                                        # 1 line
+docker build -t chathub-sandbox:1 docker/opensandbox
+docker run --rm chathub-sandbox:1 python3 -c "import pandas, matplotlib, reportlab; print('image ok')"
 ```
 
-The script assumes Docker's default iptables firewall. `iptables -S DOCKER-USER` must print `-N DOCKER-USER`; if it does not (for example, Docker's nftables backend is enabled), the service fails.
+The image is `python:3.12-slim` plus Node.js (npm, pnpm, yarn), git, and common CLIs (curl, jq, ripgrep, sqlite3, zip). It includes numpy, pandas, matplotlib, and the office libraries the prompt prefers when they are installed, plus a `STSong.ttf` path for Chinese PDFs. The official `opensandbox/code-interpreter` image is not this image.
 
-## Step 3: Build the sandbox image
+To add a package, edit `docker/opensandbox/requirements.txt` (or the apt list in the Dockerfile) and rebuild. A `pip install` inside a call is not a substitute: it disappears when that sandbox is removed.
 
-The official `opensandbox/code-interpreter` image does not fit. It ships no numpy, pandas, or matplotlib, and its Python is only on `PATH` through its own startup script. Build ChatHub's recipe instead. It contains:
+The image must already be on the host. ChatHub does not send registry credentials.
 
-- `python:3.12-slim`
-- pinned data and Office libraries: numpy, pandas, matplotlib, openpyxl, xlrd, python-docx, python-pptx, reportlab, odfpy, pypdf, pillow, requests
-- Chinese fonts (WenQuanYi Zen Hei), so charts and PDFs render Chinese text
-- `STSong.ttf`, which the Code Interpreter prompt uses for Chinese PDFs
+## 3. Start the OpenSandbox server
 
-The recipe is the folder `docker/opensandbox-python/` in the ChatHub repository (`Dockerfile`, `requirements.txt`, `matplotlibrc`, `sitecustomize.py`). Until it is merged to `main`, use branch `feat/gpt-6-1-sol`.
-
-```bash
-git clone --depth 1 -b feat/gpt-6-1-sol https://github.com/lqdflying/chathub.git /root/chathub-src
-docker build -t chathub-sandbox-python:1 /root/chathub-src/docker/opensandbox-python
-docker run --rm chathub-sandbox-python:1 python3 -c "import pandas, matplotlib, reportlab; print('image ok')"
-docker image inspect chathub-sandbox-python:1 -f '{{.Os}}/{{.Architecture}}'   # must match the host, e.g. linux/amd64
-```
-
-To add a Python package, add it to `requirements.txt` and rebuild. This replaces Dify's `python-requirements.txt`.
-
-**Using a registry instead of building on the host:** build anywhere, push to your registry, then pull on the Docker host. The image must already be on the host: OpenSandbox uses a locally present image and only pulls when it is missing, and ChatHub sends no registry credentials, so it cannot pull from a private registry by itself.
-
-```bash
-docker login <registry>                      # if the project is private
-docker pull <registry>/<project>/chathub-sandbox-python:<tag>
-```
-
-If you use a moving tag such as `:latest`, pushing a new image does not reach sandboxes until you run `docker pull` on the host again. The next sandbox after that uses it.
-
-## Step 4: Start the OpenSandbox server
-
-These commands put the files next to your ChatHub `docker-compose.yml`, here `~/chathub`.
-
-**4a. Pull the execd image:**
+Tested server images: `opensandbox/server:release-1.1.0` and `release-1.1.1-rc.1`. execd image: `opensandbox/execd:v1.1.0`. `publish_host` needs 1.1.1 or later so sandbox ports are not published on public interfaces.
 
 ```bash
 docker pull opensandbox/execd:v1.1.0
+mkdir -p ~/chathub/opensandbox
 ```
 
-**4b. Server config, `~/chathub/opensandbox/config.toml`:**
+`~/chathub/opensandbox/config.toml`:
 
-```bash
-mkdir -p ~/chathub/opensandbox
-cat > ~/chathub/opensandbox/config.toml <<'EOF'
+```toml
 [server]
 host = "0.0.0.0"
 port = 8090
@@ -190,23 +134,20 @@ pids_limit = 4096
 
 [ingress]
 mode = "direct"
-EOF
 ```
 
-What the important settings do:
+Server 1.1.0 defaults `network_mode` to `host`. Set it. Do not add a `[secure_runtime]` block if you want `runc`.
 
-- **`network_mode`**: sandboxes join the network from step 1. Set it explicitly; server 1.1.0 defaults to `host`.
-- **`host_ip` / `publish_host`**: sandbox ports are published only on the sandbox network's gateway, not on public interfaces. `publish_host` needs server 1.1.1 or later.
-- **No `[secure_runtime]` block**: sandboxes use `runc`. Adding Kata or gVisor later is a server-only change (see *Stronger isolation* below).
+`OPENSANDBOX_EGRESS_ALLOW` (a deny-by-default domain list) needs `[docker] network_mode = "bridge"` and the egress sidecar. It is rejected on a user-defined network such as `chathub-sbx`. Leave the allowlist unset with the network in this guide, and rely on the firewall from step 1.
 
-**4c. Server env file, `~/chathub/opensandbox.env`:**
+`~/chathub/opensandbox.env` (mode `600`):
 
 ```bash
 cd ~/chathub
 [ -f opensandbox.env ] || { printf 'SANDBOX_CONFIG_PATH=/etc/opensandbox/config.toml\nOPENSANDBOX_SERVER_API_KEY=%s\n' "$(openssl rand -hex 32)" > opensandbox.env; chmod 600 opensandbox.env; }
 ```
 
-**4d. Add the service to your existing `docker-compose.yml`.** Paste this block under `services:`, indented like the other services. Use the network ChatHub is on, and do not publish a port. The `opensandbox/data` volume keeps each sandbox's renewed expiry when this container is recreated.
+Compose service. The data volume keeps renewed expiry across server recreates. Do not publish a port.
 
 ```yaml
   opensandbox:
@@ -225,243 +166,54 @@ cd ~/chathub
       - no-new-privileges:true
 ```
 
-**4e. Start only the new service:**
-
 ```bash
-cd ~/chathub
-cp docker-compose.yml docker-compose.yml.bak
-docker compose config --quiet && echo "compose file OK"
 docker compose up -d opensandbox
-sleep 5; docker logs chathub-opensandbox 2>&1 | tail -3   # expect: Uvicorn running on http://0.0.0.0:8090
+docker logs chathub-opensandbox 2>&1 | tail -3
 ```
 
-Name the service in `docker compose up -d opensandbox`. A plain `docker compose up -d` would also recreate any other service whose file differs from what is running.
+Expect Uvicorn on `http://0.0.0.0:8090`.
 
-## Step 5: Smoke test
+`max_sandbox_timeout_seconds` applies only when a sandbox is created, not when ChatHub renews it. The default create lifetime is about 240 seconds (60s ready + 60s call + 120s). A call budget above 3420000 ms with the default ready budget makes that create longer than 3600 seconds and every create returns HTTP 400. Raise the server setting, or lower `SANDBOX_TIMEOUT` / `SANDBOX_MAX_TIMEOUT`.
 
-This creates one sandbox from your image, runs Python, and deletes it. Set `IMAGE` to your image name.
+## 4. Point ChatHub at the server
 
-```bash
-docker exec -i -e IMAGE=chathub-sandbox-python:1 chathub-opensandbox python3 - <<'EOF'
-import json, os, time, urllib.request
-BASE = "http://127.0.0.1:8090/v1"
-HDR = {"OPEN-SANDBOX-API-KEY": os.environ["OPENSANDBOX_SERVER_API_KEY"], "Content-Type": "application/json"}
-def call(method, url, body=None, timeout=60):
-    data = json.dumps(body).encode() if body is not None else None
-    return urllib.request.urlopen(urllib.request.Request(url, data=data, method=method, headers=HDR), timeout=timeout)
-sid = json.load(call("POST", BASE + "/sandboxes", {
-    "image": {"uri": os.environ["IMAGE"]}, "entrypoint": ["tail", "-f", "/dev/null"],
-    "timeout": 300, "resourceLimits": {"cpu": "1", "memory": "1Gi"}}))["id"]
-execd = f"{BASE}/sandboxes/{sid}/proxy/44772"
-try:
-    for _ in range(60):
-        try:
-            if call("GET", execd + "/ping", timeout=5).status == 200:
-                break
-        except Exception:
-            time.sleep(0.5)
-    print(call("POST", execd + "/command", {
-        "command": "python3 -c 'import pandas, matplotlib; print(\"sandbox ok\")'",
-        "cwd": "/tmp", "timeout": 30000}).read().decode())
-finally:
-    call("DELETE", f"{BASE}/sandboxes/{sid}").read()
-    print("deleted", sid)
-EOF
+Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` block. `OPENSANDBOX_API_KEY` must equal `OPENSANDBOX_SERVER_API_KEY`.
 
-docker ps -a --filter label=opensandbox.io/id   # must print only the header line
-```
-
-Expected output: a `{"type":"stdout","text":"sandbox ok",...}` event, `execution_complete`, then `deleted <id>`. Do not switch ChatHub until this passes.
-
-## Step 6: Switch ChatHub to OpenSandbox
-
-Add these settings to ChatHub's env file (here `lobe.env`) or its `environment:` block.
-
-| Variable | Value | Required |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `SANDBOX_PROVIDER` | `opensandbox`. **Change** the line if it says `dify`; do not add a second one. | yes |
-| `OPENSANDBOX_SERVER_URL` | `http://chathub-opensandbox:8090` | yes |
-| `OPENSANDBOX_API_KEY` | **The same value** as `OPENSANDBOX_SERVER_API_KEY` in `opensandbox.env` | yes |
-| `OPENSANDBOX_IMAGE` | Your sandbox image, e.g. `chathub-sandbox-python:1` | yes, no default |
-| `OPENSANDBOX_MEMORY` | Per-run memory cap, default `2Gi` (`1Gi` is plenty for most runs) | no |
-| `OPENSANDBOX_CPU` | Per-run CPU cap, default `1` | no |
-| `OPENSANDBOX_READY_TIMEOUT` | Sandbox start budget in ms, default `60000` | no |
-| `OPENSANDBOX_EGRESS_ALLOW` | Leave unset. Per-domain allowlists need Docker's default bridge network, not `chathub-sbx`. | no |
-| `OPENSANDBOX_SESSION_IDLE_TIMEOUT` | How long a conversation's sandbox is kept after its last run, in ms. Every run restarts it. Default `1800000` (30 min); `86400000` = 1 day. `0` = a fresh sandbox for every run. | no |
-| `OPENSANDBOX_SESSION_MAX_LIFETIME` | Leave unset. Optional cap on a sandbox's age in ms, applied even while the chat is active. Default `0` (no cap). | no |
+| `OPENSANDBOX_SERVER_URL` | yes | `http://chathub-opensandbox:8090` on the shared Docker network |
+| `OPENSANDBOX_API_KEY` | yes | Same value as the server's `OPENSANDBOX_SERVER_API_KEY` |
+| `OPENSANDBOX_IMAGE` | yes | `chathub-sandbox:1` |
+| `OPENSANDBOX_CPU` / `OPENSANDBOX_MEMORY` | no | Defaults `1` and `2Gi` |
+| `OPENSANDBOX_READY_TIMEOUT` | no | Create plus execd ready, milliseconds (default `60000`) |
+| `OPENSANDBOX_SESSION_IDLE_TIMEOUT` | no | Keep the conversation's sandbox this long after the last call, milliseconds (default `1800000`). `0` starts a fresh sandbox every call and disables background commands |
+| `OPENSANDBOX_SESSION_MAX_LIFETIME` | no | Optional age cap in milliseconds (default `0`, no cap) |
+| `SANDBOX_TIMEOUT` | no | Default per-call limit, milliseconds (default `60000`) |
+| `SANDBOX_MAX_TIMEOUT` | no | Longest limit the model may request (default `600000`) |
+| `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
+| `SANDBOX_MAX_FILE_COUNT` | no | Default `20` |
+| `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
 
-Keep your existing lines:
+If a `SANDBOX_*` limit is unset, ChatHub still reads the old name: `CODE_INTERPRETER_TIMEOUT`, `CODE_INTERPRETER_MAX_FILE_BYTES`, `CODE_INTERPRETER_MAX_FILE_COUNT`, or `CODE_INTERPRETER_MAX_STDOUT_CHARS`.
 
-- **`CODE_INTERPRETER_TIMEOUT` and `CODE_INTERPRETER_MAX_*`** also apply to OpenSandbox. The run timeout defaults to 60 s.
-- **`CODE_INTERPRETER_SANDBOX_URL` and `CODE_INTERPRETER_SANDBOX_API_KEY`** are Dify-only. Keep them, so rolling back is a one-line change.
+Recreate the ChatHub container after editing the env file. Enable **Sandbox** in the assistant tool picker.
 
-This edits `lobe.env` safely. It makes a backup, avoids duplicate lines, and copies the key across:
+Ordinary chat messages do not restart the idle timer. Only Sandbox calls do. Stop during a call cancels the turn. It does not leave a failed tool result for the model to continue from.
 
-```bash
-cd ~/chathub
-cp lobe.env lobe.env.bak
-KEY=$(grep '^OPENSANDBOX_SERVER_API_KEY=' opensandbox.env | cut -d= -f2-)
-sed -i '/^SANDBOX_PROVIDER=/d;/^OPENSANDBOX_/d' lobe.env
-[ -n "$(tail -c1 lobe.env)" ] && echo >> lobe.env
-cat >> lobe.env <<EOF
-SANDBOX_PROVIDER=opensandbox
-OPENSANDBOX_SERVER_URL=http://chathub-opensandbox:8090
-OPENSANDBOX_API_KEY=${KEY}
-OPENSANDBOX_IMAGE=chathub-sandbox-python:1
-OPENSANDBOX_MEMORY=1Gi
-OPENSANDBOX_SESSION_IDLE_TIMEOUT=86400000
-EOF
-grep -nE '^(SANDBOX_PROVIDER|CODE_INTERPRETER_|OPENSANDBOX_)' lobe.env
-```
+## Upgrade from the Dify sidecar
 
-Use a ChatHub image built after `v2.0.12-canary.6`, then recreate only ChatHub. `v2.0.12-canary.6` gives every run a fresh sandbox. The service is `lobe-chat` here; the README example calls it `chathub`.
+Remove the `code-interpreter` service and its `depends_on` entry in the same edit. Compose will not start ChatHub if `depends_on` names a service that is gone.
 
-```bash
-docker compose config --quiet && echo "compose file OK"
-docker compose up -d lobe-chat
-docker inspect lobe-chat -f '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(SANDBOX_PROVIDER|OPENSANDBOX_SERVER_URL|OPENSANDBOX_IMAGE)='
-```
-
-A container reads its env file only when it is created, so editing `lobe.env` alone changes nothing until you recreate the service.
-
-## Step 7: Verify
-
-In a chat with Code Interpreter enabled, ask:
-
-> Use the Python tool: plot sin(x) from 0 to 2π, and save a short PDF report about it in Chinese.
-
-You should get a chart and a PDF link. Then check the server log:
-
-```bash
-docker logs chathub-opensandbox --since 5m 2>&1 | grep -E '/v1/sandboxes|ERROR|WARNING'
-```
-
-A good run looks like this:
-
-| Log line | Meaning |
-| --- | --- |
-| `POST /v1/sandboxes` → `202` | Sandbox created |
-| `GET …/endpoints/44772` → `200` | ChatHub found the sandbox |
-| `GET …/proxy/44772/ping` → `502`, then `200` | **Normal.** The first ping lands before the sandbox is listening, and ChatHub retries. |
-| `POST …/proxy/44772/files/upload` → `200` | Code and conversation files sent in |
-| `POST …/proxy/44772/command` → `200` | Python ran |
-| `GET …/files/download?path=…manifest.json` → `200` | ChatHub checked for output files |
-| `GET …/files/download?path=…plot_1.png` (and others) → `200` | Output files fetched (only when the code created files) |
-| `POST /v1/sandboxes/…/renew-expiration` → `200` | Sandbox kept for the conversation's next run |
-
-Ask a second question in the **same** chat. That run starts with `GET /v1/sandboxes?metadata=chathub-session%3D…&state=Running` → `200` and a `renew-expiration`, and has **no** `POST /v1/sandboxes`: it reused the first run's sandbox. A different chat gets its own sandbox.
-
-`docker ps --filter label=opensandbox.io/id` lists one container per recently used chat. Each disappears `OPENSANDBOX_SESSION_IDLE_TIMEOUT` (1 day with the settings above) after that chat's last run.
-
-## Operations
-
-### Logs and debugging
-
-| What | Command |
-| --- | --- |
-| Every sandbox request | `docker logs chathub-opensandbox --since 15m` |
-| A one-line summary per run in ChatHub | Add `CHATHUB_GENERATION_DEBUG=1` to `lobe.env`, recreate ChatHub, then `docker logs lobe-chat --since 15m 2>&1 \| grep 'chathub-generation-debug:sandbox_'` |
-| A sandbox while it runs | `docker ps --filter label=opensandbox.io/id`, then `docker logs -f <name>` |
-
-The ChatHub summary (`sandbox_run_settled`) shows `provider`, `outcome`, `durationMs`, `fileInCount`, and `fileOutCount`, plus `sandboxReused` (this run used the chat's existing sandbox), `sandboxRetired` (an old one was replaced because it reached the optional maximum age, or because its network policy does not match the current settings), and `sandboxLookupFailed` (the lookup failed, so a new one was created). Failures add `failurePhase` (`ready`, `upload`, `run`, or `collect`) and `errorKind`. It never logs code, output, or file names.
-
-Changing `OPENSANDBOX_EGRESS_ALLOW`, or turning the run's network off, replaces that conversation's sandbox on the next Code Interpreter call. A sandbox from an older ChatHub image, which has no policy label, is replaced the same way once a policy is set. Changing the image, CPU, or memory does not replace a sandbox that is already running.
-
-### What carries over between runs
-
-In the same chat (topic, or portal thread), these survive from one Code Interpreter call to the next:
-
-- files in the working directory and anywhere else in the container, except a conversation file of the same name
-- packages installed with `pip install`
-- background processes
-
-ChatHub copies the conversation's files into the working directory on every run. A file with the same name is replaced by that copy, so deleting an attachment does not stick. Files the chat does not have, including anything installed with `pip`, stay. Only files this run created or changed are sent back to the chat. Older files stay in the sandbox and are not listed again, so a long history does not stop new files from coming back. A run that exits before it can record its outputs does not attach the previous run's files.
-
-Python variables and imports do **not** carry over, because every call is a new Python process. Save intermediate results to files.
-
-A sandbox is removed once the chat has gone `OPENSANDBOX_SESSION_IDLE_TIMEOUT` without a Code Interpreter call. The next call then starts clean, and installs must be repeated. Only Code Interpreter calls count as activity; ordinary chat messages do not restart the timer.
-
-### Cleanup is automatic
-
-Sandbox containers are removed in these ways:
-
-1. **When idle.** After each run ChatHub sets the sandbox to expire `OPENSANDBOX_SESSION_IDLE_TIMEOUT` later (30 minutes by default). Each new run in that chat pushes the expiry out again, so an active chat keeps its sandbox. If no run comes, the server removes the container. The expiry survives an OpenSandbox server restart of the same container, and a recreate of that container when `./opensandbox/data` is mounted at `/root/.opensandbox` (step 4d).
-2. **After an infrastructure error.** If an upload, the server, or the command stream fails, ChatHub deletes the sandbox so the next run starts clean. A failing script or a run timeout keeps it.
-3. **If ChatHub crashes before the idle renew.** A sandbox created for this run expires `OPENSANDBOX_READY_TIMEOUT` plus `CODE_INTERPRETER_TIMEOUT` plus 120 seconds after it was created (4 minutes with both budgets at 60 seconds). A sandbox this run reused was already renewed, at the start of the run, to the run timeout plus 120 seconds (3 minutes at the 60 second default). The idle timeout is set only after the run finishes.
-4. **On server restart.** The server re-reads its own sandboxes (only containers labelled `opensandbox.io/id`) and expires overdue ones. Recreating the server container without the `opensandbox/data` volume drops the renewed expiry. Startup then deletes sandboxes whose label still has the short create lifetime.
-
-**`max_sandbox_timeout_seconds` does not shorten a chat's sandbox.** The server checks it only when a sandbox is *created*. ChatHub creates each sandbox with a lifetime of 240 seconds at the default 60 second ready and run budgets, and extends it with the server's renew call, which ignores the setting, so a 1-day idle timeout works with `max_sandbox_timeout_seconds = 3600`. Keep the setting anyway: it stops any other client from creating sandboxes with long lifetimes. If `CODE_INTERPRETER_TIMEOUT` is raised above 3420000 ms while `OPENSANDBOX_READY_TIMEOUT` stays at 60000, that create lifetime exceeds 3600 seconds and every create returns HTTP 400. Raise `max_sandbox_timeout_seconds`, or remove the line, which disables the check.
-
-An idle sandbox is cheap: about 4 MiB of RAM, no CPU, and about 35 MB of disk plus whatever was installed (measured with server `release-1.1.1-rc.1`). Background processes started by code keep running until the sandbox is removed. A chat that runs code every day keeps the same container and its image; start a new topic, or `docker rm -f` the container, to get a fresh one.
-
-To go back to one throwaway sandbox per run, set `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0`.
-
-Optional daily cleanup of crashed, stopped sandboxes. It touches only OpenSandbox-labelled containers:
-
-```bash
-cat > /etc/cron.d/opensandbox-prune <<'EOF'
-17 3 * * * root docker container prune -f --filter "label=opensandbox.io/id" --filter "until=1h" >/dev/null 2>&1
-EOF
-```
-
-### Updating the sandbox image
-
-Rebuild or push the image, then run `docker pull` on the Docker host if you use a registry. The next sandbox uses it; nothing needs restarting. To change the image name, update `OPENSANDBOX_IMAGE` and recreate ChatHub.
-
-### Upgrading the OpenSandbox server
-
-Change the `image:` tag of the `opensandbox` service, then run `docker compose up -d opensandbox`. Keep `opensandbox/execd:v1.1.0` unless the new release notes say otherwise. The `opensandbox/data` volume from step 4d keeps renewed expiry across that recreate. Without the volume, the new container deletes sandboxes that are still labeled with the short create lifetime.
-
-### Rolling back to Dify
-
-```bash
-cd ~/chathub
-sed -i 's/^SANDBOX_PROVIDER=.*/SANDBOX_PROVIDER=dify/' lobe.env
-docker compose up -d lobe-chat
-```
-
-The `OPENSANDBOX_*` lines are ignored when the provider is `dify`, and new ChatHub images still contain both providers.
-
-### Removing Dify later
-
-When OpenSandbox has run well for a while, delete the `code-interpreter` service **and** its entry under ChatHub's `depends_on` in the same edit. If `depends_on` still names a service that no longer exists, Compose refuses to start ChatHub.
-
-## Security notes
-
-- **Docker socket.** The OpenSandbox server mounts `/var/run/docker.sock`, which gives it root-level control of the host. Never publish its port 8090. It only acts on containers labelled `opensandbox.io/id`.
-- **Unauthenticated sandbox ports.** In Docker mode, each sandbox's internal API (execd) has no token, and the server's proxy route accepts requests without the API key. That is why the server port stays private, `publish_host` keeps sandbox ports off public interfaces, and the step 2 firewall rules block sandbox-to-sandbox traffic.
-- **Root inside the sandbox.** Code runs as root inside its container. With `runc`, sandboxes share the host kernel, so a kernel bug could let code escape. The firewall rules, dropped capabilities, `no-new-privileges`, and the process limit reduce the risk.
-- **State is per chat.** Runs in one chat share a container until the chat goes idle. Different chats, and different users, never share one: the sandbox is found by a hash of user, agent or group, topic, and thread. Set `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` for a fresh container per run.
-
-### Stronger isolation (optional)
-
-On a host with KVM, sandboxes can run in lightweight VMs with [Kata Containers](https://github.com/kata-containers/kata-containers): install Kata, register it in Docker's `daemon.json` with `systemctl reload docker` (not `restart`), and add this to `config.toml`:
-
-```toml
-[secure_runtime]
-type = "kata"
-docker_runtime = "kata"
-```
-
-ChatHub does not change. This path is documented by OpenSandbox but has not been tested with ChatHub.
+Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER_SANDBOX_API_KEY`. Set the `OPENSANDBOX_*` variables above. There is no provider switch and no rollback flag.
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| Chat says `OPENSANDBOX_SERVER_URL and OPENSANDBOX_IMAGE must both be set` | ChatHub env incomplete, or not recreated | Check `lobe.env`, then `docker compose up -d lobe-chat` |
-| `OpenSandbox server rejected the API key` (HTTP 401) | Keys differ, or the server was not recreated after a key change | Make the two keys equal, then `docker compose up -d opensandbox lobe-chat` |
-| `OpenSandbox server is unreachable` | ChatHub and the server are not on the same Docker network | Put both on ChatHub's network |
-| HTTP 500 when creating a sandbox | Image name typo, or the image is not on the host (private registry) | `docker pull` the image on the host and check `OPENSANDBOX_IMAGE` |
-| HTTP 400 when creating a sandbox, mentioning the maximum timeout | `CODE_INTERPRETER_TIMEOUT` plus the ready budget plus 120 seconds is over `max_sandbox_timeout_seconds` | Raise that server setting, or lower the run timeout. With the default 60 second ready budget, the run timeout must stay at or below 3420000 ms |
-| `OpenSandbox sandbox was not ready within 60000ms`, `ping` stays `502` | Server cannot reach the sandbox port, or `opensandbox/execd:v1.1.0` is not on the host | Check `host_ip`/`publish_host` = sandbox gateway, `docker pull opensandbox/execd:v1.1.0`, and re-run the firewall service |
-| `Code Interpreter sandbox timed out after 60000ms` | The code ran longer than `CODE_INTERPRETER_TIMEOUT` | Raise it, or simplify the code |
-| `Process was killed before it finished (it may have run out of memory)` | The run hit `OPENSANDBOX_MEMORY` | Raise it |
-| `ModuleNotFoundError` | The library is not in the sandbox image, and the chat went idle (no Code Interpreter call for `OPENSANDBOX_SESSION_IDLE_TIMEOUT`) since it was installed | Ask the model to install it again, raise `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or add it to `requirements.txt` and rebuild the image |
-| Sandbox containers stay up after the chat ends | Expected until `OPENSANDBOX_SESSION_IDLE_TIMEOUT` after the chat's last run | Lower `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or `0` for no reuse |
-| Run succeeds but no files appear | The code saved nothing in its working directory | Ask the model to save files; check `files/download` lines in the server log |
-
-## Reference
-
-- Provider architecture: `openwiki/architecture/sandbox-providers.md` in the ChatHub repository
-- OpenSandbox: [secure container runtimes](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/guides/secure-container.md), [single-host network](https://github.com/opensandbox-group/OpenSandbox/blob/main/docs/architecture/network/single-host-network.md)
+| What you see | What to do |
+| --- | --- |
+| Tool says the sandbox is not configured | Set both `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, then recreate ChatHub |
+| HTTP 401 from the server | `OPENSANDBOX_API_KEY` does not match `OPENSANDBOX_SERVER_API_KEY` |
+| HTTP 400 on create, mentioning the maximum timeout | Create TTL is over `max_sandbox_timeout_seconds`. Lower `SANDBOX_TIMEOUT` / `SANDBOX_MAX_TIMEOUT`, or raise the server setting |
+| Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |
+| `ModuleNotFoundError` after the chat went idle | The sandbox was removed. Install again, raise `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or add the package to the image |
+| Background command refused | `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` (a fresh sandbox every call) |
+| Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
