@@ -11,7 +11,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 | Deploy | Vercel / Docker / Desktop | Docker + PostgreSQL only |
 | Chat after you leave | Cancels with the tab | [Server worker continues](Background-Conversation-Generation) |
 | Knowledge embeddings | Implicit chat-provider defaults | [Dedicated RAG provider](Knowledge-Base-and-RAG) |
-| Code Interpreter | Not a first-class sidecar | [Optional DifySandbox sibling](Code-Interpreter-Sandbox) |
+| Code Interpreter | Not a first-class sidecar | [DifySandbox](Code-Interpreter-Sandbox) or [OpenSandbox](Code-Interpreter-with-OpenSandbox) |
 | Client | Includes desktop / local DB editions | Browser and PWA against the server |
 
 ---
@@ -51,7 +51,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Tools Hub** — dedicated sidebar section for Picbed, API Tester, Password Generator. [Details](Tools-Hub)
 - **Picbed** — image and video hosting with S3, select/drag/paste upload, auto URL copy
 - **API Tester** — full REST API client
-- **Code Interpreter sandbox** — Python runs on a DifySandbox sibling, not in the ChatHub image. [Details](Code-Interpreter-Sandbox)
+- **Code Interpreter sandbox** — Python runs beside ChatHub, on DifySandbox by default or on OpenSandbox (one container per conversation). [Dify](Code-Interpreter-Sandbox) · [OpenSandbox](Code-Interpreter-with-OpenSandbox)
 - **MCP OAuth 2.1** — auto-discovery, popup flow, server-side token injection. [Details](MCP-OAuth)
 - **MCP library** — Settings page for installed HTTP MCP plugins. [Details](MCP-Management)
 - **Agent Skills** — globally installed `SKILL.md` bundles with lazy `load_skill`. [Details](Skills)
