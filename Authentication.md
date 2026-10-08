@@ -59,6 +59,12 @@ session responses from restoring an older account. Browsers without the
 required cross-tab locking support skip background renewal rather than issuing
 an unsafe cookie write.
 
+A resume can also interrupt an ordinary data read. ChatHub retries that read
+and does not stack Request failed cards for it. A failed save still shows one
+Request failed card, so a setting on screen after that card was not confirmed.
+HTTP 401 opens sign-in. Any other received HTTP 400 or higher response still
+shows one card, including when the error body itself is cut off.
+
 For a detailed flow diagram of the credentials login process, see [Credentials Login Flow](https://github.com/lqdflying/chathub/blob/main/doc/credentials-login-flow.md).
 
 ### Option A -- Username and Password
