@@ -20,6 +20,12 @@ Setup below is a single-host Docker deployment with `runc`. Kata is optional and
 
 `packages` on `runPython` does not install anything. Use `runCommand` with `pip` or `npm`, or add the package to the image. An install lasts only while that sandbox lives.
 
+## Saving a file on iPhone or iPad
+
+In the installed app, tap the file link in the reply, or Download on the file card. iOS opens the share sheet. Choose **Save to Files**. The chat stays open.
+
+Desktop browsers and desktop installed apps download the file directly.
+
 ## Before you start
 
 - A ChatHub image that includes this Sandbox tool.
