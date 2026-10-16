@@ -22,9 +22,9 @@ Setup below is a single-host Docker deployment with `runc`. Kata is optional and
 
 ## Saving a file on iPhone or iPad
 
-In the installed app, tap the file link in the reply, or Download on the file card. iOS opens the share sheet. Choose **Save to Files**. The chat stays open.
+In the installed app, tap the file link in the reply, or Download on the file card. A reply link that points at public storage uses the same save. iOS opens the share sheet. Choose **Save to Files**. The chat stays open.
 
-Desktop browsers and desktop installed apps download the file directly.
+If the file takes a moment to prepare, the app asks you to confirm, then opens the share sheet. Desktop browsers and desktop installed apps download the file directly.
 
 ## Before you start
 
