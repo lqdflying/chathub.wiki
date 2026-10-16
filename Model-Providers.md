@@ -14,6 +14,10 @@ server key still sends, but that reply stays in the connected tab. See
 
 For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/chathub/blob/main/src/envs/llm.ts).
 
+## Phone and tablet
+
+On a phone or tablet, Settings → AI Service Provider opens the provider list, then a provider page. The header back control and the left-edge swipe return to that list. One more back returns to the main Settings page. An address opened directly stays in Settings and shows the list.
+
 ## Conventions
 
 - Setting a provider's `*_API_KEY` enables that integration.
