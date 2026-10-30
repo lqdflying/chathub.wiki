@@ -50,7 +50,8 @@ Built-in chat cards follow Anthropic's current lineup: `claude-fable-5-1`, `clau
 
 - **Thinking:** Fable 5.1, Opus 5.5, and Sonnet 5.5 always think, so their gear panel has prompt caching and reasoning intensity but no thinking switch. Haiku 5.5 keeps the thinking switch.
 - **Reasoning intensity left unset:** Opus 5.5 and Haiku 5.5 run at `medium`, which is Anthropic's default for them. Every other Claude card runs at `high`.
-- **Legacy models:** Opus 5, Sonnet 5, Opus 4.8 / 4.7 / 4.6, Sonnet 4.6, and pre-2026 ids (Haiku 4.5, Claude 3.x) are not in the picker. An assistant that already uses one of them keeps working until Anthropic retires it; switch it to a current model in the assistant's model picker.
+- **Legacy models:** Opus 5, Sonnet 5, Opus 4.8 / 4.7 / 4.6, Sonnet 4.6, and pre-2026 ids (Haiku 4.5, Claude 3.x) are not in the picker. An assistant that already uses Opus 5, Sonnet 5, Opus 4.8 / 4.7 / 4.6, or Sonnet 4.6 keeps its plugins, image input, context window, gear options, and cost display until Anthropic retires the model. Pre-2026 ids keep only their output limit. Switch these assistants to a current model in the assistant's model picker.
+- **Haiku 5.5 cost:** when a request's prompt (new input plus cache reads and writes) is over 100K tokens, the cost display uses Anthropic's higher Haiku 5.5 rates for the whole request.
 
 Official: [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview), [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations).
 
