@@ -80,6 +80,11 @@ default eight retries on the same empty content. Chat history is unchanged;
 you can compact again after switching History Compress to a non-thinking model
 or sending more settled turns.
 
+When a provider rejects a background turn, the retry status and the final error
+show the provider and its message (for example `anthropic: messages.1.content.0:
+Invalid signature in thinking block…`), and the server log prints the same text
+on each failed attempt.
+
 After a finished reply, the message footer can show **total time** next to the
 token count (any model). Click the time and token figures on the right for
 TTFT, response time, and tok/s when the stream reported them. The model name
