@@ -46,7 +46,13 @@ You can also sign in with ChatGPT on this page to pay **chat** from a Plus/Pro C
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-Built-in chat cards: `claude-fable-5-1` (enabled), `claude-opus-5`, `claude-sonnet-5`, plus legacy Opus 4.8 / 4.7 / 4.6 and Sonnet 4.6. Connectivity Check uses `claude-sonnet-5`. Pre-2026 ids (Haiku 4.5, Claude 3.x) are not in the picker. Official: [Models overview](https://platform.claude.com/docs/en/models/overview).
+Built-in chat cards follow Anthropic's current lineup: `claude-fable-5-1`, `claude-opus-5-5`, `claude-sonnet-5-5`, and `claude-haiku-5-5`, all enabled. Connectivity Check uses `claude-sonnet-5-5`.
+
+- **Thinking:** Fable 5.1, Opus 5.5, and Sonnet 5.5 always think, so their gear panel has prompt caching and reasoning intensity but no thinking switch. Haiku 5.5 keeps the thinking switch.
+- **Reasoning intensity left unset:** Opus 5.5 and Haiku 5.5 run at `medium`, which is Anthropic's default for them. Every other Claude card runs at `high`.
+- **Legacy models:** Opus 5, Sonnet 5, Opus 4.8 / 4.7 / 4.6, Sonnet 4.6, and pre-2026 ids (Haiku 4.5, Claude 3.x) are not in the picker. An assistant that already uses one of them keeps working until Anthropic retires it; switch it to a current model in the assistant's model picker.
+
+Official: [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview), [Model deprecations](https://platform.claude.com/docs/en/about-claude/model-deprecations).
 
 ## Google (Gemini)
 
@@ -211,7 +217,7 @@ OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
 
 ## Anthropic-compatible (fixed Claude gateway)
 
-Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL`. By default, requests use Anthropic-style `x-api-key` authentication. Set `ANTHROPICCOMPATIBLE_AUTH_MODE=bearer` for gateways that require `Authorization: Bearer` instead (e.g. HaloCloud). The UI also exposes an **Auth Mode** dropdown in the provider settings page. The UI uses a fixed Claude model list (`claude-sonnet-5` and `claude-opus-5`; Connectivity Check uses `claude-sonnet-5`) and does not allow adding/fetching arbitrary model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
+Use an Anthropic Messages API-compatible HTTP endpoint. The runtime calls `/v1/messages` relative to `ANTHROPICCOMPATIBLE_PROXY_URL`. By default, requests use Anthropic-style `x-api-key` authentication. Set `ANTHROPICCOMPATIBLE_AUTH_MODE=bearer` for gateways that require `Authorization: Bearer` instead (e.g. HaloCloud). The UI also exposes an **Auth Mode** dropdown in the provider settings page. The UI uses a fixed Claude model list (`claude-sonnet-5-5` and `claude-opus-5-5`; Connectivity Check uses `claude-sonnet-5-5`), so the gateway must serve those ids. You cannot add or fetch other model IDs for this provider. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
 ```env
 ANTHROPICCOMPATIBLE_API_KEY=your-key
