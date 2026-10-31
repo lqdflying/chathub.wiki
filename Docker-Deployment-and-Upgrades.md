@@ -50,7 +50,7 @@ services:
       # Optional Sandbox tool, on an OpenSandbox server you run separately:
       # OPENSANDBOX_SERVER_URL=http://opensandbox:8090
       # OPENSANDBOX_API_KEY=<your-opensandbox-api-key>
-      # OPENSANDBOX_IMAGE=chathub-sandbox:1
+      # OPENSANDBOX_IMAGE=chathub-sandbox:2
     ports:
       - '3210:3210'
 
@@ -87,7 +87,7 @@ service and its `depends_on` entry together.
 | `NODE_OPTIONS` | Node flags for the ChatHub process. Images from this change ship `--max-old-space-size=4096 --dns-result-order=ipv4first --use-openssl-ca`. Compose/`env_file` replaces the **whole** string (it does not merge). Keep one line only; a later duplicate in `lobe.env` wins. Raise the MiB value only when the host has spare RAM. |
 | `OPENSANDBOX_SERVER_URL` | OpenSandbox lifecycle server (example `http://opensandbox:8090`). See [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox) |
 | `OPENSANDBOX_API_KEY` | Must equal the server's `OPENSANDBOX_SERVER_API_KEY` |
-| `OPENSANDBOX_IMAGE` | Sandbox image built from `docker/opensandbox` (example `chathub-sandbox:1`) |
+| `OPENSANDBOX_IMAGE` | Sandbox image built from `docker/opensandbox` (example `chathub-sandbox:2`) |
 
 `APP_URL` should remain the public browser/OAuth/webhook origin. Background
 async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`
@@ -287,7 +287,7 @@ ChatHub keys belong in the ChatHub env file (`lobe.env` on 1Panel). See
 ```env
 OPENSANDBOX_SERVER_URL=http://opensandbox:8090
 OPENSANDBOX_API_KEY=<your-opensandbox-api-key>
-OPENSANDBOX_IMAGE=chathub-sandbox:1
+OPENSANDBOX_IMAGE=chathub-sandbox:2
 ```
 
 ### S3 (Picbed and file storage)

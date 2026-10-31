@@ -14,9 +14,9 @@ Setup below is a single-host Docker deployment with `runc`. Kata is optional and
 | --- | --- |
 | `runCommand` | A bash command. `background: true` starts a server or watcher and returns a command id. |
 | `getCommandOutput` / `stopCommand` | Read or stop a background command. |
-| `runPython` | Python in a new process. The old API name is `python`. |
+| `runPython` | Python in a new process. The old API name is `python`. Files it creates or changes appear in the chat: top-level files first, then files in subdirectories when they all fit in `SANDBOX_MAX_FILE_COUNT`. Otherwise the model is told which subdirectory files to export. Hidden folders, `__pycache__`, `node_modules`, `site-packages`, and `venv` are not checked. |
 | `readFile` / `writeFile` / `editFile` / `listFiles` | Files in the sandbox. Relative paths start at `/tmp/workspace`. An absolute path is inside the container, not on the ChatHub host. |
-| `exportFile` | Copy sandbox files into the chat so the user can open them. |
+| `exportFile` | Copy sandbox files into the chat so the user can open them. One call exports up to `SANDBOX_MAX_FILE_COUNT` files. |
 
 `packages` on `runPython` does not install anything. Use `runCommand` with `pip` or `npm`, or add the package to the image. An install lasts only while that sandbox lives.
 
@@ -95,11 +95,13 @@ systemctl enable --now chathub-sbx-firewall.service
 Build `docker/opensandbox` from this repository on the host that runs OpenSandbox. The tag below is what ChatHub sends as `OPENSANDBOX_IMAGE`.
 
 ```bash
-docker build -t chathub-sandbox:1 docker/opensandbox
-docker run --rm chathub-sandbox:1 python3 -c "import pandas, matplotlib, reportlab; print('image ok')"
+docker build -t chathub-sandbox:2 docker/opensandbox
+docker run --rm chathub-sandbox:2 sh -c "python3 -c 'import pandas, matplotlib, reportlab, scipy, polars; print(\"image ok\")' && soffice --version && chromium --version"
 ```
 
-The image is `python:3.12-slim` plus Node.js (npm, pnpm, yarn), git, and common CLIs (curl, jq, ripgrep, sqlite3, zip). It includes numpy, pandas, matplotlib, and the office libraries the prompt prefers when they are installed, plus a `STSong.ttf` path for Chinese PDFs. The official `opensandbox/code-interpreter` image is not this image.
+The image is `python:3.12-slim` plus Node.js (npm, pnpm, yarn), git, and common CLIs (curl, jq, ripgrep, sqlite3, zip). It includes numpy, pandas, matplotlib, scipy, scikit-learn, duckdb, polars, and the office libraries the prompt prefers when they are installed, plus a `STSong.ttf` path for Chinese PDFs. It also has ffmpeg and ffprobe, pandoc, LibreOffice Writer, Calc, and Impress for headless conversion to PDF, pdflatex and xelatex with Chinese support, and headless Chromium, which loads a page and returns its HTML. Playwright is not installed. These tools make the image a few GB; the build takes several minutes. The official `opensandbox/code-interpreter` image is not this image.
+
+**Upgrading from `chathub-sandbox:1`:** build the new tag, set `OPENSANDBOX_IMAGE=chathub-sandbox:2`, and recreate ChatHub. Use a new tag instead of rebuilding `:1`. ChatHub replaces parked sandboxes only when `OPENSANDBOX_IMAGE` changes, so a rebuilt `:1` can keep serving old sandboxes without the new tools until they idle out.
 
 To add a package, edit `docker/opensandbox/requirements.txt` (or the apt list in the Dockerfile) and rebuild. A `pip install` inside a call is not a substitute: it disappears when that sandbox is removed.
 
@@ -189,7 +191,7 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | --- | --- | --- |
 | `OPENSANDBOX_SERVER_URL` | yes | `http://chathub-opensandbox:8090` on the shared Docker network |
 | `OPENSANDBOX_API_KEY` | yes | Same value as the server's `OPENSANDBOX_SERVER_API_KEY` |
-| `OPENSANDBOX_IMAGE` | yes | `chathub-sandbox:1` |
+| `OPENSANDBOX_IMAGE` | yes | `chathub-sandbox:2` |
 | `OPENSANDBOX_CPU` / `OPENSANDBOX_MEMORY` | no | Defaults `1` and `2Gi` |
 | `OPENSANDBOX_READY_TIMEOUT` | no | Create plus execd ready, milliseconds (default `60000`) |
 | `OPENSANDBOX_SESSION_IDLE_TIMEOUT` | no | Keep the conversation's sandbox this long after the last call, milliseconds (default `1800000`). `0` starts a fresh sandbox every call and disables background commands |
@@ -197,7 +199,7 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_TIMEOUT` | no | Default per-call limit, milliseconds (default `60000`) |
 | `SANDBOX_MAX_TIMEOUT` | no | Longest limit the model may request (default `600000`) |
 | `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
-| `SANDBOX_MAX_FILE_COUNT` | no | Default `20` |
+| `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
 
 If a `SANDBOX_*` limit is unset, ChatHub still reads the old name: `CODE_INTERPRETER_TIMEOUT`, `CODE_INTERPRETER_MAX_FILE_BYTES`, `CODE_INTERPRETER_MAX_FILE_COUNT`, or `CODE_INTERPRETER_MAX_STDOUT_CHARS`.
@@ -222,4 +224,6 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |
 | `ModuleNotFoundError` after the chat went idle | The sandbox was removed. Install again, raise `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or add the package to the image |
 | Background command refused | `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` (a fresh sandbox every call) |
+| Chinese text copied from a xelatex PDF comes out as the wrong characters | The PDF looks right, but its Chinese font has no text map. Ask the model for a reportlab PDF (it uses `STSong.ttf`) when the text must be copyable or searchable |
+| A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
