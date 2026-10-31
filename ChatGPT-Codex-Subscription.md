@@ -33,6 +33,8 @@ OpenAI sometimes returns only the weekly window (for example when the 5-hour met
 
 Official usage help: [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
 
+Month-to-date Platform spend is a different **Balance & usage** card on Settings → OpenAI. It needs an OpenAI admin key and is not these Codex bars. See [Model Providers](Model-Providers#balance--usage).
+
 ## Limits
 
 - Chat streaming only. Structured object generation and image APIs stay on a Platform key.

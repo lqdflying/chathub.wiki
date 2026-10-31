@@ -25,6 +25,18 @@ On a phone or tablet, Settings → AI Service Provider opens the provider list, 
 - `ENABLED_OLLAMA=0` hides Ollama from server-side discovery.
 - The **?** next to a native provider title on Settings opens that vendor's official website. OpenAI Compatible and Anthropic Compatible have no icon.
 
+## Balance & usage
+
+Settings → a built-in provider shows a **Balance & usage** card under the API key form for DeepSeek, Moonshot, Zhipu, MiniMax, OpenAI, Anthropic, and xAI. OpenAI-compatible, Anthropic-compatible, and custom providers do not show it.
+
+DeepSeek and Moonshot show account balance from the chat API key on that page. Zhipu and MiniMax show coding-plan quota from that same key, and the card is marked unofficial. A key with no plan quota says so instead of showing a balance. Moonshot on `api.kimi.com` reads Kimi Code quota and is also marked unofficial.
+
+OpenAI and Anthropic do not use the chat API key for this card. Paste an admin key on the card to see this month's spend. There is no remaining-credit figure. xAI uses a management key and shows prepaid balance. A team-scoped management key can leave Team ID empty. An organization-scoped key needs the Team ID before the key is saved. The admin key is stored encrypted on the server and is not sent back to the browser.
+
+ChatGPT Codex meters on the OpenAI page, and SuperGrok meters on the xAI page, are separate. See [ChatGPT Codex Subscription](ChatGPT-Codex-Subscription) and [xAI / Grok](xAI-Grok).
+
+The check runs on the ChatHub server. A user's endpoint that points at a private, loopback, or link-local address is not queried. Set `ENABLE_PROVIDER_USAGE_SERVER_KEYS=1` only if every signed-in user should see the operator balance when they have no key of their own. A user's saved endpoint is not called with that server key. Admin env keys and the switch are listed in [Docker Deployment and Upgrades](Docker-Deployment-and-Upgrades#balance--usage).
+
 ## OpenAI (GPT series)
 
 ```env

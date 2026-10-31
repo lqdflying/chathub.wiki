@@ -244,6 +244,18 @@ The container refuses to start without at least one of these configured.
 
 For the complete provider/env map (Azure, Bedrock, OpenRouter, and 40+ others), see `src/envs/llm.ts`.
 
+### Balance & usage
+
+These keys are read only by the Settings **Balance & usage** card. They are not chat keys. Leave the switch unset unless every signed-in user should see the operator balance when that user has no key of their own. A user's saved endpoint is not called with the server key. The card is described in [Model Providers](Model-Providers#balance--usage).
+
+| Variable | Description |
+| --- | --- |
+| `ENABLE_PROVIDER_USAGE_SERVER_KEYS` | `1` or `true`. Off by default. |
+| `OPENAI_ADMIN_API_KEY` | OpenAI admin key. Month-to-date spend. |
+| `ANTHROPIC_ADMIN_API_KEY` | Anthropic admin key. Month-to-date spend. |
+| `XAI_MANAGEMENT_API_KEY` | xAI management key. Prepaid balance. |
+| `XAI_MANAGEMENT_TEAM_ID` | Team id when the xAI management key is organization-scoped. |
+
 ### Knowledge Base RAG embeddings
 
 Knowledge Base vectors use a dedicated provider, separate from the LLM keys

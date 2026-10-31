@@ -54,6 +54,8 @@ Official SuperGrok is a **weekly** pool ([Grok FAQ](https://docs.x.ai/grok/faq))
 - A failed usage lookup does not sign you out.
 - Console API-key setups have no SuperGrok meters.
 
+The same Settings page has a separate **Balance & usage** card. It shows prepaid balance for an xAI management key and does not replace the SuperGrok meters. See [Model Providers](Model-Providers#balance--usage).
+
 ## Reasoning and search
 
 The model gear (when present) maps official Grok effort:
