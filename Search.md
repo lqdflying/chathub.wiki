@@ -13,7 +13,7 @@ Two filters sit under the search box:
 - **All assistants** limits the results to one assistant or group chat. Leave it empty to search the whole account.
 - **From** and **To** limit results to topics whose last activity falls on those dates, including both days. Either date can be left empty. The range uses your local timezone.
 
-You can use the filters without typing a search word. That lists the matching topics, newest activity first.
+You can use the filters without typing a search word. That lists up to 30 matching topics, newest activity first.
 
 Each result shows the title, the assistant or group name, the last activity time, a short snippet when the match is in a message, and the topic id.
 
