@@ -224,6 +224,6 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |
 | `ModuleNotFoundError` after the chat went idle | The sandbox was removed. Install again, raise `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or add the package to the image |
 | Background command refused | `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` (a fresh sandbox every call) |
-| Chinese text copied from a xelatex PDF comes out as the wrong characters | The PDF looks right, but its Chinese font has no text map. Ask the model for a reportlab PDF (it uses `STSong.ttf`) when the text must be copyable or searchable |
+| Chinese text copied from a xelatex PDF comes out as the wrong characters | The document uses ctex's default fonts. Compile with `\documentclass[fontset=none]{ctexart}` and `\setCJKmainfont{AR PL SungtiL GB}`. A reportlab PDF (it uses `STSong.ttf`) is the other copyable path |
 | A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
