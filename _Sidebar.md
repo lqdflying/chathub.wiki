@@ -13,6 +13,7 @@
 - [Memory & Context Compaction](Memory-and-Context-Compaction)
 - [Background Conversation Generation](Background-Conversation-Generation)
 - [Pasted Text](Pasted-Text)
+- [Search](Search)
 - [Context Export](Context-Export)
 - [Data Backup and Restore](Data-Backup-and-Restore)
 - [Image Generation](Image-Generation)

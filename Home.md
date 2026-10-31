@@ -36,6 +36,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Built-in credentials login** — username/password or token login page, no external OAuth service needed. [Authentication](Authentication)
 - **Background conversation generation** — replies continue after you close the tab; Stop and destructive history actions cancel matching work. [Details](Background-Conversation-Generation)
 - **Pasted text cards** — large dumps collapse to a compact **PASTED** chip in the composer and a matching card in the topic; the model still receives the full text. [Details](Pasted-Text)
+- **Search** — find topics by title or message text across the account, and paste a topic id or URL so a later chat can use that topic as background. [Details](Search)
 - **Context Export** — capture the context prepared for the next model request. [Details](Context-Export)
 - **Memory and context compaction** — assistant presets, auto-compact, manual compact, daily note, archives, assistant memory. [Details](Memory-and-Context-Compaction)
 - **Chat Instruction** — standing user instruction applied across chats for that account
