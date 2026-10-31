@@ -24,7 +24,7 @@ Copy it in either of these ways:
 
 The address bar while that topic is open is the other form. It looks like `/chat?session=...&topic=tpc_...`.
 
-In a new topic, paste the id or that URL into your message. On the next reply, ChatHub loads the referenced topic for the model:
+In a new topic, paste the id or that URL into your message. On that reply and every later reply in this topic, ChatHub loads the referenced topic for the model:
 
 - A short topic is included as the conversation text.
 - A long topic uses its compaction summary when one exists, then the messages written after that summary. Without a summary, ChatHub keeps a short beginning and ending and marks the middle as omitted.
