@@ -252,7 +252,7 @@ These keys are read only by the Settings **Balance & usage** card. They are not 
 | --- | --- |
 | `ENABLE_PROVIDER_USAGE_SERVER_KEYS` | `1` or `true`. Off by default. |
 | `OPENAI_ADMIN_API_KEY` | OpenAI admin key. Month-to-date spend. |
-| `ANTHROPIC_ADMIN_API_KEY` | Anthropic admin key. Month-to-date spend. |
+| `ANTHROPIC_ADMIN_API_KEY` | Anthropic admin key. Month-to-date spend and 7-day token use. |
 | `XAI_MANAGEMENT_API_KEY` | xAI management key. Prepaid balance. |
 | `XAI_MANAGEMENT_TEAM_ID` | Team id when the xAI management key is organization-scoped. |
 
