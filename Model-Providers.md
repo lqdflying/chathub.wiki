@@ -33,7 +33,7 @@ Settings → a built-in provider shows a **Balance & usage** card under the API 
 
 DeepSeek and Moonshot show account balance from the chat API key on that page. Zhipu and MiniMax show coding-plan quota from that same key, and the card is marked unofficial. A key with no plan quota says so instead of showing a balance. Moonshot on `api.kimi.com` reads Kimi Code quota and is also marked unofficial.
 
-OpenAI and Anthropic do not use the chat API key for this card. Paste an admin key on the card to see this month's spend. There is no remaining-credit figure. xAI uses a management key and shows prepaid balance. A team-scoped management key can leave Team ID empty. An organization-scoped key needs the Team ID before the key is saved. The admin key is stored encrypted on the server and is not sent back to the browser.
+OpenAI and Anthropic do not use the chat API key for this card. Paste an admin key on the card to see this month's spend. There is no remaining-credit figure. On the first day of the UTC month, Anthropic has no closed day in that month yet, so the card shows $0.00 instead of an error. xAI uses a management key and shows prepaid balance. A team-scoped management key can leave Team ID empty. An organization-scoped key needs the Team ID before the key is saved. The admin key is stored encrypted on the server and is not sent back to the browser.
 
 ChatGPT Codex meters on the OpenAI page, and SuperGrok meters on the xAI page, are separate. See [ChatGPT Codex Subscription](ChatGPT-Codex-Subscription) and [xAI / Grok](xAI-Grok).
 
