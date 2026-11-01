@@ -12,6 +12,8 @@ count as server-reachable. A Settings “fetch on client” provider without a
 server key still sends, but that reply stays in the connected tab. See
 [Background Conversation Generation](Background-Conversation-Generation).
 
+A base URL saved in Settings is called only with a key saved in Settings. It is never called with the server `{PROVIDER}_API_KEY`.
+
 For the complete list of supported providers, flags, and optional URLs, see [`src/envs/llm.ts`](https://github.com/lqdflying/chathub/blob/main/src/envs/llm.ts).
 
 ## Phone and tablet
@@ -92,7 +94,7 @@ MOONSHOT_API_KEY=...
 # DEBUG_MOONSHOT_CHAT_COMPLETION=1
 ```
 
-If a Moonshot provider base URL is saved in user/provider settings, that request value overrides `MOONSHOT_PROXY_URL`. Otherwise the server uses `MOONSHOT_PROXY_URL` before falling back to `https://api.moonshot.cn/v1`.
+If a Moonshot provider base URL is saved in user/provider settings, that request value overrides `MOONSHOT_PROXY_URL`. That saved URL needs a Moonshot key saved in Settings and is never called with the server key. Otherwise the server uses `MOONSHOT_PROXY_URL` before falling back to `https://api.moonshot.cn/v1`.
 
 The built-in model bank includes Kimi K3, K2.6, K2.7 Code, and K2.7 Code Highspeed. K2.5 and `moonshot-v1*` were discontinued 31 Aug 2026 and are not shipped. Connectivity Check uses `kimi-k2.6` (K3 always sends `reasoning_effort: max` and cannot disable thinking for a cheap probe). Fetched Moonshot models are normalized through Moonshot-specific capability rules so K2.7 Code (and Highspeed) is detected as reasoning, function-calling, image, and video capable. K2.7 Code uses native forced thinking/preserved reasoning, so ChatHub does not expose an on/off thinking toggle for it. Leftover fetched `kimi-k2.5` still gets the Enable Deep Thinking toggle.
 
