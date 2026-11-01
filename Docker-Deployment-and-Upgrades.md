@@ -76,6 +76,8 @@ See [Background Conversation Generation](Background-Conversation-Generation).
 The Sandbox tool runs on an OpenSandbox server you start separately. Setup is
 [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox). Leave
 `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` unset if you do not need it.
+`SANDBOX_PROFILES_FILE` is another way to configure Sandbox. Users turn those
+profiles on or off in [Sandbox Hub](Sandbox-Hub).
 If an older Compose file still has a `code-interpreter` service, remove that
 service and its `depends_on` entry together.
 
@@ -88,6 +90,7 @@ service and its `depends_on` entry together.
 | `OPENSANDBOX_SERVER_URL` | OpenSandbox lifecycle server (example `http://opensandbox:8090`). See [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox) |
 | `OPENSANDBOX_API_KEY` | Must equal the server's `OPENSANDBOX_SERVER_API_KEY` |
 | `OPENSANDBOX_IMAGE` | Sandbox image built from `docker/opensandbox` (example `chathub-sandbox:2`) |
+| `SANDBOX_PROFILES_FILE` | Optional path to a Sandbox Hub profiles file. A broken file configures no sandboxes. See [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox) |
 
 `APP_URL` should remain the public browser/OAuth/webhook origin. Background
 async jobs use `INTERNAL_APP_URL` only for server-to-server `/trpc/async`
@@ -195,8 +198,9 @@ every other service uses `env_file`.
 The server, image, and variable list are on
 [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox). ChatHub does not
 `depends_on` that server. Leave `OPENSANDBOX_SERVER_URL` and
-`OPENSANDBOX_IMAGE` unset if you do not need Sandbox. ChatHub still boots;
-the tool returns a configuration error.
+`OPENSANDBOX_IMAGE` unset if you do not need Sandbox, and leave
+`SANDBOX_PROFILES_FILE` unset too. ChatHub still boots; the tool returns a
+configuration error.
 
 Upgrading from the Dify sidecar: remove the `code-interpreter` service and
 its `depends_on` entry in the same edit, and delete `SANDBOX_PROVIDER`,

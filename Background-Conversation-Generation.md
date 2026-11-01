@@ -57,7 +57,7 @@ generates in the browser like before.
 - Artifacts (`lobe-artifacts`). This is a prompt-only builtin: the worker
   injects the Artifacts system prompt and the UI renders `<lobeArtifact>`
   tags. No browser runtime is required.
-- Sandbox (`lobe-sandbox`) on OpenSandbox
+- Sandbox (`lobe-sandbox`, and each Sandbox Hub profile `lobe-sandbox--<id>`) on OpenSandbox
   ([Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox)).
   Enabling it does not defer the turn. When the model calls a Sandbox API,
   Graphile runs it and continues with the tool result (including a

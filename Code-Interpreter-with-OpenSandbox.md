@@ -204,9 +204,23 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 
 If a `SANDBOX_*` limit is unset, ChatHub still reads the old name: `CODE_INTERPRETER_TIMEOUT`, `CODE_INTERPRETER_MAX_FILE_BYTES`, `CODE_INTERPRETER_MAX_FILE_COUNT`, or `CODE_INTERPRETER_MAX_STDOUT_CHARS`.
 
-Recreate the ChatHub container after editing the env file. Enable **Sandbox** in the assistant tool picker.
+Recreate the ChatHub container after editing the env file. Turn the profile on in [Sandbox Hub](Sandbox-Hub), then enable **Sandbox** in the assistant tool picker.
 
 Ordinary chat messages do not restart the idle timer. Only Sandbox calls do. Stop during a call cancels the turn. It does not leave a failed tool result for the model to continue from.
+
+## Several sandboxes
+
+`SANDBOX_PROFILES_FILE` is a YAML or JSON file mounted into the ChatHub container. Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool, the built-in instruction, and the existing conversation sandbox. Other profiles use `lobe-sandbox--<id>`.
+
+Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off removes that tool and its instruction from every assistant. The assistant tool picker still chooses which enabled profiles that assistant may call.
+
+A broken profiles file configures no sandboxes, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. ChatHub logs the error. Without a profiles file, those two variables still define the single `general` sandbox.
+
+Do not put an API key in the file. A server entry sets `apiKeyEnv` to the name of the ChatHub environment variable that holds that server's key. Omit `apiKeyEnv` only when that server has no key.
+
+### A sandbox server on another host
+
+`docker/opensandbox-remote/` is a starting point: OpenSandbox bound to localhost, with Caddy on 443. Caddy requires `OPEN-SANDBOX-API-KEY` and the ChatHub source address on every path. The example profile sets `proxyEndpoint: baseUrl` so execd calls use that HTTPS URL instead of the host the server reports. One OpenSandbox process cannot vary runtime class, egress mode, or Docker `network_mode`. A profile that needs a different value needs its own server.
 
 ## Upgrade from the Dify sidecar
 
@@ -218,7 +232,7 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 
 | What you see | What to do |
 | --- | --- |
-| Tool says the sandbox is not configured | Set both `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, then recreate ChatHub |
+| Tool says the sandbox is not configured | Set `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, or a valid `SANDBOX_PROFILES_FILE` whose profile has a server and image. A broken profiles file configures nothing. Recreate ChatHub after the change |
 | HTTP 401 from the server | `OPENSANDBOX_API_KEY` does not match `OPENSANDBOX_SERVER_API_KEY` |
 | HTTP 400 on create, mentioning the maximum timeout | Create TTL is over `max_sandbox_timeout_seconds`. Lower `SANDBOX_TIMEOUT` / `SANDBOX_MAX_TIMEOUT`, or raise the server setting |
 | Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |

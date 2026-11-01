@@ -8,6 +8,7 @@
 - [Knowledge Base and RAG](Knowledge-Base-and-RAG)
 - [MarkItDown Sidecar](MarkItDown-Sidecar)
 - [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox)
+- [Sandbox Hub](Sandbox-Hub)
 - [OpenAI Compatible Cache Matrix](OpenAI-Compatible-Cache-Matrix)
 - [Model Extension Options](Model-Extension-Options)
 - [Memory & Context Compaction](Memory-and-Context-Compaction)

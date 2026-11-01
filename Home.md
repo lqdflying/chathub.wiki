@@ -11,7 +11,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 | Deploy | Vercel / Docker / Desktop | Docker + PostgreSQL only |
 | Chat after you leave | Cancels with the tab | [Server worker continues](Background-Conversation-Generation) |
 | Knowledge embeddings | Implicit chat-provider defaults | [Dedicated RAG provider](Knowledge-Base-and-RAG) |
-| Sandbox | Not a first-class sidecar | Optional [OpenSandbox](Code-Interpreter-with-OpenSandbox) sibling |
+| Sandbox | Not a first-class sidecar | Optional [OpenSandbox](Code-Interpreter-with-OpenSandbox), with [Sandbox Hub](Sandbox-Hub) profiles |
 | Client | Includes desktop / local DB editions | Browser and PWA against the server |
 
 ---
@@ -52,7 +52,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Tools Hub** — dedicated sidebar section for Picbed, API Tester, Password Generator. [Details](Tools-Hub)
 - **Picbed** — image and video hosting with S3, select/drag/paste upload, auto URL copy
 - **API Tester** — full REST API client
-- **Sandbox** — shell, git, Node.js, and Python in one container per conversation, on OpenSandbox. [Setup](Code-Interpreter-with-OpenSandbox)
+- **Sandbox** — shell, git, Node.js, and Python, one container per enabled profile. Turn profiles on or off in [Sandbox Hub](Sandbox-Hub). [Setup](Code-Interpreter-with-OpenSandbox)
 - **MCP OAuth 2.1** — auto-discovery, popup flow, server-side token injection. [Details](MCP-OAuth)
 - **MCP library** — Settings page for installed HTTP MCP plugins. [Details](MCP-Management)
 - **Agent Skills** — globally installed `SKILL.md` bundles with lazy `load_skill`. [Details](Skills)

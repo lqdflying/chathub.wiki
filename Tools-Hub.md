@@ -17,11 +17,14 @@ Skills are user-installed instruction bundles; the picker and hidden
 
 ### Sandbox (chat tool)
 
-Runs shell commands, git, Node.js, and Python in a Linux container for that
-conversation, not in the browser. Enable **Sandbox** in the assistant's tool
-picker. Operators deploy [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox)
-(`OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`). If those are unset, the
-tool returns a configuration error and the model continues.
+Runs shell commands, git, Node.js, and Python in a Linux container, not in the
+browser. Each enabled [Sandbox Hub](Sandbox-Hub) profile is its own container.
+Turn a profile off there and that tool and its instruction leave every
+assistant. Enable a profile that is on in the assistant's tool picker.
+Operators deploy [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox)
+(`OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, or `SANDBOX_PROFILES_FILE`).
+If neither is set, or the profiles file is invalid, the tool returns a
+configuration error and the model continues.
 
 - The code and its result appear inline: standard output/error and any files
   or plots the code produced (images render; other files download).
