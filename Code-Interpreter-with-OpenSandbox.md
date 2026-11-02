@@ -201,6 +201,7 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
 | `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
+| `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may edit each profile's model instruction in [Sandbox Hub](Sandbox-Hub). Unset means those instructions stay read-only |
 
 If a `SANDBOX_*` limit is unset, ChatHub still reads the old name: `CODE_INTERPRETER_TIMEOUT`, `CODE_INTERPRETER_MAX_FILE_BYTES`, `CODE_INTERPRETER_MAX_FILE_COUNT`, or `CODE_INTERPRETER_MAX_STDOUT_CHARS`.
 
@@ -213,6 +214,8 @@ Ordinary chat messages do not restart the idle timer. Only Sandbox calls do. Sto
 `SANDBOX_PROFILES_FILE` is a YAML or JSON file mounted into the ChatHub container. Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool, the built-in instruction, and the existing conversation sandbox. Other profiles use `lobe-sandbox--<id>`.
 
 Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off removes that tool and its instruction from every assistant. The assistant tool picker still chooses which enabled profiles that assistant may call.
+
+The instruction in the profiles file is the starting text. An admin listed in `SANDBOX_HUB_ADMINS` can replace it for every user from [Sandbox Hub](Sandbox-Hub). That saved edit stays in effect until someone resets it there, including after you change the file or the built-in prompt. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
 
 A broken profiles file configures no sandboxes, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. ChatHub logs the error. Without a profiles file, those two variables still define the single `general` sandbox.
 
@@ -241,3 +244,4 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Chinese text copied from a xelatex PDF comes out as the wrong characters | The document uses ctex's default fonts. Compile with `\documentclass[fontset=none]{ctexart}` and `\setCJKmainfont{AR PL SungtiL GB}`. A reportlab PDF (it uses `STSong.ttf`) is the other copyable path |
 | A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
+| The model still follows an old instruction after you changed the profiles file or the built-in prompt | A saved edit in [Sandbox Hub](Sandbox-Hub) is in effect. Reset that profile there |

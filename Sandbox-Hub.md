@@ -16,6 +16,24 @@ A profile whose server is missing its API key stays listed and cannot run. If th
 
 If the list fails to load, the page says so. Retry later. A saved off switch is not treated as on while the list cannot be read.
 
+## Model instructions
+
+Any signed-in user can show a profile's model instruction. Choose **Show model instructions**.
+
+Only accounts listed in `SANDBOX_HUB_ADMINS` can change it. The value is a comma-separated list of user ids or emails. An email matches the account email regardless of case. When the variable is unset, the instruction is read-only and the page says to set it. Recreate the ChatHub container after you change the variable. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+
+1. Open **Sandbox Hub** and choose **Edit instruction**.
+2. **Save** replaces that profile's instruction for every user on this server. The next Sandbox turn uses the new text.
+3. **Reset to default**, or saving the starting text again, restores the built-in text for `general`, or the profiles-file text for any other profile.
+
+Do not put secrets in the instruction. Every signed-in user can read it, and the model receives it.
+
+A token such as `{{date}}` is filled in before the model sees it. A value that changes also changes the prompt cache for chats that use that profile.
+
+A later change to the built-in prompt or the profiles file does not replace a saved edit. Reset the profile, or edit it again, to pick up the new starting text. Reusing a profile id keeps the saved edit.
+
+The instruction must be non-blank and at most 32 KiB.
+
 ## When nothing is listed
 
 The operator has not configured a sandbox, or `SANDBOX_PROFILES_FILE` is invalid. An invalid file configures no sandboxes, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
