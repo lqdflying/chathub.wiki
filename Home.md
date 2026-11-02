@@ -52,7 +52,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Tools Hub** — dedicated sidebar section for Picbed, API Tester, Password Generator. [Details](Tools-Hub)
 - **Picbed** — image and video hosting with S3, select/drag/paste upload, auto URL copy
 - **API Tester** — full REST API client
-- **Sandbox** — shell, git, Node.js, and Python, one container per enabled profile. Turn profiles on or off in [Sandbox Hub](Sandbox-Hub). [Setup](Code-Interpreter-with-OpenSandbox)
+- **Sandbox** — shell, git, Node.js, and Python, one container per enabled profile, including background jobs that outlast a reply. Turn profiles on or off in [Sandbox Hub](Sandbox-Hub). [Setup](Code-Interpreter-with-OpenSandbox)
 - **MCP OAuth 2.1** — auto-discovery, popup flow, server-side token injection. [Details](MCP-OAuth)
 - **MCP library** — Settings page for installed HTTP MCP plugins. [Details](MCP-Management)
 - **Agent Skills** — globally installed `SKILL.md` bundles with lazy `load_skill`. [Details](Skills)

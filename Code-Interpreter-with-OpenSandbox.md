@@ -2,7 +2,7 @@
 
 The **Sandbox** builtin (identifier `lobe-sandbox`, formerly Code Interpreter) gives the model a Linux container for the conversation. OpenSandbox is the only backend. The DifySandbox backend, `SANDBOX_PROVIDER`, and `CODE_INTERPRETER_SANDBOX_URL` / `_API_KEY` are gone.
 
-The model can run shell commands (including background servers), git, Node.js, and Python, and it can read, write, edit, list, and export files. The working directory is `/tmp/workspace`. Files, installs, and background processes carry over between calls in that conversation. Python variables do not. Graphile runs these calls after you close the tab. Enabling Sandbox does not force the turn onto the browser.
+The model can run shell commands (including background servers and long jobs), git, Node.js, and Python, and it can read, write, edit, list, and export files. The working directory is `/tmp/workspace`. Files, installs, and background processes carry over between calls in that conversation. Python variables do not. Graphile runs these calls after you close the tab. Enabling Sandbox does not force the turn onto the browser.
 
 Leave the server unset if you do not need it. ChatHub still boots. A Sandbox call then returns a configuration error and the model continues.
 
@@ -12,13 +12,29 @@ Setup below is a single-host Docker deployment with `runc`. Kata is optional and
 
 | API | Use |
 | --- | --- |
-| `runCommand` | A bash command. `background: true` starts a server or watcher and returns a command id. |
+| `runCommand` | A bash command. `background: true` starts a server or watcher and returns a command id. That process ends when the sandbox is removed. |
 | `getCommandOutput` / `stopCommand` | Read or stop a background command. |
+| `startJob` | A long command that keeps running after the reply, up to the runtime limit. Pass `outputDir` and write the results there. Returns a `jobId`. |
+| `getJobResult` | Status, output, and links to the files kept from `outputDir`. Works after the sandbox is gone. |
+| `listJobs` | Jobs started in this conversation with this sandbox, newest first. |
+| `cancelJob` | Stop a running job. Output and files produced so far are kept. |
 | `runPython` | Python in a new process. The old API name is `python`. Files it creates or changes appear in the chat: top-level files first, then files in subdirectories when they all fit in `SANDBOX_MAX_FILE_COUNT`. Otherwise the model is told which subdirectory files to export. Hidden folders, `__pycache__`, `node_modules`, `site-packages`, and `venv` are not checked. |
 | `readFile` / `writeFile` / `editFile` / `listFiles` | Files in the sandbox. Relative paths start at `/tmp/workspace`. An absolute path is inside the container, not on the ChatHub host. |
 | `exportFile` | Copy sandbox files into the chat so the user can open them. One call exports up to `SANDBOX_MAX_FILE_COUNT` files. |
 
 `packages` on `runPython` does not install anything. Use `runCommand` with `pip` or `npm`, or add the package to the image. An install lasts only while that sandbox lives.
+
+## Background jobs
+
+`startJob` is for work longer than one call, such as a build, training, or data processing. The conversation worker checks the job and renews its sandbox. The usual gap is 60 seconds. When the sandbox idle timeout is shorter, the next check is half that timeout, so the sandbox is renewed before it expires. The result is stored when the job ends. Nothing is posted into the chat. Ask in the same conversation and the model calls `getJobResult`.
+
+[Sandbox Hub](Sandbox-Hub) lists recent jobs and can cancel a running one.
+
+`OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` disables jobs, because each call gets a fresh sandbox. A profile with `jobMaxRuntimeMs: 0` turns `startJob` off for that profile only. The default runtime is `SANDBOX_JOB_MAX_RUNTIME` (2 hours). One user may have `SANDBOX_JOB_MAX_RUNNING` jobs running at once (default 3).
+
+The conversation worker must be running. With `DISABLE_CONVERSATION_WORKER=1`, a job is started and not watched, so the sandbox expires after the idle timeout. The next `getJobResult` marks it lost.
+
+`OPENSANDBOX_SESSION_MAX_LIFETIME` shorter than the job removes the sandbox at that age. The job ends as lost, and files in `outputDir` are not kept. When the job does finish, those files are copied into the chat, up to `SANDBOX_MAX_FILE_COUNT` and `SANDBOX_MAX_FILE_BYTES`. Files over the limit are named on the job.
 
 ## Saving a file on iPhone or iPad
 
@@ -199,9 +215,11 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_TIMEOUT` | no | Default per-call limit, milliseconds (default `60000`) |
 | `SANDBOX_MAX_TIMEOUT` | no | Longest limit the model may request (default `600000`) |
 | `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
-| `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, and conversation files copied in (default `20`) |
+| `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, files kept from a job's `outputDir`, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
 | `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may edit each profile's model instruction in [Sandbox Hub](Sandbox-Hub). Unset means those instructions stay read-only |
+| `SANDBOX_JOB_MAX_RUNTIME` | no | Longest a background job may run, milliseconds (default `7200000`, 2 hours). A profile's `jobMaxRuntimeMs` overrides it. `0` turns `startJob` off |
+| `SANDBOX_JOB_MAX_RUNNING` | no | Running background jobs one user may have at once (default `3`) |
 
 If a `SANDBOX_*` limit is unset, ChatHub still reads the old name: `CODE_INTERPRETER_TIMEOUT`, `CODE_INTERPRETER_MAX_FILE_BYTES`, `CODE_INTERPRETER_MAX_FILE_COUNT`, or `CODE_INTERPRETER_MAX_STDOUT_CHARS`.
 
@@ -241,6 +259,9 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |
 | `ModuleNotFoundError` after the chat went idle | The sandbox was removed. Install again, raise `OPENSANDBOX_SESSION_IDLE_TIMEOUT`, or add the package to the image |
 | Background command refused | `OPENSANDBOX_SESSION_IDLE_TIMEOUT=0` (a fresh sandbox every call) |
+| Background jobs are turned off | That profile's `jobMaxRuntimeMs` is `0`, or the idle timeout is `0` |
+| A job ends as lost | The sandbox was removed before the job finished: no watcher and the idle timeout elapsed, the age cap, or an image or network change. An age cap does not keep the output files. Start the job again |
+| A job stops when the sandbox goes idle | The conversation worker is not running (`DISABLE_CONVERSATION_WORKER=1`), or the watch could not be queued. Ask for the result with `getJobResult` before the idle timeout |
 | Chinese text copied from a xelatex PDF comes out as the wrong characters | The document uses ctex's default fonts. Compile with `\documentclass[fontset=none]{ctexart}` and `\setCJKmainfont{AR PL SungtiL GB}`. A reportlab PDF (it uses `STSong.ttf`) is the other copyable path |
 | A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |

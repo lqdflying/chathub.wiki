@@ -34,6 +34,18 @@ A later change to the built-in prompt or the profiles file does not replace a sa
 
 The instruction must be non-blank and at most 32 KiB.
 
+## Background jobs
+
+Jobs the model starts with `startJob` are listed on this page, newest first, across conversations. A row shows the status, the first line of the command, the profile, when it started, and the job id.
+
+**Refresh** reloads the list. A running job has **Cancel**. Cancel stops it and keeps the output and files it has produced so far.
+
+Statuses are running, succeeded, failed, timed out, cancelled, and lost. Lost means the sandbox was gone before the job finished.
+
+Turning a profile off stops that profile's running jobs.
+
+The result is not shown here. Ask in the conversation that started the job. Limits and the worker are in [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+
 ## When nothing is listed
 
 The operator has not configured a sandbox, or `SANDBOX_PROFILES_FILE` is invalid. An invalid file configures no sandboxes, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
