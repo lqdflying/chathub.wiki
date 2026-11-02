@@ -239,7 +239,7 @@ Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, an
 
 The extra instruction in profile settings is part of the starting text. **Edit instruction** on the profile card replaces the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved card edit also stays in effect after you change the built-in prompt, until someone resets it.
 
-**Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. With `DISABLE_CONVERSATION_WORKER=1`, the pull runs in the ChatHub process instead of the background worker.
+**Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. The pull runs in the ChatHub process that handled the request.
 
 A private registry login stays in environment variables, named from the server entry:
 
@@ -284,5 +284,6 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
 | The model still follows an old instruction after you changed the built-in prompt | A saved edit in [Sandbox Hub](Sandbox-Hub) is in effect. Reset that profile there |
 | A profile change in `SANDBOX_PROFILES_FILE` does not appear | Sandbox Hub already has profiles. Edit the profile in [Sandbox Hub](Sandbox-Hub). Server URL, API key variable, and registry logins still come from the file. Recreate ChatHub after those change |
-| Prepare image says the preparation did not finish | The ChatHub process stopped during the pull, or the pull ran longer than 20 minutes. Run **Prepare image** again |
+| Prepare image says the preparation did not finish | The ChatHub process stopped during the pull. Run **Prepare image** again |
+| Prepare image says the image did not start within 15 minutes | The server did not finish pulling and starting the image in 15 minutes. Check the image name and registry login, then run **Prepare image** again |
 | Prepare image fails at once and the server mentions the maximum timeout | Raise `max_sandbox_timeout_seconds` to at least 1200. Prepare image creates a sandbox with a 20 minute lifetime |

@@ -2,7 +2,7 @@
 
 Sandbox Hub (`/sandbox`) is where you turn sandboxes on or off for your account. Each sandbox is a profile: its own tool, instruction, and container. Servers stay in the operator's profiles file. The profile card does not show the server URL, API key, or image.
 
-On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**, then **Sandbox**. The icon and the page appear only when at least one profile can run.
+On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**, then **Sandbox**. The icon and the page appear when at least one sandbox server is configured.
 
 ## Turn a profile on or off
 
