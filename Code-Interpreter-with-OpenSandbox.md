@@ -121,7 +121,7 @@ The image is `python:3.12-slim` plus Node.js (npm, pnpm, yarn), git, and common 
 
 To add a package, edit `docker/opensandbox/requirements.txt` (or the apt list in the Dockerfile) and rebuild. A `pip install` inside a call is not a substitute: it disappears when that sandbox is removed.
 
-The image must already be on the host. ChatHub does not send registry credentials.
+OpenSandbox pulls an image the host does not already have when it creates a sandbox. An image already on the host is not pulled again, so prefer a versioned tag. For a private registry, add `registries` on that server in `SANDBOX_PROFILES_FILE`. Admins can pull ahead of the first user with **Prepare image** in [Sandbox Hub](Sandbox-Hub).
 
 ## 3. Start the OpenSandbox server
 
@@ -217,7 +217,7 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
 | `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, files kept from a job's `outputDir`, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
-| `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may edit each profile's model instruction in [Sandbox Hub](Sandbox-Hub). Unset means those instructions stay read-only |
+| `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may add, edit, reorder, and delete profiles, prepare images, and edit instructions in [Sandbox Hub](Sandbox-Hub). Unset means instructions stay read-only and profile settings stay hidden |
 | `SANDBOX_JOB_MAX_RUNTIME` | no | Longest a background job may run, milliseconds (default `7200000`, 2 hours). A profile's `jobMaxRuntimeMs` overrides it. `0` turns `startJob` off |
 | `SANDBOX_JOB_MAX_RUNNING` | no | Running background jobs one user may have at once (default `3`) |
 
@@ -229,13 +229,30 @@ Ordinary chat messages do not restart the idle timer. Only Sandbox calls do. Sto
 
 ## Several sandboxes
 
-`SANDBOX_PROFILES_FILE` is a YAML or JSON file mounted into the ChatHub container. Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool, the built-in instruction, and the existing conversation sandbox. Other profiles use `lobe-sandbox--<id>`.
+`SANDBOX_PROFILES_FILE` is a YAML or JSON file mounted into the ChatHub container. It lists sandbox servers. Profiles in the file are copied into Sandbox Hub once, while the Hub has none. After that, admins manage profiles in [Sandbox Hub](Sandbox-Hub), and profile entries in the file are ignored. A server URL, API key variable, or registry login in the file still applies after you recreate ChatHub.
+
+Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool, the built-in instruction, and the existing conversation sandbox. Other profiles use `lobe-sandbox--<id>`.
 
 Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off removes that tool and its instruction from every assistant. The assistant tool picker still chooses which enabled profiles that assistant may call.
 
-The instruction in the profiles file is the starting text. An admin listed in `SANDBOX_HUB_ADMINS` can replace it for every user from [Sandbox Hub](Sandbox-Hub). That saved edit stays in effect until someone resets it there, including after you change the file or the built-in prompt. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
+Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, and can run **Prepare image**. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value. `general` cannot be deleted, and neither can the last profile. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
 
-A broken profiles file configures no sandboxes, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. ChatHub logs the error. Without a profiles file, those two variables still define the single `general` sandbox.
+The extra instruction in profile settings is part of the starting text. **Edit instruction** on the profile card replaces the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved card edit also stays in effect after you change the built-in prompt, until someone resets it.
+
+**Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. With `DISABLE_CONVERSATION_WORKER=1`, the pull runs in the ChatHub process instead of the background worker.
+
+A private registry login stays in environment variables, named from the server entry:
+
+```yaml
+registries:
+  - host: registry.example.com
+    usernameEnv: REGISTRY_USERNAME
+    passwordEnv: REGISTRY_PASSWORD
+```
+
+ChatHub sends that login only when the profile image's registry host matches. An image with no registry host, such as `python:3.12`, uses `docker.io`. An unset variable is skipped and the pull has no login. Do not put the password in the file.
+
+A broken profiles file configures no servers, even when `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE` are set. ChatHub logs the error. Without a profiles file, those two variables still define the single `general` sandbox, which is copied into the Hub on first use.
 
 Do not put an API key in the file. A server entry sets `apiKeyEnv` to the name of the ChatHub environment variable that holds that server's key. Omit `apiKeyEnv` only when that server has no key.
 
@@ -253,7 +270,7 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 
 | What you see | What to do |
 | --- | --- |
-| Tool says the sandbox is not configured | Set `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, or a valid `SANDBOX_PROFILES_FILE` whose profile has a server and image. A broken profiles file configures nothing. Recreate ChatHub after the change |
+| Tool says the sandbox is not configured | Set `OPENSANDBOX_SERVER_URL` and `OPENSANDBOX_IMAGE`, or a valid `SANDBOX_PROFILES_FILE` and a Hub profile with a server and image. A broken profiles file configures no servers. Recreate ChatHub after the change |
 | HTTP 401 from the server | `OPENSANDBOX_API_KEY` does not match `OPENSANDBOX_SERVER_API_KEY` |
 | HTTP 400 on create, mentioning the maximum timeout | Create TTL is over `max_sandbox_timeout_seconds`. Lower `SANDBOX_TIMEOUT` / `SANDBOX_MAX_TIMEOUT`, or raise the server setting |
 | Call timed out | The command ran longer than `SANDBOX_TIMEOUT` (or the model's `timeout`, capped by `SANDBOX_MAX_TIMEOUT`) |
@@ -265,4 +282,7 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Chinese text copied from a xelatex PDF comes out as the wrong characters | The document uses ctex's default fonts. Compile with `\documentclass[fontset=none]{ctexart}` and `\setCJKmainfont{AR PL SungtiL GB}`. A reportlab PDF (it uses `STSong.ttf`) is the other copyable path |
 | A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
-| The model still follows an old instruction after you changed the profiles file or the built-in prompt | A saved edit in [Sandbox Hub](Sandbox-Hub) is in effect. Reset that profile there |
+| The model still follows an old instruction after you changed the built-in prompt | A saved edit in [Sandbox Hub](Sandbox-Hub) is in effect. Reset that profile there |
+| A profile change in `SANDBOX_PROFILES_FILE` does not appear | Sandbox Hub already has profiles. Edit the profile in [Sandbox Hub](Sandbox-Hub). Server URL, API key variable, and registry logins still come from the file. Recreate ChatHub after those change |
+| Prepare image says the preparation did not finish | The ChatHub process stopped during the pull, or the pull ran longer than 20 minutes. Run **Prepare image** again |
+| Prepare image fails at once and the server mentions the maximum timeout | Raise `max_sandbox_timeout_seconds` to at least 1200. Prepare image creates a sandbox with a 20 minute lifetime |
