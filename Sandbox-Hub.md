@@ -22,7 +22,7 @@ If the list fails to load, the page says so. Retry later. A saved off switch is 
 
 Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a comma-separated list of user ids or emails. An email matches the account email regardless of case. Recreate the ChatHub container after you change the variable. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 
-**Add sandbox** creates a profile. The gear (**Settings**) edits one. The avatar can be an emoji you pick or generate from the name and description, an uploaded image, or an image URL. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
+**Add sandbox** creates a profile. The gear (**Settings**) edits one. The avatar can be an emoji you pick or generate from the name and description, an uploaded image, or an image URL. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. Memory without a unit is in GiB: `2` saves as `2Gi`. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
 
 `general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, or those choices.
 
@@ -34,13 +34,13 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile except Sandbox. Either opens the instruction dialog.
 
-The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Saving it changes only the Sandbox profile. Other profiles keep their own instruction.
+The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Every sandbox whose instruction base is the General instruction builds on it, so saving it changes all of them on their next turn. A sandbox whose own instruction was edited keeps that text until you reset it.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
 1. Open **Sandbox Hub**. For Sandbox, open its edit form and choose **General instruction**. For any other profile, open the card and choose **Edit**.
 2. **Save** replaces that profile's full instruction for every user on this server. The next Sandbox turn uses the new text.
-3. **Reset to default**, or saving the starting text again, restores the starting text: the built-in Sandbox instruction, plus the extra instruction from that profile's settings when one is set. It does not restore a later edit of the profiles file.
+3. **Reset to default**, or saving the starting text again, restores the starting text. For Sandbox that is the built-in Sandbox instruction, plus its extra instruction. For any other profile it is the General instruction, plus the extra instruction from that profile's settings. It does not restore a later edit of the profiles file.
 
 Do not put secrets in the instruction. Every signed-in user can read it, and the model receives it.
 
