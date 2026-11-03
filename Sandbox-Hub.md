@@ -60,7 +60,7 @@ Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the row says the feature
 
 A shared value can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
 
-Saving or deleting a variable replaces that conversation's sandbox on the next Sandbox call. Files in the old sandbox are not kept. A background job that is already running keeps its container and the values it started with. Command output from that job is hidden using those values and the current ones. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
+Saving or deleting a variable replaces the sandbox of every conversation that uses this profile (for a shared variable, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Until that call, a running job keeps the values it started with. Command output from that job is hidden using those values and the current ones. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
 
 ## Background jobs
 
