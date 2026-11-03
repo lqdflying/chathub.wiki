@@ -218,7 +218,7 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, files kept from a job's `outputDir`, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
 | `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may add, edit, reorder, and delete profiles, prepare images, edit instructions, and set shared environment variables in [Sandbox Hub](Sandbox-Hub). Unset means instructions stay read-only, profile settings stay hidden, and shared variables cannot be changed |
-| `KEY_VAULTS_SECRET` | for environment variables | Encrypts Sandbox Hub environment variables. Generate one with `openssl rand -base64 32` if ChatHub does not already have it. Without it, the Environment variables row says the feature is off and saves are refused |
+| `KEY_VAULTS_SECRET` | for environment variables | Encrypts Sandbox Hub environment variables. Generate one with `openssl rand -base64 32` if ChatHub does not already have it. Without it, the environment variables detail says the feature is off and saves are refused |
 | `SANDBOX_JOB_MAX_RUNTIME` | no | Longest a background job may run, milliseconds (default `7200000`, 2 hours). A profile's `jobMaxRuntimeMs` overrides it. `0` turns `startJob` off |
 | `SANDBOX_JOB_MAX_RUNNING` | no | Running background jobs one user may have at once (default `3`) |
 
@@ -240,7 +240,7 @@ Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, ru
 
 Environment variables for a profile are set in [Sandbox Hub](Sandbox-Hub). They need `KEY_VAULTS_SECRET` on the ChatHub container. Shared variables are visible to every user of that profile through the sandbox.
 
-The extra instruction in profile settings is part of the starting text. **Edit** on the Model instruction row opens the instruction dialog and replaces the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved instruction edit also stays in effect after you change the built-in prompt, until someone resets it.
+The extra instruction in profile settings is part of the starting text. Open the profile card and choose **Edit** to replace the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved instruction edit also stays in effect after you change the built-in prompt, until someone resets it.
 
 **Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. The pull runs in the ChatHub process that handled the request.
 

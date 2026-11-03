@@ -1,6 +1,6 @@
 # Sandbox Hub
 
-Sandbox Hub (`/sandbox`) is where you turn sandboxes on or off for your account. Each sandbox is a section: its own tool, instruction, and container. Servers stay in the operator's profiles file. A section does not show the server URL or API key. Admins see image status on the Image row. The image name stays in Settings.
+Sandbox Hub (`/sandbox`) is where you turn sandboxes on or off for your account. Each sandbox is a card: its own tool, instruction, and container. Servers stay in the operator's profiles file. A card does not show the server URL or API key. Admins see image status on the card. The image name stays in Settings.
 
 On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**, then **Sandbox**. The icon and the page appear when at least one sandbox server is configured.
 
@@ -10,7 +10,7 @@ On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**,
 2. Use the switch on a profile. On means that profile can be added to an assistant. Off removes that tool and its instruction from every assistant at once. You do not edit each assistant.
 3. In a chat, open the tool picker and enable the profiles that assistant should be able to call. A profile that is off in Sandbox Hub is not in the picker.
 
-The page shows the profile name, description, and rows for resources, network, lifetime, server, and model instruction.
+The card shows the profile name, description, and a short summary: resources, network, lifetime, server, and, for an admin, image status. Choose the card to open the details. Instruction, environment variables, and prepare image are in that dialog. The switch and the admin menu stay on the card.
 
 A profile whose server is missing its API key stays listed and cannot run. If that profile is still on, you can turn it off. You cannot turn a broken profile on.
 
@@ -24,17 +24,17 @@ Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a 
 
 `general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, or those choices.
 
-**Prepare image** is on the Image row. It pulls the profile's current image on its server before the first user call. The page shows preparing, ready, or failed. A large image can take up to 15 minutes. The server must allow a sandbox lifetime of at least 20 minutes (`max_sandbox_timeout_seconds`). Changing the image, network, or server replaces that profile's open containers on the next call.
+**Prepare image** is in the card's details. It pulls the profile's current image on its server before the first user call. The card shows preparing, ready, or failed. A large image can take up to 15 minutes. The server must allow a sandbox lifetime of at least 20 minutes (`max_sandbox_timeout_seconds`). Changing the image, network, or server replaces that profile's open containers on the next call.
 
 The extra instruction in settings is part of the starting text. It is not the full instruction users see when an instruction edit is saved. See the next section.
 
 ## Model instructions
 
-Any signed-in user can show a profile's model instruction. On the Model instruction row, choose **View**. Admins see **Edit**. Either opens the instruction dialog.
+Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit**. Either opens the instruction dialog.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
-1. Open **Sandbox Hub** and choose **Edit** on the Model instruction row.
+1. Open **Sandbox Hub**, open the card, and choose **Edit**.
 2. **Save** replaces that profile's full instruction for every user on this server. The next Sandbox turn uses the new text.
 3. **Reset to default**, or saving the starting text again, restores the starting text: the built-in Sandbox instruction, plus the extra instruction from that profile's settings when one is set. It does not restore a later edit of the profiles file.
 
@@ -48,7 +48,7 @@ The instruction must be non-blank and at most 32 KiB.
 
 ## Environment variables
 
-Each profile has an **Environment variables** row. Choose **Manage** to open it.
+Open a profile card and choose **Manage** on **Environment variables**.
 
 Shared variables apply to every user of that profile. Only Sandbox Hub admins can add, replace, or delete them. Your own variables apply only to your sandboxes. A variable of yours with the same name as a shared one is the one your sandboxes get.
 
