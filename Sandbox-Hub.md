@@ -22,7 +22,7 @@ Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a 
 
 **Add sandbox** creates a profile. The gear (**Settings**) edits one. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
 
-`general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction or those choices.
+`general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, or those choices.
 
 **Prepare image** is on the Image row. It pulls the profile's current image on its server before the first user call. The page shows preparing, ready, or failed. A large image can take up to 15 minutes. The server must allow a sandbox lifetime of at least 20 minutes (`max_sandbox_timeout_seconds`). Changing the image, network, or server replaces that profile's open containers on the next call.
 
@@ -45,6 +45,22 @@ A token such as `{{date}}` is filled in before the model sees it. A value that c
 A later change to the built-in prompt does not replace a saved instruction edit. Reset the profile, or edit it again, to pick up the new starting text.
 
 The instruction must be non-blank and at most 32 KiB.
+
+## Environment variables
+
+Each profile has an **Environment variables** row. Choose **Manage** to open it.
+
+Shared variables apply to every user of that profile. Only Sandbox Hub admins can add, replace, or delete them. Your own variables apply only to your sandboxes. A variable of yours with the same name as a shared one is the one your sandboxes get.
+
+A name is capitals, digits, and underscores, starting with a letter or underscore, at most 64 characters. `PATH`, `HOME`, `HOSTNAME`, `PWD`, `SHELL`, `USER`, `LD_PRELOAD`, and `LD_LIBRARY_PATH` are reserved, and so are names starting with `OPENSANDBOX_`, `EXECD_`, or `CHATHUB_`. A value is at most 8 KiB. Each side (shared, and your own) holds at most 32 variables. A sandbox receives at most 64 KiB of them; a name that does not fit is left out.
+
+The page shows the name and a hint, not the value. A value of 12 or more characters shows its last 4. Type the value again to replace it.
+
+Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the row says the feature is off and a save is refused. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+
+A shared value can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
+
+Saving or deleting a variable replaces that conversation's sandbox on the next Sandbox call. Files in the old sandbox are not kept. A background job that is already running keeps its container and the values it started with. Command output from that job is hidden using those values and the current ones. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
 
 ## Background jobs
 
