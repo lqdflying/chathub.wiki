@@ -32,11 +32,13 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 ## Model instructions
 
-Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit**. Either opens the instruction dialog.
+Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile except Sandbox. Either opens the instruction dialog.
+
+The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Saving it changes only the Sandbox profile. Other profiles keep their own instruction.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
-1. Open **Sandbox Hub**, open the card, and choose **Edit**.
+1. Open **Sandbox Hub**. For Sandbox, open its edit form and choose **General instruction**. For any other profile, open the card and choose **Edit**.
 2. **Save** replaces that profile's full instruction for every user on this server. The next Sandbox turn uses the new text.
 3. **Reset to default**, or saving the starting text again, restores the starting text: the built-in Sandbox instruction, plus the extra instruction from that profile's settings when one is set. It does not restore a later edit of the profiles file.
 
