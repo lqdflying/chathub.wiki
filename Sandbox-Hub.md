@@ -56,7 +56,7 @@ A name is capitals, digits, and underscores, starting with a letter or underscor
 
 The page shows the name and a hint, not the value. A value of 12 or more characters shows its last 4. Type the value again to replace it.
 
-Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the row says the feature is off and a save is refused. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the profile card says the feature is off and a save is refused. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 
 A shared value can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
 
