@@ -34,7 +34,7 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile except Sandbox. Either opens the instruction dialog.
 
-The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Every sandbox whose instruction base is the General instruction builds on it, so saving it changes all of them on their next turn. A sandbox whose own instruction was edited keeps that text until you reset it.
+The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Every sandbox whose instruction base is the General instruction builds on it, so saving it changes all of them on their next turn. A sandbox whose own instruction was edited keeps that text until you reset it. Until the General instruction is edited, it includes Sandbox's own extra instruction from settings, so every such sandbox gets that text too.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
