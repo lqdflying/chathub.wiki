@@ -20,7 +20,7 @@ If the list fails to load, the page says so. Retry later. A saved off switch is 
 
 Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a comma-separated list of user ids or emails. An email matches the account email regardless of case. Recreate the ChatHub container after you change the variable. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 
-**Add sandbox** creates a profile. The gear (**Settings**) edits one. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
+**Add sandbox** creates a profile. The gear (**Settings**) edits one. The avatar can be an emoji you pick or generate from the name and description, an uploaded image, or an image URL. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
 
 `general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, or those choices.
 
