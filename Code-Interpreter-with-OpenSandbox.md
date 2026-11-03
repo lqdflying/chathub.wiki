@@ -237,7 +237,7 @@ Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off rem
 
 Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, and can run **Prepare image**. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value. `general` cannot be deleted, and neither can the last profile. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
 
-The extra instruction in profile settings is part of the starting text. **Edit instruction** on the profile card replaces the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved card edit also stays in effect after you change the built-in prompt, until someone resets it.
+The extra instruction in profile settings is part of the starting text. **Edit** on the Model instruction row opens the instruction dialog and replaces the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved instruction edit also stays in effect after you change the built-in prompt, until someone resets it.
 
 **Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. The pull runs in the ChatHub process that handled the request.
 
