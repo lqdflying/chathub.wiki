@@ -58,13 +58,13 @@ Shared variables apply to every user of that profile. Only Sandbox Hub admins ca
 
 A name is capitals, digits, and underscores, starting with a letter or underscore, at most 64 characters. `PATH`, `HOME`, `HOSTNAME`, `PWD`, `SHELL`, `USER`, `LD_PRELOAD`, and `LD_LIBRARY_PATH` are reserved, and so are names starting with `OPENSANDBOX_`, `EXECD_`, or `CHATHUB_`. A value is at most 8 KiB. Each side (shared, and your own) holds at most 32 variables. A sandbox receives at most 64 KiB of them; a name that does not fit is left out.
 
-The page shows the name and a hint, not the value. A value of 12 or more characters shows its last 4. Type the value again to replace it.
+Each variable has **Sensitive**, checked by default. A checked value shows a hint (the last 4 characters when it is 12 or longer) and is not sent to the browser. Replace starts empty. Clear the box for a URL or a mode: the page shows the full value, and Replace opens with that value filled in so it can be edited. Clearing the box on a value that was already sensitive does not reveal it; type the new value and save. Command output hides only sensitive values, as `[secret:NAME]`.
 
 Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the profile card says the feature is off and a save is refused. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 
 A shared value can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
 
-Saving or deleting a variable replaces the sandbox of every conversation that uses this profile (for a shared variable, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Until that call, a running job keeps the values it started with. Command output from that job is hidden using those values and the current ones. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
+Saving or deleting a variable replaces the sandbox of every conversation that uses this profile (for a shared variable, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Until that call, a running job keeps the values it started with. Command output from that job hides sensitive values it started with and the current sensitive values. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
 
 ## Background jobs
 
