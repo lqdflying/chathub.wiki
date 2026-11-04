@@ -32,7 +32,7 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 ## Model instructions
 
-Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile, including Sandbox. Either opens that sandbox's own instruction.
+Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. That shows the text the model receives. Admins see **Edit** on every profile, including Sandbox. **Edit** changes only that sandbox's extra instruction. It does not replace the General instruction, and the instruction base stays whatever is selected in settings.
 
 **General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the instruction for every sandbox whose instruction base is **Added after the General instruction**, including Sandbox. **Only the text below** does not use it. Extra instruction on a sandbox is added after the General instruction and stays on that sandbox. Saving the General instruction changes every sandbox that still uses it, on its next turn. A sandbox whose own instruction was edited on its card keeps that text until you reset it.
 
