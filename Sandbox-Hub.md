@@ -32,15 +32,15 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 ## Model instructions
 
-Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile except Sandbox. Either opens the instruction dialog.
+Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile, including Sandbox. Either opens that sandbox's own instruction.
 
-**General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the shared text every sandbox builds on when its instruction base is the General instruction. It is not inside a sandbox's settings. Those settings keep **Instruction base** and **Extra instruction**, which belong to that sandbox only. Saving the General instruction changes every such sandbox on its next turn. A sandbox whose own instruction was edited keeps that text until you reset it. Until the General instruction is edited, it includes Sandbox's own extra instruction from settings, so every such sandbox gets that text too. If profile settings do not load, Sandbox's card offers **Edit** for that same text.
+**General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the instruction for every sandbox whose instruction base is **Added after the General instruction**, including Sandbox. **Only the text below** does not use it. Extra instruction on a sandbox is added after the General instruction and stays on that sandbox. Saving the General instruction changes every sandbox that still uses it, on its next turn. A sandbox whose own instruction was edited on its card keeps that text until you reset it.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
-1. Open **Sandbox Hub**. For the shared text, choose **General instruction** next to **Add sandbox**. For any other profile, open the card and choose **Edit**.
-2. **Save** replaces that profile's full instruction for every user on this server. The next Sandbox turn uses the new text.
-3. **Reset to default**, or saving the starting text again, restores the starting text. For Sandbox that is the built-in Sandbox instruction, plus its extra instruction. For any other profile it is the General instruction, plus the extra instruction from that profile's settings. It does not restore a later edit of the profiles file.
+1. Open **Sandbox Hub**. Choose **General instruction** next to **Add sandbox** for the shared text. Open a card and choose **Edit** for that sandbox only.
+2. **Save** replaces that text for every user on this server. The next turn uses it.
+3. **Reset to default**, or saving the starting text again, restores the starting text. It does not restore a later edit of the profiles file.
 
 Do not put secrets in the instruction. Every signed-in user can read it, and the model receives it.
 
