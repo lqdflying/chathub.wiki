@@ -259,6 +259,23 @@ A broken profiles file configures no servers, even when `OPENSANDBOX_SERVER_URL`
 
 Do not put an API key in the file. A server entry sets `apiKeyEnv` to the name of the ChatHub environment variable that holds that server's key. Omit `apiKeyEnv` only when that server has no key.
 
+### Persistent folders
+
+A profile can give each user a folder that stays on the OpenSandbox host after the sandbox is removed. Admins set it in [Sandbox Hub](Sandbox-Hub). That page is where a user empties their own folder.
+
+The server image must be `opensandbox/server:release-1.1.0` or later, on the Docker runtime. That release creates the named volume the first time it is used. Fast sandboxes reject volumes, and the error names the folder. The default image runs as root and can write the volume. A custom image that does not run as root may not be able to. **Empty** runs `find` in the profile image, so that image needs `find`. If the image is not on the server yet, run **Prepare image** before **Empty**.
+
+The volume has no size quota. It stays on that OpenSandbox host. Moving the profile to another server starts an empty folder there and leaves the old volume behind. Deleting the profile in Sandbox Hub does not delete the volume.
+
+On the OpenSandbox host:
+
+```bash
+docker volume ls --filter label=opensandbox.io/volume-managed-by=server --filter name=chathub-
+docker volume rm VOLUME_NAME
+```
+
+`VOLUME_NAME` is a name from that list.
+
 ### A sandbox server on another host
 
 `docker/opensandbox-remote/` is a starting point: OpenSandbox bound to localhost, with Caddy on 443. Caddy requires `OPEN-SANDBOX-API-KEY` and the ChatHub source address on every path. The example profile sets `proxyEndpoint: baseUrl` so execd calls use that HTTPS URL instead of the host the server reports. One OpenSandbox process cannot vary runtime class, egress mode, or Docker `network_mode`. A profile that needs a different value needs its own server.

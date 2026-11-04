@@ -12,7 +12,7 @@ On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**,
 
 The **Servers** area above the sandboxes shows each server with its status: Online, Unreachable, API key missing, or API key rejected. Admins see every configured server. Other users see the servers their sandboxes run on.
 
-The card shows the profile name, description, and a short summary: resources, network, lifetime, server, and, for an admin, image status. Choose the card to open the details. Instruction, environment variables, files, and prepare image are in that dialog. The switch and the admin menu stay on the card.
+The card shows the profile name, description, and a short summary: resources, network, lifetime, server, and, for an admin, image status. Choose the card to open the details. Instruction, environment variables, files, the persistent folder, and prepare image are in that dialog. The switch and the admin menu stay on the card.
 
 A profile whose server is missing its API key stays listed and cannot run. If that profile is still on, you can turn it off. You cannot turn a broken profile on.
 
@@ -81,6 +81,20 @@ Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the profile card says th
 A shared file can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
 
 Saving or deleting a file replaces the sandbox of every conversation that uses this profile (for a shared file, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Command output from a job hides the sensitive file text it started with and the current text. A job that was already running when you upgraded to this version is hidden using only the current text.
+
+## Persistent folder
+
+Open a profile card. When that profile keeps a folder, the details show the path and **Empty**.
+
+Files you save there are yours and stay after the sandbox is removed. Another user of the same profile has a separate folder. Your conversations on that profile share yours. Anything outside the folder is still removed when the sandbox goes idle.
+
+**Empty** asks you to confirm, then deletes everything in your folder. Those files also disappear from containers that are still running. The empty folder remains. You can empty it while the profile switch is off. Success says **Emptied.** A failure shows the server message. If the image is not on the server yet, an admin runs **Prepare image** first. The host, the server image, and how to remove leftover volumes are in [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+
+Admins turn this on in **Settings**, under **Persistent folder**. Enable **Keep a folder for each user**. **Mount path** defaults to `/persist`. It is an absolute path of letters, digits, and `. _ - @ +`. It cannot be inside `/tmp/workspace`, `/proc`, `/sys`, `/dev`, `/bin`, `/boot`, `/etc`, `/lib`, `/lib32`, `/lib64`, `/libx32`, `/run`, `/sbin`, `/tmp`, `/usr`, or `/var`, and it cannot be `/root`, `/home`, `/mnt`, `/opt`, or `/srv` itself. `/persist`, `/root/persist`, `/data`, and `/mnt/data` are allowed.
+
+Changing the path keeps the files and mounts them at the new path. Saving a change to the path, or turning the folder off, replaces that profile's open containers on the next call, and its running background jobs are lost. Turning the folder off or deleting the profile leaves the volume on the OpenSandbox host.
+
+Do not put a secret in the folder. The host stores it unencrypted. Saving a Hub file inside the folder is refused. A file saved there before the folder was turned on is left out of new sandboxes.
 
 ## Background jobs
 
