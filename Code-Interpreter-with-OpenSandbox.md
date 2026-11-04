@@ -217,8 +217,8 @@ Put these in ChatHub's env file (`lobe.env` on 1Panel) or its `environment:` blo
 | `SANDBOX_MAX_FILE_BYTES` | no | Per-file cap (default 10 MiB) |
 | `SANDBOX_MAX_FILE_COUNT` | no | Files per `runPython` or `exportFile` call, files kept from a job's `outputDir`, and conversation files copied in (default `20`) |
 | `SANDBOX_MAX_OUTPUT_CHARS` | no | stdout and stderr kept per call (default `30000`) |
-| `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may add, edit, reorder, and delete profiles, prepare images, edit instructions, and set shared environment variables in [Sandbox Hub](Sandbox-Hub). Unset means instructions stay read-only, profile settings stay hidden, and shared variables cannot be changed |
-| `KEY_VAULTS_SECRET` | for environment variables | Encrypts Sandbox Hub environment variables. Generate one with `openssl rand -base64 32` if ChatHub does not already have it. Without it, the environment variables detail says the feature is off and saves are refused |
+| `SANDBOX_HUB_ADMINS` | no | Comma-separated user ids or emails who may add, edit, reorder, and delete profiles, prepare images, edit instructions, and set shared environment variables and files in [Sandbox Hub](Sandbox-Hub). Unset means instructions stay read-only, profile settings stay hidden, and shared variables and files cannot be changed |
+| `KEY_VAULTS_SECRET` | for environment variables and files | Encrypts Sandbox Hub environment variables and files. Generate one with `openssl rand -base64 32` if ChatHub does not already have it. Without it, those details say the feature is off and saves are refused |
 | `SANDBOX_JOB_MAX_RUNTIME` | no | Longest a background job may run, milliseconds (default `7200000`, 2 hours). A profile's `jobMaxRuntimeMs` overrides it. `0` turns `startJob` off |
 | `SANDBOX_JOB_MAX_RUNNING` | no | Running background jobs one user may have at once (default `3`) |
 
@@ -236,9 +236,9 @@ Each profile is its own tool, image, limits, network policy, and container. The 
 
 Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off removes that tool and its instruction from every assistant. The assistant tool picker still chooses which enabled profiles that assistant may call.
 
-Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, run **Prepare image**, and set shared environment variables. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value. `general` cannot be deleted, and neither can the last profile. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
+Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, run **Prepare image**, and set shared environment variables and files. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value. `general` cannot be deleted, and neither can the last profile. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
 
-Environment variables for a profile are set in [Sandbox Hub](Sandbox-Hub). They need `KEY_VAULTS_SECRET` on the ChatHub container. Shared variables are visible to every user of that profile through the sandbox.
+Environment variables and files for a profile are set in [Sandbox Hub](Sandbox-Hub). They need `KEY_VAULTS_SECRET` on the ChatHub container. Shared variables and shared files are visible to every user of that profile through the sandbox. **General instruction**, next to **Add sandbox**, is the shared text other sandboxes build on.
 
 The extra instruction in profile settings is part of the starting text. Open the profile card and choose **Edit** to replace the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved instruction edit also stays in effect after you change the built-in prompt, until someone resets it.
 

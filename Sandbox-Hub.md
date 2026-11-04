@@ -12,7 +12,7 @@ On desktop, open the sandbox icon in the left sidebar. On mobile, open **More**,
 
 The **Servers** area above the sandboxes shows each server with its status: Online, Unreachable, API key missing, or API key rejected. Admins see every configured server. Other users see the servers their sandboxes run on.
 
-The card shows the profile name, description, and a short summary: resources, network, lifetime, server, and, for an admin, image status. Choose the card to open the details. Instruction, environment variables, and prepare image are in that dialog. The switch and the admin menu stay on the card.
+The card shows the profile name, description, and a short summary: resources, network, lifetime, server, and, for an admin, image status. Choose the card to open the details. Instruction, environment variables, files, and prepare image are in that dialog. The switch and the admin menu stay on the card.
 
 A profile whose server is missing its API key stays listed and cannot run. If that profile is still on, you can turn it off. You cannot turn a broken profile on.
 
@@ -24,7 +24,7 @@ Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a 
 
 **Add sandbox** creates a profile. The gear (**Settings**) edits one. The avatar can be an emoji you pick or generate from the name and description, an uploaded image, or an image URL. **Move up**, **Move down**, and **Delete** are in the more menu. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value, shown as the placeholder. Memory without a unit is in GiB: `2` saves as `2Gi`. The id is lowercase letters, digits, and single hyphens, at most 16 characters, and it cannot change later. Moving a profile changes tool and prompt order.
 
-`general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, or those choices.
+`general` cannot be deleted, and neither can the last profile. Deleting any other profile also removes its saved instruction, its environment variables, its files, and every user's on/off choice. Running background jobs for that profile are lost. Creating the same id again does not restore that instruction, those variables, those files, or those choices.
 
 **Prepare image** is in the card's details. It pulls the profile's current image on its server before the first user call. The card shows preparing, ready, or failed. A large image can take up to 15 minutes. The server must allow a sandbox lifetime of at least 20 minutes (`max_sandbox_timeout_seconds`). Changing the image, network, or server replaces that profile's open containers on the next call.
 
@@ -34,11 +34,11 @@ The extra instruction in settings is part of the starting text. It is not the fu
 
 Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. Admins see **Edit** on every profile except Sandbox. Either opens the instruction dialog.
 
-The shared Sandbox instruction is **General instruction** on a profile's edit form (the gear). It is not on the Sandbox card. Every sandbox whose instruction base is the General instruction builds on it, so saving it changes all of them on their next turn. A sandbox whose own instruction was edited keeps that text until you reset it. Until the General instruction is edited, it includes Sandbox's own extra instruction from settings, so every such sandbox gets that text too.
+**General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the shared text every sandbox builds on when its instruction base is the General instruction. It is not inside a sandbox's settings. Those settings keep **Instruction base** and **Extra instruction**, which belong to that sandbox only. Saving the General instruction changes every such sandbox on its next turn. A sandbox whose own instruction was edited keeps that text until you reset it. Until the General instruction is edited, it includes Sandbox's own extra instruction from settings, so every such sandbox gets that text too. If profile settings do not load, Sandbox's card offers **Edit** for that same text.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
-1. Open **Sandbox Hub**. For Sandbox, open its edit form and choose **General instruction**. For any other profile, open the card and choose **Edit**.
+1. Open **Sandbox Hub**. For the shared text, choose **General instruction** next to **Add sandbox**. For any other profile, open the card and choose **Edit**.
 2. **Save** replaces that profile's full instruction for every user on this server. The next Sandbox turn uses the new text.
 3. **Reset to default**, or saving the starting text again, restores the starting text. For Sandbox that is the built-in Sandbox instruction, plus its extra instruction. For any other profile it is the General instruction, plus the extra instruction from that profile's settings. It does not restore a later edit of the profiles file.
 
@@ -65,6 +65,22 @@ Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the profile card says th
 A shared value can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
 
 Saving or deleting a variable replaces the sandbox of every conversation that uses this profile (for a shared variable, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Until that call, a running job keeps the values it started with. Command output from that job hides sensitive values it started with and the current sensitive values. The contents of a file the sandbox writes are not hidden. A job that was already running when you upgraded to this version is hidden using only the current values.
+
+## Files
+
+Open a profile card and choose **Manage** on **Files**.
+
+Shared files apply to every user of that profile. Only Sandbox Hub admins can add, replace, or delete them. Your own files apply only to your sandboxes. A file of yours at the same path as a shared one is the one your sandboxes get.
+
+A path is absolute, such as `/root/.oci/config`, at most 255 characters of letters, digits, and `. _ - @ +`. It cannot be inside `/tmp/workspace`, `/proc`, `/sys`, or `/dev`. The mode is three octal digits. The page offers 600, 640, 644, 660, and 400. The default is 600. A file is 1 byte to 64 KB. Each side (shared, and your own) holds at most 16 files.
+
+Each file has **Sensitive**, checked by default. A sensitive file never comes back to the browser: Replace starts empty, and leaving the content untouched changes only the mode and the Sensitive flag. Clear the box for a config you want to edit: the page shows the text, and Replace opens with that text filled in. Clearing that text and saving is refused, and the dialog stays open. Command output hides sensitive text as `[secret:FILE]`. A line shorter than 16 characters is hidden only when the whole file is printed.
+
+Until `KEY_VAULTS_SECRET` is set on the ChatHub server, the profile card says the feature is off and a save is refused. Setup is [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
+
+A shared file can be read by every user of that profile, because the sandbox and the model can read it. Do not put a secret there that those users should not have.
+
+Saving or deleting a file replaces the sandbox of every conversation that uses this profile (for a shared file, every user's) on that conversation's next command, Python, file, or startJob call. Files and running background jobs in the old sandbox are lost. Command output from a job hides the sensitive file text it started with and the current text. A job that was already running when you upgraded to this version is hidden using only the current text.
 
 ## Background jobs
 
