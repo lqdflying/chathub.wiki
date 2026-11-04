@@ -28,27 +28,27 @@ Only accounts listed in `SANDBOX_HUB_ADMINS` see these controls. The value is a 
 
 **Prepare image** is in the card's details. It pulls the profile's current image on its server before the first user call. The card shows preparing, ready, or failed. A large image can take up to 15 minutes. The server must allow a sandbox lifetime of at least 20 minutes (`max_sandbox_timeout_seconds`). Changing the image, network, or server replaces that profile's open containers on the next call.
 
-The extra instruction in settings is part of the starting text. It is not the full instruction users see when an instruction edit is saved. See the next section.
+The extra instruction in settings is the same text as **Edit** on the card. **View** on the card shows the full instruction the model receives. See the next section.
 
 ## Model instructions
 
 Any signed-in user can show a profile's model instruction. Open the card, then choose **View**. That shows the text the model receives. Admins see **Edit** on every profile, including Sandbox. **Edit** changes only that sandbox's extra instruction. It does not replace the General instruction, and the instruction base stays whatever is selected in settings.
 
-**General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the instruction for every sandbox whose instruction base is **Added after the General instruction**, including Sandbox. **Only the text below** does not use it. Extra instruction on a sandbox is added after the General instruction and stays on that sandbox. Saving the General instruction changes every sandbox that still uses it, on its next turn. A sandbox whose own instruction was edited on its card keeps that text until you reset it.
+**General instruction** is on the Sandbox Hub page, next to **Add sandbox**. It is the instruction for every sandbox whose instruction base is **Added after the General instruction**, including Sandbox. **Only the text below** does not use it. Extra instruction on a sandbox is added after the General instruction and stays on that sandbox. Saving the General instruction changes every sandbox that still uses it, on its next turn.
 
 Only Sandbox Hub admins can change it. When `SANDBOX_HUB_ADMINS` is unset, the instruction is read-only and the page says to set it.
 
-1. Open **Sandbox Hub**. Choose **General instruction** next to **Add sandbox** for the shared text. Open a card and choose **Edit** for that sandbox only.
+1. Open **Sandbox Hub**. Choose **General instruction** next to **Add sandbox** for the shared text. Open a card and choose **Edit** to change that sandbox's extra instruction only.
 2. **Save** replaces that text for every user on this server. The next turn uses it.
-3. **Reset to default**, or saving the starting text again, restores the starting text. It does not restore a later edit of the profiles file.
+3. **Reset to default** on the General instruction restores its starting text. **Reset to default** on a card removes that sandbox's extra instruction. Neither restores a later edit of the profiles file.
 
 Do not put secrets in the instruction. Every signed-in user can read it, and the model receives it.
 
 A token such as `{{date}}` is filled in before the model sees it. A value that changes also changes the prompt cache for chats that use that profile.
 
-A later change to the built-in prompt does not replace a saved instruction edit. Reset the profile, or edit it again, to pick up the new starting text.
+A later change to the built-in General instruction does not replace a saved General instruction. Reset it, or edit it again, to pick up the new starting text. A card's extra instruction is only that sandbox's own text.
 
-The instruction must be non-blank and at most 32 KiB.
+The General instruction must be non-blank and at most 32 KiB. A card's extra instruction can be empty.
 
 ## Environment variables
 
