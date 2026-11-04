@@ -92,7 +92,7 @@ Files you save there are yours and stay after the sandbox is removed. Another us
 
 Admins turn this on in **Settings**, under **Persistent folder**. Enable **Keep a folder for each user**. **Mount path** defaults to `/persist`. It is an absolute path of letters, digits, and `. _ - @ +`. It cannot be inside `/tmp/workspace`, `/proc`, `/sys`, `/dev`, `/bin`, `/boot`, `/etc`, `/lib`, `/lib32`, `/lib64`, `/libx32`, `/run`, `/sbin`, `/tmp`, `/usr`, or `/var`, and it cannot be `/root`, `/home`, `/mnt`, `/opt`, or `/srv` itself. `/persist`, `/root/persist`, `/data`, and `/mnt/data` are allowed.
 
-Changing the path keeps the files and mounts them at the new path. Saving a change to the path, or turning the folder off, replaces that profile's open containers on the next call, and its running background jobs are lost. Turning the folder off or deleting the profile leaves the volume on the OpenSandbox host.
+Changing the path keeps the files and mounts them at the new path. Turning the folder on or off, or changing its path, replaces that profile's open containers on the next call, and its running background jobs are lost. Turning the folder off or deleting the profile leaves the volume on the OpenSandbox host.
 
 Do not put a secret in the folder. The host stores it unencrypted. Saving a Hub file inside the folder is refused. A file saved there before the folder was turned on is left out of new sandboxes.
 
