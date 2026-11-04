@@ -68,9 +68,9 @@ Saving or deleting a variable replaces the sandbox of every conversation that us
 
 ## Background jobs
 
-Jobs the model starts with `startJob` are listed on this page, across conversations. Jobs that are still running or did not succeed stay in **Jobs**. **Succeeded** is a separate list, 20 per page. A row shows the status, the first line of the command, the profile, when it started, and the job id.
+Jobs the model starts with `startJob` are listed on this page, across conversations. **Running** lists jobs that are still running. **Finished** lists every other status, 20 per page. A row shows the status, the first line of the command, the profile, when it started, and the job id.
 
-The refresh icon (tooltip **Refresh**) reloads the list. A running job has **Cancel job**. Cancel stops it and keeps the output and files it has produced so far. **Purge** on **Succeeded** deletes every succeeded job for this account. It does not remove a result already read in the conversation.
+The refresh icon (tooltip **Refresh**) reloads the list. A running job has **Cancel job**. Cancel stops it and keeps the output and files it has produced so far. **Purge** on **Finished** deletes every finished job for this account: succeeded, failed, timed out, cancelled, and lost. After Purge the assistant can no longer read that job with getJobResult. Files the job kept stay in your files.
 
 Statuses are running, succeeded, failed, timed out, cancelled, and lost. Lost means the sandbox was gone before the job finished.
 
