@@ -232,15 +232,15 @@ Ordinary chat messages do not restart the idle timer. Only Sandbox calls do. Sto
 
 `SANDBOX_PROFILES_FILE` is a YAML or JSON file mounted into the ChatHub container. It lists sandbox servers. Profiles in the file are copied into Sandbox Hub once, while the Hub has none. After that, admins manage profiles in [Sandbox Hub](Sandbox-Hub), and profile entries in the file are ignored. A server URL, API key variable, or registry login in the file still applies after you recreate ChatHub.
 
-Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool, the built-in instruction, and the existing conversation sandbox. Other profiles use `lobe-sandbox--<id>`.
+Each profile is its own tool, image, limits, network policy, and container. The `general` profile keeps the `lobe-sandbox` tool and the existing conversation sandbox. Its instruction is composed the same way as every other profile. Other profiles use `lobe-sandbox--<id>`.
 
 Users turn profiles on or off in [Sandbox Hub](Sandbox-Hub). Turning one off removes that tool and its instruction from every assistant. The assistant tool picker still chooses which enabled profiles that assistant may call.
 
 Accounts in `SANDBOX_HUB_ADMINS` can add, edit, reorder, and delete profiles, run **Prepare image**, and set shared environment variables and files. A blank image, CPU, memory, network, or time limit inherits the matching `OPENSANDBOX_*` value. `general` cannot be deleted, and neither can the last profile. Recreate ChatHub after you set `SANDBOX_HUB_ADMINS`.
 
-Environment variables and files for a profile are set in [Sandbox Hub](Sandbox-Hub). They need `KEY_VAULTS_SECRET` on the ChatHub container. Shared variables and shared files are visible to every user of that profile through the sandbox. **General instruction**, next to **Add sandbox**, is the shared text other sandboxes build on.
+Environment variables and files for a profile are set in [Sandbox Hub](Sandbox-Hub). They need `KEY_VAULTS_SECRET` on the ChatHub container. Shared variables and shared files are visible to every user of that profile through the sandbox. **General instruction**, next to **Add sandbox**, is the shared text every sandbox with the base **Added after the General instruction** builds on, including Sandbox.
 
-The extra instruction in profile settings is part of the starting text. Open the profile card and choose **Edit** to replace the full instruction for every user until reset. Reset restores that starting text. It does not pick up a later change to the profiles file. A saved instruction edit also stays in effect after you change the built-in prompt, until someone resets it.
+The extra instruction in profile settings is the same text as **Edit** on the card. It is added after the General instruction, or used alone when the base is **Only the text below**. **Reset to default** on a card removes it. A saved General instruction stays in effect after an update changes the built-in one, until an admin resets it.
 
 **Prepare image** creates a throwaway sandbox so the server pulls the profile image, waits up to 15 minutes, and deletes that sandbox. The create lifetime is 20 minutes, so `max_sandbox_timeout_seconds` must be at least 1200. The example config uses 3600. The pull runs in the ChatHub process that handled the request.
 
@@ -285,7 +285,7 @@ Delete `SANDBOX_PROVIDER`, `CODE_INTERPRETER_SANDBOX_URL`, and `CODE_INTERPRETER
 | Chinese text copied from a xelatex PDF comes out as the wrong characters | The document uses ctex's default fonts. Compile with `\documentclass[fontset=none]{ctexart}` and `\setCJKmainfont{AR PL SungtiL GB}`. A reportlab PDF (it uses `STSong.ttf`) is the other copyable path |
 | A subdirectory file the model made is missing from the chat | More subdirectory files changed than `SANDBOX_MAX_FILE_COUNT`, so none were attached. The model gets their paths and can export the ones you need with `exportFile` |
 | Sandbox still listed after a successful call | Expected until the idle timeout. `sandbox_cleanup_failed` means a delete or renew failed; the server TTL still reaps it |
-| The model still follows an old instruction after you changed the built-in prompt | A saved edit in [Sandbox Hub](Sandbox-Hub) is in effect. Reset that profile there |
+| The model still follows an old instruction after you changed the built-in prompt | A saved **General instruction** in [Sandbox Hub](Sandbox-Hub) is in effect. Open **General instruction**, compare it with the new built-in text, then reset or merge it |
 | A profile change in `SANDBOX_PROFILES_FILE` does not appear | Sandbox Hub already has profiles. Edit the profile in [Sandbox Hub](Sandbox-Hub). Server URL, API key variable, and registry logins still come from the file. Recreate ChatHub after those change |
 | Prepare image says the preparation did not finish | The ChatHub process stopped during the pull. Run **Prepare image** again |
 | Prepare image says the image did not start within 15 minutes | The server did not finish pulling and starting the image in 15 minutes. Check the image name and registry login, then run **Prepare image** again |
