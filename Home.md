@@ -50,6 +50,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 #### Tools
 
 - **Tools Hub** — dedicated sidebar section for Picbed, API Tester, Password Generator. [Details](Tools-Hub)
+- **Web search providers** — use DeepSeek's Search and Fetch APIs for the built-in web browsing tool. [Setup](Web-Search-Providers)
 - **Picbed** — image and video hosting with S3, select/drag/paste upload, auto URL copy
 - **API Tester** — full REST API client
 - **Sandbox** — shell, git, Node.js, and Python, one container per enabled profile, including background jobs that outlast a reply. Turn profiles on or off in [Sandbox Hub](Sandbox-Hub). [Setup](Code-Interpreter-with-OpenSandbox)

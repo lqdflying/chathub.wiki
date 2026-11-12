@@ -15,6 +15,7 @@
 - [Background Conversation Generation](Background-Conversation-Generation)
 - [Pasted Text](Pasted-Text)
 - [Search](Search)
+- [Web Search Providers](Web-Search-Providers)
 - [Context Export](Context-Export)
 - [Data Backup and Restore](Data-Backup-and-Restore)
 - [Image Generation](Image-Generation)
