@@ -27,7 +27,16 @@ CRAWLER_IMPLS=deepseek,naive
 
 ChatHub tries the entries from left to right and stops at the first one that returns the page. In this example, `naive` (a direct request from the ChatHub server) runs when DeepSeek cannot return the page.
 
-The page URL is sent to DeepSeek. Leave `deepseek` out of `CRAWLER_IMPLS` if URLs must not leave your network through DeepSeek.
+Some sites have a built-in reader that takes priority over `CRAWLER_IMPLS`. For those pages ChatHub skips your list, so DeepSeek does not read them and does not bill them. Examples:
+
+| Page | Reader used |
+| --- | --- |
+| A link ending in `.pdf`, arXiv PDFs, MDN, Zhihu | `jina` |
+| A GitHub file (`github.com/<owner>/<repo>/blob/...`) or discussion | `naive`, then `jina` |
+| YouTube videos, Reddit threads | `search1api` |
+| X / Twitter | `jina`, then `browserless` |
+
+For every page DeepSeek reads, the page URL is sent to DeepSeek. Leave `deepseek` out of `CRAWLER_IMPLS` if URLs must not leave your network through DeepSeek.
 
 ## Cost
 
