@@ -845,17 +845,17 @@ has no native default action), `cancel` (0 = `preventDefault` is a no-op),
 `plain` (the `dataTransfer` `text/plain` payload), `ranges` (the browser's
 target ranges, often bogus in isolated browsers), plus the plugin's routing
 decision (`controlled` / `native-fallback` / `guard` / `input suppressed` /
-`ime-hold` / `ime-commit` / `ime-flush`).
+`ime-prime` / `ime-strip`).
 
-With an IME in an isolation browser, each IME key shows as `keydown Process`. When
-the caret is not inside existing text (an empty box), the letters of the word being
-composed are held (`ime-hold`) and only the committed word is inserted
-(`ime-commit`). Text that still contains Latin letters when the composition ends,
-such as an English word committed with Enter, appears at the next key press or click
-(`ime-flush`). When a click inserts the letters before the word is committed, the
-committed word replaces them. The hold applies to IMEs that compose in Latin letters,
-such as pinyin. An IME that composes in another script (Japanese, Korean, Zhuyin) is
-not held: in an empty box each of its composition states shows as `ime-commit`.
+With an IME in an isolation browser, each IME key shows as `keydown Process`. The
+isolation browser can only relay the IME into text that already exists at the caret,
+so in an empty box the first word used to appear as raw letters. After ChatHub has
+seen IME input from an isolation browser once, it keeps one invisible zero-width
+character at the caret of a focused empty box (`ime-prime`) and removes it before any
+non-IME key or click (`ime-strip`), so it never reaches a sent message. While that
+character is present, the grey placeholder text is hidden. The first word typed into
+an empty box before ChatHub has seen such input can still appear as raw letters;
+delete it and type again.
 
 `plain` always shows the raw payload. An isolation thin client can deliver an IME
 commit (for example Microsoft Pinyin) with the text's UTF-8 bytes in `plain`, one
