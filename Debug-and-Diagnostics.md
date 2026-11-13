@@ -844,7 +844,15 @@ Key fields: `trust` (0 = synthetic event from an injector/isolation layer — it
 has no native default action), `cancel` (0 = `preventDefault` is a no-op),
 `plain` (the `dataTransfer` `text/plain` payload), `ranges` (the browser's
 target ranges, often bogus in isolated browsers), plus the plugin's routing
-decision (`controlled` / `native-fallback` / `guard` / `input suppressed`).
+decision (`controlled` / `native-fallback` / `guard` / `input suppressed` /
+`ime-hold` / `ime-commit` / `ime-flush`).
+
+With an IME in an isolation browser, each IME key shows as `keydown Process`. When
+the caret is not inside existing text (an empty box), the letters of the word being
+composed are held (`ime-hold`) and only the committed word is inserted
+(`ime-commit`). Text that still contains Latin letters when the composition ends,
+such as an English word committed with Enter, appears at the next key press or click
+(`ime-flush`).
 
 `plain` always shows the raw payload. An isolation thin client can deliver an IME
 commit (for example Microsoft Pinyin) with the text's UTF-8 bytes in `plain`, one
