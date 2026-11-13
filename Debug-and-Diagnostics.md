@@ -846,6 +846,14 @@ has no native default action), `cancel` (0 = `preventDefault` is a no-op),
 target ranges, often bogus in isolated browsers), plus the plugin's routing
 decision (`controlled` / `native-fallback` / `guard` / `input suppressed`).
 
+`plain` always shows the raw payload. An isolation thin client can deliver an IME
+commit (for example Microsoft Pinyin) with the text's UTF-8 bytes in `plain`, one
+byte per character, so `不知道` appears there as garbled Latin text (`plain="ä¸…"`)
+while the paired `input` line shows `data="不知道"`. This is expected: the editor
+decodes such a payload before inserting it, and the `command: replacement insert`
+line shows the text it inserted. Only synthetic events (`trust=0`) are decoded, and
+text that is not valid UTF-8 bytes, such as `café`, is inserted unchanged.
+
 Safe for production: it logs only input-event metadata and the suggestion
 payload the user is typing, renders only for users who opt in via the URL flag,
 and never sends data anywhere.
