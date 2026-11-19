@@ -853,8 +853,9 @@ so in an empty box the first word used to appear as raw letters. After ChatHub h
 seen IME input from an isolation browser once, it keeps one invisible zero-width
 character at the caret of a focused empty box (`ime-prime`) and removes it before a
 non-IME key or a click on the chat input (`ime-strip`), so it never reaches a sent
-message. The copy shortcut and a click elsewhere on the page leave it in an empty box,
-so text in the messages can be selected and copied. While that
+message. A copy shortcut (`Ctrl+C`, `Cmd+C` or `Ctrl+Insert`) and a click elsewhere on
+the page leave it in an empty box, so text in the messages can be selected and copied.
+While that
 character is present, the grey placeholder text is hidden. The first word typed into
 an empty box before ChatHub has seen such input can still appear as raw letters;
 delete it and type again.
