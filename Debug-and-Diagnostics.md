@@ -631,7 +631,8 @@ not compare the full topic to the vendor's advertised context window. It
 compares a client estimate of the **sliced request** (system role, tools,
 assistant memory, history summary, sliced messages, input) to
 `enabledAiModels[].contextWindowTokens` for the active **chat** model card
-(including user overrides; OpenAI-compatible cards are forced to 258k). The
+(including user overrides; OpenAI-compatible cards are forced to their
+built-in 1,050,000-token window). The
 80% high-watermark gate applies only to `token_threshold`. `message_count`
 (history overflow — also run **pre-send** before truncate on server-mode
 sends) and `manual` (**Compact now**) ignore
@@ -695,7 +696,7 @@ join generation-debug enqueue/execute records.
 - Filter one settle with `| where debug_event == 'dream_scheduler_settled' | project _time, status, reason, foldPath, overflowEnvelope, historyDate, maxEntries, keepCount, foldCount`
 - `dream_scheduler_settled` with `reason=enqueue_failed` — dispatcher could not enqueue the Graphile job (no worker execution; no `activityWindow*` dates); `markerKeyHash` on the settled event matches the preceding tick
 - Worker `dream_scheduler_settled` events (success, skip, or failure after enqueue) do not include `markerKeyHash`
-- `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card (especially OpenAI-compatible 258k)
+- `trigger=token_threshold` and `ratio>=0.8` but `maxTokens` much smaller than the vendor window — wrong or overridden model card
 - `memoryToken` or `historySummaryToken` dominating `totalToken` — memory/archives, not chat length
 - `watcher_armed.ratio` high then `planner_settled.reason=below_high_watermark` — RAG tokens on the watcher only
 

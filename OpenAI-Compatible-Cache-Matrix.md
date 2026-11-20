@@ -66,7 +66,7 @@ Use the repo-local `chathub-provider-probe` skill and dedicated probe environmen
 ```bash
 export PROBE_OPENAICOMPATIBLE_API_KEY='...'
 export PROBE_OPENAICOMPATIBLE_PROXY_URL='https://provider.example.com/v1'
-export PROBE_OPENAICOMPATIBLE_MODEL='gpt-5.5'
+export PROBE_OPENAICOMPATIBLE_MODEL='gpt-6.1-sol'
 ```
 
 Interactive cache detection must be round-bounded:
@@ -92,7 +92,8 @@ Rules:
 - Runtime-only fields are stripped before upstream request bodies are sent.
 - Built-in presets apply their verified Responses parameter behavior. `Custom` applies the expanded parameter matrix exactly, so unknown providers can be tested freely.
 - Responses `Session_id`-only mode must not force a body `prompt_cache_key`.
-- Cache keys are derived from stable prompt parts such as model, system/developer messages, first user message, reasoning effort, and tools.
+- The derived cache key covers the model, reasoning effort, tool choice and tools, and the system/developer messages. It does not cover the first user message, so conversations that share a model, effort, tools, and system prompt share one key, and a new conversation can reuse the cached system prompt and tools. The Chat and Responses routes derive different keys.
+- For `gpt-6.2-astra` on Chat Completions, ChatHub sends the system prompt as a `developer` message. GPT-6.2 places Responses top-level `instructions` after the conversation, where they are never cached, and a gateway that translates Chat Completions to Responses maps `system` messages there. A `developer` message stays at the start of the input and stays cacheable. On the Responses route ChatHub sends the system prompt as a leading `developer` input item. Official: [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
 
 ## Debugging Cache Misses
 
