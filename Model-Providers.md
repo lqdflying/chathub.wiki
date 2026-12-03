@@ -1,6 +1,6 @@
 # Model Providers
 
-ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek / Zhipu / Xiaomi MiMo), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
+ChatHub's documentation focuses on providers that match the extended model bank (GPT / Claude / Gemini / Kimi / MiniMax / DeepSeek / Zhipu / Xiaomi MiMo / StepFun), plus the two common self-hosted patterns: OpenAI-compatible gateways and Ollama.
 
 Knowledge Base embeddings are configured independently from these chat/LLM
 providers. ChatHub does not reuse a chat API key or selected chat model for
@@ -203,6 +203,41 @@ Brand mark: ChatHub vendors the official Xiaomi MiMo logo from `@lobehub/icons-s
 Cache telemetry is `usage.prompt_tokens_details.cached_tokens`. Use `DEBUG_MIMO_CACHE=1` on the **ChatHub container** (see the table below). Host `~/.bashrc` does not feed Docker. ChatHub does not invent cache request fields.
 
 If chat fails with **`400 Invalid request parameters`** on Token Plan while Settings connectivity check still passes, the check body is a short hello with no tools and no out-of-range sampling. Current builds whitelist the [official request body](https://mimo.mi.com/docs/en-US/api/chat/openai-api) only, clamp `temperature` to `[0, 1.5]` / `top_p` to `[0.01, 1.0]`, and omit native `web_search` on Token Plan hosts. Remaining 400s include temperature above 1.5 (`param=temperature must be within [0, 1.5]`), `{ type: web_search }` without the Xiaomi plugin, and JSON `null` for `frequency_penalty` / `presence_penalty` (empty `param`). The chat error should now include Xiaomi’s `error.param` text, not only `Param Incorrect`. Set `MIMO_API_KEY` / `MIMO_PROXY_URL` on the container, use a `tp-...` key with `https://token-plan-cn.xiaomimimo.com/v1` (or your cluster host from the Token Plan page), and do not mix pay-as-you-go `sk-...` keys with the Token Plan base URL ([error codes](https://mimo.mi.com/docs/en-US/api/guidance/error-codes)).
+
+## StepFun
+
+```env
+STEPFUN_API_KEY=...
+# Optional custom HTTP endpoint (international Step Plan default):
+# STEPFUN_PROXY_URL=https://api.stepfun.ai/step_plan/v1
+# International pay-as-you-go keys use a different path:
+# STEPFUN_PROXY_URL=https://api.stepfun.ai/v1
+# China platform (pay-as-you-go, or /step_plan/v1 for Step Plan):
+# STEPFUN_PROXY_URL=https://api.stepfun.com/v1
+# Optional troubleshooting:
+# DEBUG_STEPFUN_CHAT_COMPLETION=1
+```
+
+StepFun is a first-class OpenAI Chat Completions provider (`id: stepfun`). The default base URL is `https://api.stepfun.ai/step_plan/v1`, the international [Step Plan](https://platform.stepfun.ai/docs/en/step-plan/overview) subscription path. Auth is `Authorization: Bearer $STEPFUN_API_KEY`. Settings → Provider can override the base URL. `STEPFUN_PROXY_URL` is the server fallback.
+
+A key works on one platform and one product. Create international keys at [platform.stepfun.ai](https://platform.stepfun.ai/interface-key) and China keys at [platform.stepfun.com](https://platform.stepfun.com/interface-key). A Step Plan key works only on the `step_plan` path: `https://api.stepfun.ai/step_plan/v1` (China: `https://api.stepfun.com/step_plan/v1`). A pay-as-you-go key needs the base URL `https://api.stepfun.ai/v1` (China: `https://api.stepfun.com/v1`).
+
+Built-in card:
+
+- `step-5`: flagship reasoning model. Text, image, and video input, 1,024,000-token context, 64,000 max output, function calling, JSON Schema structured output.
+
+Pricing in the model bank uses the international USD rates: $1.00 input, $0.10 cached input, and $2.70 output per 1M tokens ([pricing](https://platform.stepfun.ai/docs/en/guides/pricing/details)). China CNY rates are on the [China price page](https://platform.stepfun.com/docs/zh/guides/pricing/details). Step Plan calls draw plan Credits instead.
+
+StepFun documents `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`) for `step-5` ([Step 5](https://platform.stepfun.ai/docs/en/guides/models/step-5)). ChatHub has no gear option for StepFun and sends no `reasoning_effort`, so the StepFun default effort applies.
+
+`step-5` has no built-in web search. StepFun's `web_search` tool is not available on it ([tool calling](https://platform.stepfun.ai/docs/en/api-reference/tool-call)). Search uses ChatHub web browsing or MCP search through function calling.
+
+**Fetch models** reads `/v1/models` and keeps the chat models, for example `step-5-preview` and `step-3.7-flash`. It drops the `stepaudio-*` audio models and `dr-search-api`.
+
+Troubleshooting:
+
+- `402 quota_exceeded` on Connectivity Check with a Step Plan key: the base URL is a pay-as-you-go `/v1` path. Clear it, or set it to `https://api.stepfun.ai/step_plan/v1`.
+- `401 Incorrect API key provided`: the key belongs to the other platform. An international key fails on `api.stepfun.com`.
 
 ## OpenAI-compatible (fixed GPT gateway)
 

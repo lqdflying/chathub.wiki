@@ -32,6 +32,8 @@ services:
       # DEEPSEEK_API_KEY=...
       # MIMO_API_KEY=...
       # MIMO_PROXY_URL=https://api.xiaomimimo.com/v1
+      # STEPFUN_API_KEY=...
+      # STEPFUN_PROXY_URL=https://api.stepfun.ai/step_plan/v1
       # OpenAI-compatible gateway:
       # OPENAICOMPATIBLE_API_KEY=...
       # OPENAICOMPATIBLE_PROXY_URL=https://your-host/v1
@@ -243,6 +245,7 @@ The container refuses to start without at least one of these configured.
 | MiniMax              | `MINIMAX_API_KEY`                                                                                          |
 | DeepSeek             | `DEEPSEEK_API_KEY`                                                                                         |
 | Xiaomi MiMo          | `MIMO_API_KEY` + optional `MIMO_PROXY_URL`                                                                 |
+| StepFun              | `STEPFUN_API_KEY` + optional `STEPFUN_PROXY_URL`                                                           |
 | OpenAI-compatible    | `OPENAICOMPATIBLE_API_KEY` + `OPENAICOMPATIBLE_PROXY_URL`                                                  |
 | Anthropic-compatible | `ANTHROPICCOMPATIBLE_API_KEY` + `ANTHROPICCOMPATIBLE_PROXY_URL` + optional `ANTHROPICCOMPATIBLE_AUTH_MODE` |
 | Ollama               | auto-discovered (set `ENABLED_OLLAMA=0` to disable)                                                        |
