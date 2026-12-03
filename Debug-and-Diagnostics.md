@@ -944,6 +944,7 @@ DEBUG_MOONSHOT_CACHE=1
 DEBUG_DEEPSEEK_CACHE=1
 DEBUG_MINIMAX_CACHE=1
 DEBUG_MIMO_CACHE=1
+DEBUG_STEPFUN_CACHE=1
 DEBUG_ANTHROPIC_CACHE=1
 DEBUG_ANTHROPICCOMPATIBLE_CACHE=1
 DEBUG_GOOGLE_CACHE=1
@@ -999,6 +1000,13 @@ TTL; short conversations may never reach that threshold. Use
 `requestHash` means the prefix is drifting; a stable `requestHash` with
 `cachedTokens: 0` points at the provider (TTL, shard/warmup, or sub-threshold
 prefix).
+
+StepFun also caches the prompt prefix automatically and reports hits in
+`usage.prompt_tokens_details.cached_tokens`. ChatHub skips the same volatile
+system-prompt placeholders for `stepfun` and does not send earlier assistant
+reasoning back, because StepFun bills replayed reasoning as uncached input. Use
+`DEBUG_STEPFUN_CACHE=1` and compare each request's `cachedTokens` with the
+previous request's `inputTokens`: in a tool loop the two should be roughly equal.
 
 ### GLM through a custom gateway: intermittent 400s (`thinking` / `reasoning_effort` / `tool_stream`)
 

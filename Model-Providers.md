@@ -215,6 +215,7 @@ STEPFUN_API_KEY=...
 # China platform (pay-as-you-go, or /step_plan/v1 for Step Plan):
 # STEPFUN_PROXY_URL=https://api.stepfun.com/v1
 # Optional troubleshooting:
+# DEBUG_STEPFUN_CACHE=1
 # DEBUG_STEPFUN_CHAT_COMPLETION=1
 ```
 
@@ -229,6 +230,8 @@ Built-in card:
 Pricing in the model bank uses the international USD rates: $1.00 input, $0.10 cached input, and $2.70 output per 1M tokens ([pricing](https://platform.stepfun.ai/docs/en/guides/pricing/details)). China CNY rates are on the [China price page](https://platform.stepfun.com/docs/zh/guides/pricing/details). Step Plan calls draw plan Credits instead.
 
 StepFun documents `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`) for `step-5` ([reasoning models](https://platform.stepfun.ai/docs/en/guides/developer/reasoning)). The gear icon next to the model picker shows a **Reasoning intensity (Step)** slider with those five values, and ChatHub sends the chosen value as `reasoning_effort`. With no saved choice it sends `xhigh`. StepFun's own default recommendation is `medium`. Other StepFun models, including fetched ones, have no gear option. See [Model Extension Options](Model-Extension-Options).
+
+StepFun caches the prompt prefix automatically once a request exceeds 256 tokens ([prompt caching](https://platform.stepfun.ai/docs/en/guides/developer/prompt-cache)). ChatHub reads the hit count from `usage.prompt_tokens_details.cached_tokens` and sends no cache field. Two rules keep the prefix stable for this provider. ChatHub does not send earlier assistant reasoning back, because StepFun bills replayed reasoning as uncached input on every tool round. Time and random placeholders such as `{{datetime}}` stay unexpanded in system prompts, because a system prompt that changes per request never hits. Set `DEBUG_STEPFUN_CACHE=1` on the ChatHub container to log cached-token numbers (see the table below).
 
 `step-5` has no built-in web search. StepFun's `web_search` tool is not available on it ([tool calling](https://platform.stepfun.ai/docs/en/api-reference/tool-call)). Search uses ChatHub web browsing or MCP search through function calling.
 
@@ -321,6 +324,7 @@ from raw `DEBUG_*_CHAT_COMPLETION` and
 | Azure AI Inference        | `DEBUG_AZUREAI_CACHE=1`             | Explicitly `unobservable`; no counters are fabricated.                                                             |
 | Zhipu (GLM)               | `DEBUG_ZHIPU_CACHE=1`               | Implicit prefix caching; reads `usage.prompt_tokens_details.cached_tokens`; no request fields are sent.            |
 | Xiaomi MiMo               | `DEBUG_MIMO_CACHE=1`                | Reads `usage.prompt_tokens_details.cached_tokens`; no cache request fields are sent.                               |
+| StepFun                   | `DEBUG_STEPFUN_CACHE=1`             | Automatic prefix caching; reads `usage.prompt_tokens_details.cached_tokens`; no cache request fields are sent.     |
 
 These switches emit bounded `request`, `usage`, `usage_missing`, and
 `terminal_error` JSON. They require `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`
