@@ -228,7 +228,7 @@ Built-in card:
 
 Pricing in the model bank uses the international USD rates: $1.00 input, $0.10 cached input, and $2.70 output per 1M tokens ([pricing](https://platform.stepfun.ai/docs/en/guides/pricing/details)). China CNY rates are on the [China price page](https://platform.stepfun.com/docs/zh/guides/pricing/details). Step Plan calls draw plan Credits instead.
 
-StepFun documents `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`) for `step-5` ([reasoning models](https://platform.stepfun.ai/docs/en/guides/developer/reasoning)). The gear icon next to the model picker shows a **Reasoning intensity (Step)** slider with those five values, and ChatHub sends the chosen value as `reasoning_effort`. With no saved choice it sends `medium`, StepFun's default recommendation. Other StepFun models, including fetched ones, have no gear option. See [Model Extension Options](Model-Extension-Options).
+StepFun documents `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`) for `step-5` ([reasoning models](https://platform.stepfun.ai/docs/en/guides/developer/reasoning)). The gear icon next to the model picker shows a **Reasoning intensity (Step)** slider with those five values, and ChatHub sends the chosen value as `reasoning_effort`. With no saved choice it sends `xhigh`. StepFun's own default recommendation is `medium`. Other StepFun models, including fetched ones, have no gear option. See [Model Extension Options](Model-Extension-Options).
 
 `step-5` has no built-in web search. StepFun's `web_search` tool is not available on it ([tool calling](https://platform.stepfun.ai/docs/en/api-reference/tool-call)). Search uses ChatHub web browsing or MCP search through function calling.
 
