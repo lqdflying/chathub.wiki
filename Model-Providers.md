@@ -29,9 +29,9 @@ On a phone or tablet, Settings → AI Service Provider opens the provider list, 
 
 ## Balance & usage
 
-Settings → a built-in provider shows a **Balance & usage** card under the API key form for DeepSeek, Moonshot, Zhipu, MiniMax, OpenAI, Anthropic, and xAI. OpenAI-compatible, Anthropic-compatible, and custom providers do not show it.
+Settings → a built-in provider shows a **Balance & usage** card under the API key form for DeepSeek, Moonshot, Zhipu, MiniMax, StepFun, OpenAI, Anthropic, and xAI. OpenAI-compatible, Anthropic-compatible, and custom providers do not show it.
 
-DeepSeek and Moonshot show account balance from the chat API key on that page. Zhipu and MiniMax show coding-plan quota from that same key, and the card is marked unofficial. A key with no plan quota says so instead of showing a balance. Moonshot on `api.kimi.com` reads Kimi Code quota and is also marked unofficial.
+DeepSeek and Moonshot show account balance from the chat API key on that page. Zhipu and MiniMax show coding-plan quota from that same key, and the card is marked unofficial. StepFun shows the Step Plan name and this month's remaining Credits from that same key. A key with no plan quota or no Step Plan says so instead of showing a balance. Moonshot on `api.kimi.com` reads Kimi Code quota and is also marked unofficial.
 
 OpenAI and Anthropic do not use the chat API key for this card. Paste an admin key on the card to see this month's spend. Anthropic also shows the last 7 days of tokens, the prompt cache hit rate, and an estimate of what caching saved. There is no remaining-credit figure. On the first day of the UTC month, Anthropic has no closed day in that month yet, so the card shows $0.00 instead of an error. xAI uses a management key and shows prepaid balance. A team-scoped management key can leave Team ID empty. An organization-scoped key needs the Team ID before the key is saved. The admin key is stored encrypted on the server and is not sent back to the browser.
 
@@ -227,7 +227,7 @@ Built-in card:
 
 - `step-5`: flagship reasoning model. Text, image, and video input, 1,024,000-token context, 64,000 max output, function calling, JSON Schema structured output.
 
-Pricing in the model bank uses the international USD rates: $1.00 input, $0.10 cached input, and $2.70 output per 1M tokens ([pricing](https://platform.stepfun.ai/docs/en/guides/pricing/details)). China CNY rates are on the [China price page](https://platform.stepfun.com/docs/zh/guides/pricing/details). Step Plan calls draw plan Credits instead.
+Pricing in the model bank uses the international USD rates: $1.00 input, $0.10 cached input, and $2.70 output per 1M tokens ([pricing](https://platform.stepfun.ai/docs/en/guides/pricing/details)). China CNY rates are on the [China price page](https://platform.stepfun.com/docs/zh/guides/pricing/details). Step Plan calls draw plan Credits instead. The [Balance & usage](#balance--usage) card on Settings → StepFun shows the Credits left this month, read with the same Step Plan key.
 
 StepFun documents `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`) for `step-5` ([reasoning models](https://platform.stepfun.ai/docs/en/guides/developer/reasoning)). The gear icon next to the model picker shows a **Reasoning intensity (Step)** slider with those five values, and ChatHub sends the chosen value as `reasoning_effort`. With no saved choice it sends `xhigh`. StepFun's own default recommendation is `medium`. Other StepFun models, including fetched ones, have no gear option. See [Model Extension Options](Model-Extension-Options).
 

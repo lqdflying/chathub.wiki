@@ -70,7 +70,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **OpenAI-compatible prompt cache** — provider-settings matrix. [Details](OpenAI-Compatible-Cache-Matrix)
 - **ChatGPT / Codex subscription** — per-user Sign in with ChatGPT on Settings → OpenAI. [Details](ChatGPT-Codex-Subscription)
 - **xAI / Grok** — Console API key plus Settings-only SuperGrok device login and weekly meters. [Details](xAI-Grok)
-- **Balance & usage** — Settings card for DeepSeek, Moonshot, Zhipu, MiniMax, OpenAI, Anthropic, and xAI. [Details](Model-Providers#balance--usage)
+- **Balance & usage** — Settings card for DeepSeek, Moonshot, Zhipu, MiniMax, StepFun, OpenAI, Anthropic, and xAI. [Details](Model-Providers#balance--usage)
 
 #### Ops
 
