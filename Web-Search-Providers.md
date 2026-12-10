@@ -56,6 +56,7 @@ A search with no results and a failed request are not billed. ChatHub does not s
 - **Filters**: DeepSeek uses the time-range filter. Category and engine selections are not sent, and ChatHub does not repeat an empty search with those selections.
 - **Crawl URLs**: DeepSeek accepts HTTP or HTTPS URLs with a host, no embedded username or password, and at most 8,192 characters. ChatHub rejects other crawl URLs before sending them.
 - **Timeouts**: Search requests time out after 30 seconds. Page fetches time out after 10 seconds.
+- **Chat display**: Server-executed tool calls show one success or failure line. Full results stay on the server for the model and are not sent to the browser. Browser-run tools such as DALL·E keep their artifact UI.
 - **Rate limits**: DeepSeek allows 100 searches and 25 fetches per second for each account. Requests above that fail with HTTP 429.
 
 Source: [DeepSeek Search & Fetch guide](https://api-docs.deepseek.com/guides/search).
