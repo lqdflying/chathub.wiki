@@ -4,6 +4,8 @@ The **Sandbox** builtin (identifier `lobe-sandbox`, formerly Code Interpreter) g
 
 The model can run shell commands (including background servers and long jobs), git, Node.js, and Python, and it can read, write, edit, list, and export files. The working directory is `/tmp/workspace`. Files, installs, and background processes carry over between calls in that conversation. Python variables do not. Graphile runs these calls after you close the tab. Enabling Sandbox does not force the turn onto the browser.
 
+Server-run Sandbox calls show one success or failure line in chat. stdout, stderr, and file results stay on the server for the model. Ask the model for a summary or an export link when you need the output.
+
 Leave the server unset if you do not need it. ChatHub still boots. A Sandbox call then returns a configuration error and the model continues.
 
 Setup below is a single-host Docker deployment with `runc`. Kata is optional and untested. Full procedure for the image, the server, and ChatHub's env follows. Maintainer notes live in the repository under `openwiki/architecture/sandbox.md`.
@@ -18,9 +20,9 @@ Setup below is a single-host Docker deployment with `runc`. Kata is optional and
 | `getJobResult` | Status, output, and links to the files kept from `outputDir`. Works after the sandbox is gone. |
 | `listJobs` | Jobs started in this conversation with this sandbox, newest first. |
 | `cancelJob` | Stop a running job. Output and files produced so far are kept. |
-| `runPython` | Python in a new process. The old API name is `python`. Files it creates or changes appear in the chat: top-level files first, then files in subdirectories when they all fit in `SANDBOX_MAX_FILE_COUNT`. Otherwise the model is told which subdirectory files to export. Hidden folders, `__pycache__`, `node_modules`, `site-packages`, and `venv` are not checked. |
+| `runPython` | Python in a new process. The old API name is `python`. Files it creates or changes stay in the sandbox for the model; ask it to export or link them. Top-level files are checked first, then files in subdirectories when they all fit in `SANDBOX_MAX_FILE_COUNT`. Otherwise the model is told which subdirectory files to export. Hidden folders, `__pycache__`, `node_modules`, `site-packages`, and `venv` are not checked. |
 | `readFile` / `writeFile` / `editFile` / `listFiles` | Files in the sandbox. Relative paths start at `/tmp/workspace`. An absolute path is inside the container, not on the ChatHub host. |
-| `exportFile` | Copy sandbox files into the chat so the user can open them. One call exports up to `SANDBOX_MAX_FILE_COUNT` files. |
+| `exportFile` | Copy sandbox files into ChatHub storage and return links the model can share. One call exports up to `SANDBOX_MAX_FILE_COUNT` files. |
 
 `packages` on `runPython` does not install anything. Use `runCommand` with `pip` or `npm`, or add the package to the image. An install lasts only while that sandbox lives.
 
