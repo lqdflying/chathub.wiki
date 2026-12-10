@@ -14,7 +14,7 @@ SEARCH_PROVIDERS=deepseek
 ```
 
 - `SEARCH_PROVIDERS` uses its first entry only.
-- The key is the same server `DEEPSEEK_API_KEY` that DeepSeek chat uses. A comma-separated key pool works. A key saved in **Settings → DeepSeek** is not used for search.
+- The key is the same server `DEEPSEEK_API_KEY` that DeepSeek chat uses. A comma-separated key pool works for Search and Fetch; each request selects one key using `API_KEY_SELECT_MODE`. A key saved in **Settings → DeepSeek** is not used for search.
 - Requests go to `https://api.deepseek.com`. `DEEPSEEK_PROXY_URL` does not change that.
 
 ## Use DeepSeek to read pages
@@ -53,6 +53,9 @@ A search with no results and a failed request are not billed. ChatHub does not s
 
 - **Time range**: a day, week, month, or year filter is sent as an `after:` date in the query.
 - **Long queries**: DeepSeek accepts at most 128 characters, so ChatHub cuts a longer query to fit.
+- **Filters**: DeepSeek uses the time-range filter. Category and engine selections are not sent, and ChatHub does not repeat an empty search with those selections.
+- **Crawl URLs**: DeepSeek accepts HTTP or HTTPS URLs with a host, no embedded username or password, and at most 8,192 characters. ChatHub rejects other crawl URLs before sending them.
+- **Timeouts**: Search requests time out after 30 seconds. Page fetches time out after 10 seconds.
 - **Rate limits**: DeepSeek allows 100 searches and 25 fetches per second for each account. Requests above that fail with HTTP 429.
 
 Source: [DeepSeek Search & Fetch guide](https://api-docs.deepseek.com/guides/search).
