@@ -301,61 +301,11 @@ Settings, so changing your image model there also changes what the chat tool
 uses. It never sends a reference image, so the chat tool always performs a fresh
 text-to-image generation.
 
-- Generation runs **in the background the same way the Image workspace does**:
-  the chat polls for the finished image instead of holding a request open, so
-  slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work
-  reliably even behind proxies or CDNs, and the finished image is stored
-  durably on the server before it appears in the chat.
-- Each image remembers its background task, and the task id is saved with the
-  message **before** the generation request is even sent — so navigating away,
-  reloading, or closing the tab mid-generation cannot orphan a task that was
-  already submitted. Opening that conversation again picks a **running or
-  finished** task back up: a finished image is filled in and a still-running
-  one resumes waiting. If Stop happened after the task id was saved but
-  **before** the paid create ran, remount and reload do **not** start that
-  generation automatically — the tile shows that it was stopped and waits for
-  **Retry**. ChatHub records the stopped task in this browser immediately, then
-  writes a cancelled placeholder for that unpaid id on the server as soon as
-  you press Stop — it does not wait for the rest of the conversation to finish
-  cancelling — so another device opening the same conversation also will not
-  auto-start, including when the conversation save is interrupted. Already-
-  stopped image tiles are not sent again, so a long image-heavy topic still
-  records the unpaid ones. If the server never receives that Stop (the tab is
-  offline) **and** this browser cannot store the stop id (storage blocked or
-  full), a later reopen can still treat the unpaid id as crash recovery; press
-  **Retry** only if you still want that image. A later image that you started
-  after Stop, then lost to a tab crash before the provider request, still
-  resumes on reload. **Retry** reuses an existing successful
-  or still-running task; a new (paid) generation is only started when you press
-  Retry after Stop, or
-  when the server itself reports the previous task failed. If Image tiles
-  already show a generic server error (`PRECONDITION_FAILED`) from an earlier
-  build, press **Retry** — that resubmits the same unpaid id and does not
-  double-bill a task that never started. One deliberate
-  exception: conversations brought in from a backup or import do not restart
-  image generations on their own — such an image shows a short "could not be
-  verified" note and waits for you to press **Retry**, so restoring old chats
-  can never silently start new paid generations.
+- Generation runs on the server as an async task. The conversation worker creates and waits for it, so closing the browser does not stop the chat turn. Slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work reliably behind proxies or CDNs, and the finished image is stored durably before it appears in the chat.
+- Each image remembers its background task, and the task id is saved with the message **before** the generation request is sent. Reopening the conversation adopts a finished file or resumes waiting for a running task. If the server crashes after the provider call starts, ChatHub does not automatically charge for another attempt; the tile shows that the outcome is unknown and waits for **Retry**.
 - If no image model is enabled, the tool shows a clear "no image model" message
   instead of generating.
-- If one image fails, its card shows the error with a **Retry** button that
-  regenerates only the failed image — successful images are kept and not
-  re-generated.
-
-If Prompt cards appear and you switch topics, generation should keep going in
-that tab — leaving a topic is not Stop. Open or return to the topic once so a
-Prompt-only card can attach a finished file or join a still-running Retry;
-after that, switching topics does not stop the in-tab poll. Keep the **browser
-tab** open if you want the card to attach as soon as the file is ready.
-Closing the tab stops that wait, not the submitted server task: generation
-still finishes and is stored in [Artifacts](Artifacts), and reopening the
-topic adopts the durable file. If
-the topic still shows only the Prompt text after the files appear
-in Artifacts, upgrade to a current ChatHub image — each chat card should pick
-up **its** finished file without generating again, including after you reopen
-the topic. Several prompts in one tool call are not matched by Artifacts list
-order. If a card is still Prompt-only on that image, press **Retry**. If iPhone/Safari
-shows `Load failed` during Deep Thinking **before** any cards appear, send again
-— that is a WebKit abort, not a stuck tile.
+- If one image fails, its card shows the error with a **Retry** button. Retry runs in the same durable worker and regenerates only failed or cancelled items; successful images are kept and are not generated again.
+- The browser only renders the persisted image tiles and compact status. It does not receive the model-facing tool body and does not poll or restart server-owned generation.
 Operators diagnosing either case should enable `CHATHUB_GENERATION_DEBUG=1`
 (see [Debug and Diagnostics](Debug-and-Diagnostics)), not `CHATHUB_IMAGE_DEBUG`.
