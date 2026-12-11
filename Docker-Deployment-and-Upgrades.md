@@ -25,6 +25,9 @@ services:
       # INTERNAL_APP_URL=http://127.0.0.1:3210
       # LLM API keys:
       # OPENAI_API_KEY=...
+      # Managed OpenAI Image (fixed gpt-image-2 catalog, server-only key):
+      # OPENAIIMAGE_API_KEY=...
+      # OPENAIIMAGE_PROXY_URL=https://api.openai.com/v1
       # ANTHROPIC_API_KEY=...
       # MOONSHOT_API_KEY=...
       # MOONSHOT_PROXY_URL=https://your-moonshot-compatible-host/v1
@@ -239,6 +242,7 @@ The container refuses to start without at least one of these configured.
 | Provider             | Env                                                                                                        |
 | -------------------- | ---------------------------------------------------------------------------------------------------------- |
 | OpenAI (GPT)         | `OPENAI_API_KEY`                                                                                           |
+| OpenAI Image        | `OPENAIIMAGE_API_KEY` + optional `OPENAIIMAGE_PROXY_URL` (default `https://api.openai.com/v1`)             |
 | Anthropic (Claude)   | `ANTHROPIC_API_KEY`                                                                                        |
 | Google (Gemini)      | `GOOGLE_API_KEY`                                                                                           |
 | Moonshot (Kimi)      | `MOONSHOT_API_KEY` + optional `MOONSHOT_PROXY_URL`                                                         |

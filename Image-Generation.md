@@ -44,6 +44,14 @@ the form on mobile and desktop instead of staying over other settings.
 There is no separate **Image** destination in application Settings. Choose the
 count directly with **Number of Images** in the Image workspace.
 
+## OpenAI Image setup and upgrade
+
+Set `OPENAIIMAGE_API_KEY` in the container environment and recreate ChatHub. Optionally set `OPENAIIMAGE_PROXY_URL`; it defaults to `https://api.openai.com/v1`. OpenAI Image is managed by the operator: users cannot enter a key or base URL, and browser-supplied values are ignored. It has one fixed model, `gpt-image-2`, selected through **Image Settings**. Native OpenAI remains the default Image provider.
+
+Saved or submitted `openaicompatible` / `gpt-image-2` selections normalize to exactly `openaiimage` / `gpt-image-2`. No other provider/model pair is rewritten. OpenAI Image never falls back to `OPENAI_API_KEY` or `OPENAICOMPATIBLE_*` credentials. If the managed provider is unavailable, the client uses its normal fallback and restores the remembered choice when it becomes available. Server-side requests and chat-image snapshots fail clearly instead.
+
+Historical generation records are not rewritten. Mutable preferences normalize when read; historical **Regenerate**, **Reuse Settings**, and chat **Retry** resolve the legacy tuple to OpenAI Image when resubmitted. If `OPENAIIMAGE_API_KEY` is missing, server validation fails before creating a workspace generation batch or chat-image task.
+
 For signed-in users, ChatHub remembers the selected provider, model, image
 count, and any supported Size option and syncs them to the account, so the same
 settings follow the user across devices (for example, desktop browser and an
@@ -155,12 +163,11 @@ Models that accept reference images expose add, change, upload-more, and delete
 controls in Image Settings. The same controls are keyboard accessible and
 remain visible on coarse-pointer devices.
 
-GPT Image 2 reference editing through an OpenAI-compatible provider uses the
-model's built-in high-fidelity input handling; ChatHub omits the unsupported
-`input_fidelity` request option so reference edits are not rejected for that
-field. When a compatible Images API returns base64 output as PNG, JPEG, or
-WebP, ChatHub labels the result with the matching format before storing or
-displaying it.
+GPT Image 2 reference editing through OpenAI Image uses the model's built-in
+high-fidelity input handling; ChatHub omits the unsupported `input_fidelity`
+request option so reference edits are not rejected for that field. When the
+Images API returns base64 output as PNG, JPEG, or WebP, ChatHub labels the result
+with the matching format before storing or displaying it.
 
 When a stored image appears in a chat after messages are refreshed, ChatHub
 tries to replace each authenticated `/webapi/files/...` URL with a provider-
@@ -170,7 +177,7 @@ to fetch the unchanged proxy URL. Generated image output follows a stricter
 path and succeeds only after ChatHub can fetch or decode, transform, and store
 the provider result.
 
-OpenAI-compatible image usage keeps all reported totals and explicit zeroes.
+OpenAI Image generation keeps all reported totals and explicit zeroes.
 If the provider reports image-input tokens but omits text-input tokens, ChatHub
 derives text input as total input minus image input (never below zero) to avoid
 double charging. If the modality breakdown is unavailable, ChatHub leaves it
@@ -179,9 +186,8 @@ completed image.
 
 ## GPT Image 2 sizes
 
-The OpenAI-compatible **GPT Image 2** model has a dedicated Size control. This
-does not change the size options shown by native OpenAI models or other image
-providers.
+OpenAI Image's **GPT Image 2** model has a dedicated Size control. This does not
+change the size options shown by native OpenAI models or other image providers.
 
 - **Auto:** lets the provider choose the size.
 - **Standard:** `1024x1024`, `1536x1024`, and `1024x1536`.
@@ -202,24 +208,26 @@ Custom dimensions must meet every rule below:
 
 Sizes above 3,686,400 total pixels show an experimental warning. The 2K presets
 are exactly at the reliable boundary and do not show the warning; both 4K
-presets do. Experimental sizes are still selectable, but a compatible gateway
-may impose additional limits or take longer to process them.
+presets do. Experimental sizes are still selectable, but the OpenAI Image
+endpoint may impose additional limits or take longer to process them.
 
 Valid Custom sizes are remembered in the same way as preset Size choices:
 signed-in users sync them with their account, and guests keep them in the
 current browser. If a remembered Custom size becomes invalid after a model
 configuration change, ChatHub returns GPT Image 2 to **Auto**. Generation and
 reference editing send the exact confirmed `WIDTHxHEIGHT` value to the
-compatible Images API.
+OpenAI Images API.
 
 ## Retry behavior
 
 When one or more images in a batch fail, use **Regenerate** to retry only those
-failed outputs immediately with the original provider, model, prompt, reference
-images, and runtime settings. Successful images stay in the original batch. The
-action does not appear when every image succeeded. ChatHub refreshes access to
-stored reference images when the retry is submitted, so a batch can be
-regenerated after the Image page has remained open for a long time.
+failed outputs immediately with the original prompt, reference images, and
+runtime settings. Historical `openaicompatible` / `gpt-image-2` batches resolve
+to `openaiimage` / `gpt-image-2`; all other provider/model selections stay
+unchanged. Successful images stay in the original batch. The action does not
+appear when every image succeeded. ChatHub refreshes access to stored reference
+images when the retry is submitted, so a batch can be regenerated after the
+Image page has remained open for a long time.
 
 **Regenerate** appears before **Reuse Settings**:
 
@@ -250,8 +258,10 @@ image. The failed **Regenerate** notification shows the recovery workflow: use
 **Reuse Settings**, remove and add the reference image again, then submit a new
 generation.
 
-If a batch reports an invalid provider API key, correct the credentials and
-select **Confirm**. That recovery screen uses the same regeneration operation;
+If a batch reports an invalid provider API key, correct the credential source.
+Providers with editable credentials use Settings, then **Confirm**. OpenAI
+Image requires correcting `OPENAIIMAGE_API_KEY` and recreating the container,
+then retrying. That recovery screen uses the same regeneration operation;
 because the batch contains only failures, ChatHub replaces the whole failed
 batch after the new submission is accepted.
 
@@ -263,18 +273,18 @@ batch after the new submission is accepted.
 | Generate is disabled | Enter a prompt containing at least one non-whitespace character and confirm an image provider/model is enabled. |
 | Image Settings shows "Unable to load Image Settings" | Check the network connection and select **Retry**. On mobile, leave the bottom drawer open while retry runs. If **Sign in again** appears, ChatHub detected an account mismatch, cleared loaded account data and credentials, blocked account refreshes and settings changes, and cancelled work owned by the invalid session; use that command instead of retrying. |
 | Number of Images covers another setting while scrolling | Update to a current ChatHub image. The control should be the final normal-flow item and scroll with the complete settings form. |
-| Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. |
+| Generation could not start | Reopen Image Settings and verify the provider, model, credentials, and supported parameters. For OpenAI Image, set `OPENAIIMAGE_API_KEY` in the container environment and recreate ChatHub; no task is created while the managed key is missing. |
 | GPT Image 2 Custom size cannot be confirmed | Check that both edges are multiples of 16, no edge exceeds 3840, the aspect ratio is at most 3:1, and the total pixel count is within the displayed limits. |
-| GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the compatible provider accepts the larger request. |
+| GPT Image 2 shows an experimental warning | The selected size exceeds 3,686,400 total pixels. Choose a Standard or 2K preset for the reliable range, or continue only if the OpenAI Image endpoint accepts the larger request. |
 | A saved GPT Image 2 Custom size returned to Auto | The saved value no longer satisfies the active model contract. Re-enter a valid Custom size or choose a preset. |
-| Invalid API key | Update that provider's API key, then select **Confirm** to regenerate the failed batch. |
+| Invalid API key | For providers with editable credentials, correct the API key in Settings, then select **Confirm** to regenerate the failed batch. OpenAI Image is env-only: correct `OPENAIIMAGE_API_KEY`, recreate the container, then retry. |
 | Some images in a batch failed | Select **Regenerate** to retry only failed outputs and preserve successful images. Use **Reuse Settings** instead when you want to edit the original configuration first. |
 | Regenerate says a stored reference format is ambiguous | The batch predates reference-format tracking. Use **Reuse Settings**, remove and add the reference image again, then submit a new generation. ChatHub leaves the original results unchanged. |
 | Regenerate reports that cleanup failed | The replacement was accepted, but some old failed records may remain. Refresh the Image Topic to reconcile the batch; successful originals are preserved. |
 | Reference image cannot upload | Verify the file type/size and object-storage configuration, then retry. |
 | A new mobile Image Topic stays untitled or generation continues only in the background | Upgrade to a current ChatHub image and reopen **Image** once. Current versions register the permanent topic before title generation and keep its queued tiles active without opening **Image Topics**. |
 | An Image Topic title displays with surrounding `**` markers | Upgrade to a current ChatHub image. New titles are normalized before saving, and historical Markdown-wrapped titles are displayed as plain text. |
-| Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some OpenAI-compatible providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
+| Image succeeds after an intermittent `input_tokens_details` error | Upgrade to a current ChatHub image. Some image providers intermittently omit optional usage breakdowns; current versions preserve the generated image and available totals instead of failing telemetry conversion. |
 | `Maximum call stack size exceeded` after the provider completed | Upgrade to a current ChatHub image. Older versions could fail while parsing a large inline base64 result after the provider had generated it successfully; changing provider settings does not address this local post-processing error. |
 | Prompt cards in chat, pictures only in Artifacts | Upgrade to a current ChatHub image. Current versions keep the file id on the chat tile when a later message refresh is stale and attach the saved Artifacts file for **that prompt**. If **Retry** is still running, leave the topic open in this tab until the picture appears. A topic with several prompts does **not** assign Artifacts pictures by gallery or list order. If a card is still only Prompt text after that image, press **Retry**. |
 | Unexpected token '<' or HTML response in server logs | Enable `CHATHUB_IMAGE_DEBUG=1`, recreate the container, submit one image, and check for `chathub-image-debug` dispatch/response events. |

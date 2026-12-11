@@ -29,7 +29,7 @@ On a phone or tablet, Settings → AI Service Provider opens the provider list, 
 
 ## Balance & usage
 
-Settings → a built-in provider shows a **Balance & usage** card under the API key form for DeepSeek, Moonshot, Zhipu, MiniMax, StepFun, OpenAI, Anthropic, and xAI. OpenAI-compatible, Anthropic-compatible, and custom providers do not show it.
+Settings → a built-in provider shows a **Balance & usage** card under the API key form for DeepSeek, Moonshot, Zhipu, MiniMax, StepFun, OpenAI, Anthropic, and xAI. OpenAI Image, OpenAI-compatible, Anthropic-compatible, and custom providers do not show it.
 
 DeepSeek and Moonshot show account balance from the chat API key on that page. Zhipu and MiniMax show coding-plan quota from that same key, and the card is marked unofficial. StepFun shows the Step Plan name and this month's remaining Credits from that same key. A key with no plan quota or no Step Plan says so instead of showing a balance. Moonshot on `api.kimi.com` reads Kimi Code quota and is also marked unofficial.
 
@@ -53,6 +53,17 @@ GPT-6.2 Astra reasoning effort is `low` / `medium` / `high` / `xhigh` / `max` (u
 
 You can also sign in with ChatGPT on this page to pay **chat** from a Plus/Pro Codex quota. ChatGPT must allow device-code login first. The API key fields stay. After sign-in the card shows 5-hour and weekly remaining when ChatGPT reports those windows. Images, speech, embeddings, Knowledge Base, and group-supervisor structured calls still use a Platform key. Procedure and limits: [ChatGPT Codex Subscription](ChatGPT-Codex-Subscription).
 
+## OpenAI Image
+
+```env
+OPENAIIMAGE_API_KEY=sk-...
+# Optional custom Images API base URL:
+# OPENAIIMAGE_PROXY_URL=https://api.openai.com/v1
+```
+
+OpenAI Image (`openaiimage`) is a managed image provider with the fixed catalog `gpt-image-2`. Setting `OPENAIIMAGE_API_KEY` enables it; `OPENAIIMAGE_PROXY_URL` defaults to `https://api.openai.com/v1`. The catalog cannot be edited or fetched, and Connectivity Check is unavailable.
+
+Credentials are server-only. Users cannot enter an API key or base URL for this provider, and browser-supplied values are ignored. Requests never fall back to `OPENAI_API_KEY` or `OPENAICOMPATIBLE_*`. Select **OpenAI Image** in Image Settings after configuring the container environment. Native OpenAI remains the default Image provider.
 
 ## Anthropic (Claude)
 
@@ -244,7 +255,7 @@ Troubleshooting:
 
 ## OpenAI-compatible (fixed GPT gateway)
 
-Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT model list. The fixed chat cards are `gpt-6.2-astra`, then `gpt-6.1-sol`; `gpt-image-2` remains the image card. Compatible chat cards use OpenAI's official 1,050,000-token context window and 128,000 maximum output, with text and image input, function calling, structured output, and Chat Completions plus Responses support.
+Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT chat catalog. The fixed chat cards are `gpt-6.2-astra`, then `gpt-6.1-sol`. Compatible chat cards use OpenAI's official 1,050,000-token context window and 128,000 maximum output, with text and image input, function calling, structured output, and Chat Completions plus Responses support. This provider is chat-only; use [OpenAI Image](#openai-image) for managed `gpt-image-2` generation.
 
 The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. `gpt-6.1-sol` is the connection-check model. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
