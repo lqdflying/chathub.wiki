@@ -6,15 +6,16 @@ feature is enabled.
 
 The Image workspace already backgrounds jobs through `async_tasks`. That is
 separate from [background conversation generation](Background-Conversation-Generation).
-If a **chat** model would call an image tool (DALL·E and similar), ChatHub
-defers the whole conversation turn to the connected browser instead of faking a
-server image result.
+When durable generation is enabled and the image provider has server-reachable
+credentials, the chat Image tool runs on the Graphile worker. The whole turn
+falls back to the connected browser when durable generation is disabled, image
+credentials are browser-only, or Kagi, non-HTTP MCP, or unknown plugins are
+enabled. ChatHub never fakes a server image result.
 
-Stay on that chat until the Image tool cards appear. After the cards are
-there, switching topics does **not** Stop generation: the pictures still land
-on the original topic while this tab stays open. Leaving during Deep Thinking
-on iPhone/Safari can abort the stream (`Load failed`) before any cards appear;
-send again if that happens.
+For a browser-fallback turn, stay on the chat until the Image tool cards appear.
+After the cards are there, switching topics does **not** Stop generation while
+this tab stays open. Leaving during Deep Thinking on iPhone/Safari can abort the
+stream (`Load failed`) before any cards appear; send again if that happens.
 
 ## Open Image
 
@@ -301,11 +302,10 @@ Settings, so changing your image model there also changes what the chat tool
 uses. It never sends a reference image, so the chat tool always performs a fresh
 text-to-image generation.
 
-- Generation runs on the server as an async task. The conversation worker creates and waits for it, so closing the browser does not stop the chat turn. Slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work reliably behind proxies or CDNs, and the finished image is stored durably before it appears in the chat.
-- Each image remembers its background task, and the task id is saved with the message **before** the generation request is sent. Reopening the conversation adopts a finished file or resumes waiting for a running task. If the server crashes after the provider call starts, ChatHub does not automatically charge for another attempt; the tile shows that the outcome is unknown and waits for **Retry**.
-- If no image model is enabled, the tool shows a clear "no image model" message
-  instead of generating.
-- If one image fails, its card shows the error with a **Retry** button. Retry runs in the same durable worker and regenerates only failed or cancelled items; successful images are kept and are not generated again.
-- The browser only renders the persisted image tiles and compact status. It does not receive the model-facing tool body and does not poll or restart server-owned generation.
+- On the durable worker path, generation runs as an async task. The conversation worker creates and waits for it, so closing the browser does not stop the chat turn. Slow models (for example 4K GPT Image 2 renders that take 30–60 seconds) work reliably behind proxies or CDNs, and the finished image is stored durably before it appears in the chat.
+- Each image remembers its background task, and the task id is saved with the message **before** the generation request is sent. Reopening the conversation adopts a finished file or resumes waiting for a running task. If the task does not settle before its deadline, the tile shows a timeout/error. ChatHub does not automatically start another provider attempt; press **Retry** to start a new attempt.
+- If no usable image model is enabled, or image preparation fails, the tool shows a localized generation error and the send continues. It does not fail the send or fall back to the browser.
+- If one image fails or is cancelled, its card shows the error with a **Retry** button. Retry regenerates only failed or cancelled items; successful images are kept and are not generated again.
+- On the durable worker path, the browser only renders the persisted image tiles and compact status. It does not receive the model-facing tool body and does not poll or restart server-owned generation. A browser-fallback turn keeps its tool loop in the tab and polls the server task.
 Operators diagnosing either case should enable `CHATHUB_GENERATION_DEBUG=1`
 (see [Debug and Diagnostics](Debug-and-Diagnostics)), not `CHATHUB_IMAGE_DEBUG`.

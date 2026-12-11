@@ -92,9 +92,10 @@ on the left is not a trigger. Older messages without those times stay tokens-onl
 
 ## What stays on the connected browser
 
-- Image-generation **chat tools** (DALL·E and similar), non-HTTP MCP, and
-  unknown plugins. ChatHub does not fake a server result for those; it runs
-  them in the tab instead.
+- Chat Image tools (`lobe-image-designer`) when durable generation is disabled
+  or the image provider has no server-reachable credentials. Kagi, non-HTTP MCP,
+  and unknown plugins also stay on the tab; ChatHub does not fake a server result
+  for them.
 - The Image **workspace** already has its own `async_tasks` background path.
   That is unrelated to this conversation worker.
 - TTS on the worker is metadata-only. Spoken audio persist stays client-side.
@@ -105,8 +106,9 @@ on the left is not a trigger. Older messages without those times stay tokens-onl
 
 Switching to another **topic or chat/session** on PC, tapping **Back** on
 mobile (inbox), or hiding the tab does **not** call Stop. A server job keeps
-running. When a turn stays on the browser (Kagi, DALL·E chat tools, non-HTTP
-MCP), that **same tab** also keeps going after you switch away — tools finish
+running. When a turn stays on the browser (durable-disabled sends, Image tools
+without server-reachable credentials, Kagi, non-HTTP MCP, or unknown plugins),
+that **same tab** also keeps going after you switch away — tools finish
 and the model summary starts without you coming back first. Closing the PWA
 or killing the tab still stops a browser-only turn. When you return, ChatHub
 reattaches a server job or refreshes the finished messages. You should see
@@ -124,17 +126,20 @@ tool-round limit** appears only when the 32-round ceiling is used up, on the
 tool bubble, not on that written outcome. A short “I’ll continue” reply with
 no tool call is a finished answer, not a planning state.
 
-Background continuation requires a **server job**. These plugins cannot run on
-Graphile and force the connected tab for the **whole turn**:
+Background continuation requires a **server job**. These conditions force the
+connected tab for the **whole turn**:
 
+- Durable generation is disabled.
+- A chat Image tool's provider has no server-reachable credentials.
 - Kagi search (`kagi`)
-- DALL·E and similar image-generation **chat tools**
 - Non-HTTP MCP
+- Unknown plugins
 
 Enabling Sandbox does **not** force that fallback. OpenSandbox runs the call
 even after you close the tab. Closing the tab mid-turn still interrupts
 a leftover **browser** stream (Safari may surface this as `Load failed`) for
-tools that really need the tab (DALL·E, Kagi, non-HTTP MCP). ChatHub treats
+tools that really need the tab (Image tools without server-reachable
+credentials, Kagi, non-HTTP MCP, or unknown plugins). ChatHub treats
 that as an interrupt: partial text is kept, and an empty `...` placeholder is
 removed instead of becoming a pink unknown-error box. Do not retry that stream
 just because the tab became visible again.
@@ -252,7 +257,7 @@ container after changing these switches; no image rebuild is required.
 | `DEBUG_<PROVIDER>_CACHE=1` | Worker `runtime.chat` now attaches the same cache diagnostic context as `/webapi/chat`. Requires `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`. |
 | `CHATHUB_KNOWLEDGE_DEBUG=1` / `verbose` | Worker RAG inject emits retrieval / vector-search / prompt-injection records. Embedding still logs from `RagEmbeddingService`. |
 | `CHATHUB_IMAGE_DEBUG=1` / `verbose` | Image **workspace** (`/image`) `async_tasks` only. Chat Image tool (`lobe-image-designer`) tile create/persist/attach is **not** this stream — use `CHATHUB_GENERATION_DEBUG`. |
-| `CHATHUB_GENERATION_DEBUG=1` | Structured send/worker events (`chathub-generation-debug`). A search-only send with Sandbox enabled should `enqueue_persisted`, not `enqueue_rejected` / `lobe-sandbox`. When the model calls a Sandbox API, look for `sandbox_run_settled` (not `browser_tool_stubbed`). A leftover iOS tab stream death is `fetch_stream_interrupted` (`errorKind=webkit_load_failed`), not `UnknownChatFetchError`. Worker DALL·E stubs emit `browser_tool_stubbed`. Continue fetches emit `exec_runtime_settled(kind=continue)`. `send_rpc_settled.deferReason` stays a readable label. Leaving a background topic and returning shows `deferred_lane_left` then `deferred_lane_resumed` on the same send span. After MCP/tools finish, `tool_loop_continue` means the model started the summary; `tool_loop_continue_skipped` names why it did not. Off-screen RAG, builtin search, persist, and chat Image tiles emit `invalidate_preserved`, `rag_retrieve_settled`, `builtin_tool_settled`, `message_persist_skipped`, and `chat_image_*` on that span (hashed ids and counts only). Empty-title retries appear as `execute_retrying`, not eight unstructured throws. |
+| `CHATHUB_GENERATION_DEBUG=1` | Structured send/worker events (`chathub-generation-debug`). A search-only send with Sandbox enabled should `enqueue_persisted`, not `enqueue_rejected` / `lobe-sandbox`. When the model calls a Sandbox API, look for `sandbox_run_settled` (not `browser_tool_stubbed`). A leftover iOS tab stream death is `fetch_stream_interrupted` (`errorKind=webkit_load_failed`), not `UnknownChatFetchError`. Worker Image steps emit `chat_image_step_started` / `chat_image_step_settled` on the persisted send span; `chat_image_task_created` / `chat_image_task_rejected` belong to the browser Image route. Continue fetches emit `exec_runtime_settled(kind=continue)`. `send_rpc_settled.deferReason` stays a readable label. Leaving a background topic and returning shows `deferred_lane_left` then `deferred_lane_resumed` on the same send span. After MCP/tools finish, `tool_loop_continue` means the model started the summary; `tool_loop_continue_skipped` names why it did not. Off-screen RAG, builtin search, persist, and browser-fallback chat Image tiles emit `invalidate_preserved`, `rag_retrieve_settled`, `builtin_tool_settled`, `message_persist_skipped`, and `chat_image_*` on that span (hashed ids and counts only). Empty-title retries appear as `execute_retrying`, not eight unstructured throws. |
 | `DEBUG_*_CHAT_COMPLETION=1` | Provider factories read the env at call time, including worker chat. Unsafe: may include prompts. |
 
 See [Debug and Diagnostics](Debug-and-Diagnostics) for the full catalog.

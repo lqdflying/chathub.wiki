@@ -61,11 +61,12 @@ traffic. Those remain `DEBUG_OPENAI_*` and `DEBUG_OPENAICOMPATIBLE_*`.
 
 ## Background generation: enqueue noise vs worker death
 
-tRPC `UNPROCESSABLE_CONTENT` lines that mention `"kagi"`, `"lobe-artifacts"`,
-DALL·E, or non-HTTP MCP are **expected deferrals**. The server refuses to
-enqueue that turn because those tools cannot run on Graphile; the connected
-tab handles it instead. They are not a sign that the worker is down. Enabling
-Sandbox (`lobe-sandbox`) is **not** a deferral — see
+tRPC `UNPROCESSABLE_CONTENT` lines for Kagi, non-HTTP MCP, or unknown plugins are
+**expected deferrals**: those tools cannot run on Graphile, so the connected tab
+handles the whole turn. A chat Image tool defers with `fetch_on_client` only when
+its provider has no server-reachable credentials. Durable-disabled sends take
+the browser path without that deferral. None of these means the worker is down.
+Enabling Sandbox (`lobe-sandbox`) is **not** a deferral — see
 [Sandbox (OpenSandbox)](Code-Interpreter-with-OpenSandbox).
 See [Background Conversation Generation](Background-Conversation-Generation).
 
@@ -318,9 +319,9 @@ The core event chain includes `submission_accepted`, `batch_persisted`,
 `provider_call_started`, `provider_call_settled`, `transform_settled`,
 `upload_settled`, and `task_status_settled`.
 
-This switch is the **Image workspace** (`/image`) path. Chat Image tool tiles
-in a conversation (`lobe-image-designer`) emit `chat_image_*` events on
-`CHATHUB_GENERATION_DEBUG` instead.
+This switch is the **Image workspace** (`/image`) path. Browser-fallback Chat
+Image tool tiles in a conversation (`lobe-image-designer`) emit `chat_image_*`
+events on `CHATHUB_GENERATION_DEBUG` instead.
 
 Safe records may include counts, dimensions, provider/model/task/batch hashes,
 HTTP status, media type, body classification, elapsed time, outcome, and
@@ -495,7 +496,7 @@ Key events:
 | `deferred_lane_resumed`   | client | Return to a browser-fallback topic (`resume_tools` / `resume_model` / `finalize` / `still_producing` / `loading_flat`). `still_producing` includes `chatLoading` / `toolsCalling` / `streamActive` / `pendingModelContinue` |
 | `tool_loop_continue` / `tool_loop_continue_skipped` | client | After MCP/tools settle, whether the model started the follow-up (`reason=no_resumable_tool` / `batch_gated` / `not_alive` / … plus outcome counts) |
 | `builtin_tool_settled` | client | A builtin (web search, Sandbox, DALL·E, …) finished. Uses the tool's conversation + deferred `spanId`, not the topic you clicked (`visible=false` after leave is OK) |
-| `chat_image_run_started` / `chat_image_item_settled` / `chat_image_run_settled` | client | Chat Image tool tiles on the same send `spanId` (`toolName=lobe-image-designer`). `visible=false` after leave is OK. Run `outcome`: `ok` / `partial` / `failed` / `no_origin` / `already_done` / `no_model` / `persist_unproven` / `not_current`. Item `outcome`: `attached` / `failed` / `not_current` / `persist_unproven` / `skipped`. Stop-marker persist failure: `kind=stop_mark` `outcome=persist_failed` plus the hashed assistant/message id and `spanId` (`gd_…`) of the affected tile — never raw task/message/prompt ids. Counts and hashes only — never prompts. |
+| `chat_image_run_started` / `chat_image_item_settled` / `chat_image_run_settled` | client | Browser-fallback Chat Image tool tiles on the same send `spanId` (`toolName=lobe-image-designer`). `visible=false` after leave is OK. Run `outcome`: `ok` / `partial` / `failed` / `no_origin` / `already_done` / `no_model` / `persist_unproven` / `not_current`. Item `outcome`: `attached` / `failed` / `not_current` / `persist_unproven` / `skipped`. Stop-marker persist failure: `kind=stop_mark` `outcome=persist_failed` plus the hashed assistant/message id and `spanId` (`gd_…`) of the affected tile — never raw task/message/prompt ids. Counts and hashes only — never prompts. |
 | `invalidate_preserved` | client | Topic/session switch kept vs aborted in-flight plugin / RAG / search / chat-loading ids (counts only) |
 | `rag_retrieve_settled` | client | Knowledge Base retrieve finished: `ok` / `empty` / `hard_cancelled` / `error` plus `chunkCount` |
 | `message_persist_skipped` | client | A message write returned before persisting (`hard_cancelled` = Stop; `not_visible` should be rare) |
@@ -522,8 +523,8 @@ Key events:
 | `sandbox_run_started` / `sandbox_run_settled` | server | Sandbox run on OpenSandbox (`provider` `opensandbox`, counts, `httpStatus`, `exitCode`, `outcome`; never code/stdout/filenames) |
 | `sandbox_collect_failed` | server | OpenSandbox output download failed, including a body past the size cap. Stdout and stderr are still returned; files for that run are empty |
 | `sandbox_cleanup_failed` | server | OpenSandbox sandbox delete failed. The server TTL still reaps it |
-| `browser_tool_stubbed`    | server | DALL·E (and similar) still cannot run on Graphile; CI uses `sandbox_run_*` instead |
-| `chat_image_task_created` / `chat_image_task_rejected` | server | Chat Image billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated` / `unproven` / `stopped` / `conflict`). `unproven` is a UUID that does not derive from this request's principal aliases (`user:<raw>` / mapped `user:<userId>` / `local` / `anonymous` / `guest`) plus message/index/attempt. `scopeKind` on create is `canonical` / `mapped` / `local` / `anonymous` / `guest`; on `unproven` it is `none`. `stopped` is only a `ChatImageTaskCancelled` placeholder — a duplicate create against a generic provider/task error is `created` (`idempotent`) and does not dispatch. Hashed message/task ids only. |
+| `chat_image_step_started` / `chat_image_step_settled` | server | Durable worker Image step on the persisted send `spanId`. Settlement includes `outcome=ok` / `partial` / `failed` / `cancelled` and item counts; hashed ids only, never prompts. |
+| `chat_image_task_created` / `chat_image_task_rejected` | server | Browser Image-route billable insert (`inserted` / `idempotent`) or refused create (`uncorrelated` / `unproven` / `stopped` / `conflict`). `unproven` is a UUID that does not derive from this request's principal aliases (`user:<raw>` / mapped `user:<userId>` / `local` / `anonymous` / `guest`) plus message/index/attempt. `scopeKind` on create is `canonical` / `mapped` / `local` / `anonymous` / `guest`; on `unproven` it is `none`. `stopped` is only a `ChatImageTaskCancelled` placeholder — a duplicate create against a generic provider/task error is `created` (`idempotent`) and does not dispatch. Hashed message/task ids only. |
 
 A healthy durable send shows, in order and sharing one `spanId`:
 `send_started` → `send_rpc_settled(outcome=ok)` → `durable_attach` →
@@ -573,11 +574,11 @@ Notes:
   `rag_retrieve_settled(outcome=hard_cancelled)` is Stop,
   not leave. `message_persist_skipped(reason=not_visible)` after leave is the
   persist-context regression; `hard_cancelled` is Stop.
-- Chat Image tool tiles: on the same `spanId`, a turn that actually started
+- Browser-fallback Chat Image tool tiles: on the same `spanId`, a turn that actually started
   generating should show `chat_image_run_started`, then
   `chat_image_item_settled(outcome=attached)` per tile and
   `chat_image_run_settled(outcome=ok)` (`visible=false` after you switch
-  topics is expected). Server `chat_image_task_created(outcome=inserted)` is
+  topics is expected). Browser Image-route server `chat_image_task_created(outcome=inserted)` is
   the billable insert. Live creates copy the send `spanId` (`gd_…`) onto the
   unresolved tile so a remount or reload can still join `chat_image_task_created`
   after the in-memory deferred lane is gone. Filter with
