@@ -39,7 +39,7 @@ Product story and deploy example: [repository README](https://github.com/lqdflyi
 - **Search** — find topics by title or message text across the account, and paste a topic id or URL so a later chat can use that topic as background. [Details](Search)
 - **Context Export** — capture the context prepared for the next model request. [Details](Context-Export)
 - **Memory and context compaction** — assistant presets, auto-compact, manual compact, daily note, archives, assistant memory. [Details](Memory-and-Context-Compaction)
-- **Chat Instruction** — standing user instruction applied across chats for that account
+- **Chat Instruction** — standing user instruction applied across chats for that account; ChatHub prepends shared operational rules for tool schemas, verification, untrusted content, and authorized side effects
 - **Input Markdown rendering** — enable or disable live composer formatting in **Settings → Common → Chat Appearance**
 
 #### Knowledge

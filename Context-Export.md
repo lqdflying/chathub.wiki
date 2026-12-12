@@ -58,7 +58,7 @@ after this boundary and are intentionally excluded.
 **Estimated context allocation** is a local token estimate captured when the
 request is armed. Categories appear only when they apply:
 
-- **Chat Instruction**: the global instruction applied to user-facing chats.
+- **Chat Instruction**: shared operational rules plus the global instruction applied to user-facing chats.
 - **Role Settings**: instructions for the selected assistant.
 - **Group Orchestration**: instructions used to coordinate a group.
 - **Plugin Settings**: enabled tool definitions and related context.
