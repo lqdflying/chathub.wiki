@@ -25,6 +25,12 @@ ChatHub has no env flag, admin toggle, or CLI login. Only this Settings button s
 
 While a Codex session is connected, ChatHub does not silently send OpenAI **chat** to the Platform API. Temporary token-refresh failures (429/5xx) keep the session and do not bill Platform. If the access token is still valid, that chat continues on Codex. If it has already expired, that chat fails instead of using the API key. Confirmed `invalid_grant` / reused refresh tokens disconnect and the next chat can use the API key. Browser request mode is forced off so refresh tokens never leave the server. Group supervisors keep using the Platform key for structured `generateObject` decisions.
 
+## Web search
+
+On a supported OpenAI model, select **Smart Online Search** and turn on **Use the model's built-in search engine**. ChatHub offers OpenAI's [web search](https://developers.openai.com/api/docs/guides/tools-web-search) alongside your enabled tools. The model decides when to search.
+
+To test it, ask the model to use only OpenAI web search to find a recent announcement and cite the source. Turn off **Use the model's built-in search engine** to use ChatHub's web browsing instead.
+
 ## Usage meters
 
 The same Settings card shows **5-hour** and **weekly** remaining as labeled bars when the ChatGPT account has those Codex windows. Plus is the usual case. ChatHub reads the official Codex usage snapshot (`GET /backend-api/wham/usage`) with your stored ChatGPT token and shows leftover percent plus the reset time, the same numbers Codex CLI `/status` uses.
