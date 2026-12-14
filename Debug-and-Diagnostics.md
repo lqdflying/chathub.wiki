@@ -203,6 +203,8 @@ An unrecognized value is treated as off with a one-line startup warning, so a ty
 
 Each batch emits `tool_batch_started`, one `tool_completion_reported` per call, and `tool_batch_settled`. Records include synthetic `batchId`/`continuationId`, call-set and per-call hashes, expected/result/failure counts, runtime type, terminal outcome, timing, and bounded result shape. Terminal outcomes are `completed`, `failed`, `cancelled`, `skipped`, `persistence_failed`, and `handed_off`. No prompts, arguments, result content, secrets, or full request/response bodies are logged.
 
+When an MCP server rejects a call (for example, `-32602` for invalid parameters), `tool_completion_reported` shows `outcome: failed` and `tool_batch_settled` increments `failureCount`. The model can read the error and issue a corrected call. A later success counts separately.
+
 Provider-native OpenAI web search, Moonshot `$web_search`, Anthropic server tools, and Google grounding are `delegated`/`handed_off`, not completed ChatHub tools. ChatHub's own web-browsing tool remains `builtin`. Diagnostic reporting is best-effort and fire-and-forget, so it cannot delay the next model turn.
 
 Each isolated MCP request inherits its per-call `diagnosticId` in
