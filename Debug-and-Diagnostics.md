@@ -18,7 +18,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
 | **Topic compaction / memory dream** | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose` | Why topic compaction ran or skipped, estimated token parts, the context-window number used, and why the scheduled memory dream ran or skipped (`dream_scheduler_tick` / `dream_scheduler_settled`) | Yes |
-| **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Structured device-login, refresh, credential overlay, and `chatgpt.com/backend-api/codex` HTTP/SSE outcomes (status, media type, SSE event count, stream lifecycle). No tokens, device codes, emails, or prompts. | Yes |
+| **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Device login, refresh, credential overlay, HTTP and stream outcomes, request size, first text timing, native search actions and reasoning token counts. Excludes credentials, device codes, emails and prompts. | Yes |
 | **SuperGrok OAuth** | `CHATHUB_XAI_OAUTH_DEBUG=1` | Structured xAI device-login, refresh, overlay, and billing-fetch outcomes. No tokens, device codes, emails, or prompts. | Yes |
 | **Background conversation generation** | `[conversation-generation]` logs; `DISABLE_CONVERSATION_WORKER=1` | Worker enqueue, heartbeat, sweep, and cancel. The same process still honors `CHATHUB_TOOLS_DEBUG`, `CHATHUB_KNOWLEDGE_DEBUG`, and `DEBUG_*_CACHE` on worker model/tool/RAG calls. Image `async_tasks` debug is separate. See [Background Conversation Generation](Background-Conversation-Generation). | Yes |
 | **Model Runtime**                  | `DEBUG=lobe-model-runtime:*`                  | Prompts + responses                                                        | No                   |
@@ -56,6 +56,24 @@ frames.
 
 This flag does not dump Platform Chat Completions or OpenAI-compatible
 traffic. Those remain `DEBUG_OPENAI_*` and `DEBUG_OPENAICOMPATIBLE_*`.
+
+### Diagnose slow web searches
+
+For ChatGPT sign-in, enable `CHATHUB_OPENAI_CODEX_DEBUG=1` and
+`DEBUG_OPENAI_CACHE=1`. Match chat and cache events by `requestHash` when
+available. Use `CHATHUB_TOOLS_DEBUG=1` for ChatHub's built-in search.
+
+| Event | What to check |
+| --- | --- |
+| `chat_request_started` | `webSearchEnabled` says whether ChatHub offered native search. `requestBytes` measures the outgoing JSON body in UTF-8 bytes. |
+| `chat_stream_settled` | `webSearchCallCount` counts completed native calls. `searchCount`, `openPageCount` and `findInPageCount` break down actions when OpenAI supplies details. |
+| `chat_stream_settled` | `firstTextMs` measures time from request start to the first nonblank text delta at the server. `reasoningTokens` is the provider's reasoning count. Either field can be absent. |
+| `builtin_search_settled` | `operation` identifies `webSearch` or `crawlPages`. `durationMs` includes retries. `resultCount` and `resultBytes` describe the results array before formatting or truncation. An `ok` operation may include individual page errors. |
+
+Compare `requestBytes` with `usage.totalInputTokens` across turns. A stable
+request size alongside a spike in reported input tokens is a reason to check
+native search activity. The counts alone cannot attribute tokens to a search.
+These events omit queries, URLs and result content.
 
 ---
 
