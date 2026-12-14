@@ -965,6 +965,11 @@ on the request. Match the usage event by `requestHash`. Divide
 `usage.inputCachedTokens` by `usage.totalInputTokens` for the cached share
 of that request. A missing counter is unknown.
 
+For GPT-6.3 Astra with ChatGPT sign-in, ChatHub puts reusable instructions
+at the start of the conversation so they qualify for [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
+Compare consecutive requests in the same topic with the same tools. A large
+new message can lower the percentage even when the cached token count grows.
+
 Records include trusted provider/runtime family, API and stream mode,
 server-derived cache-policy booleans, input/tool counts, deployment-keyed
 request/response/model correlations, continuation metadata, normalized cache
