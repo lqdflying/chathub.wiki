@@ -633,7 +633,7 @@ compares a client estimate of the **sliced request** (system role, tools,
 assistant memory, history summary, sliced messages, input) to
 `enabledAiModels[].contextWindowTokens` for the active **chat** model card
 (including user overrides; OpenAI-compatible cards are forced to their
-built-in 1,050,000-token window). The
+built-in window of 872,000 tokens for GPT-6.3 Astra and 1,050,000 for GPT-6.2 Astra and GPT-6.1 Sol). The
 80% high-watermark gate applies only to `token_threshold`. `message_count`
 (history overflow — also run **pre-send** before truncate on server-mode
 sends) and `manual` (**Compact now**) ignore

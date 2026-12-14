@@ -45,7 +45,7 @@ The check runs on the ChatHub server. A user's endpoint that points at a private
 OPENAI_API_KEY=sk-...
 ```
 
-Built-in cards are 2026 GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Astra (`gpt-6.2-astra`), GPT-6 Astra (`gpt-6-astra`), GPT-6.1 Sol (`gpt-6.1-sol`), GPT-5.2+ / 5.4 / 5.5 / GPT-5.6 (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), plus `gpt-image-2` (current Images API), `gpt-image-1.5` (until 1 Dec 2026), `gpt-audio-1.5`, `gpt-realtime-1.5` / `gpt-realtime-2.1`, and `gpt-transcribe`. Chat default is `gpt-5.6-sol`. Connectivity Check uses `gpt-5.6-luna`. Pre-2026 chat/image ids (GPT-4o, GPT-5.0/5.1, DALL·E, `gpt-image-1`, Whisper) are not in the picker; a saved agent id still goes to OpenAI.
+Built-in cards are 2026 GPT-6.3 Astra (`gpt-6.3-astra`), GPT-6.2 Astra (`gpt-6.2-astra`), GPT-6 Astra (`gpt-6-astra`), GPT-6.1 Sol (`gpt-6.1-sol`), GPT-5.2+ / 5.4 / 5.5 / GPT-5.6 (`gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`), plus `gpt-image-2` (current Images API), `gpt-image-1.5` (until 1 Dec 2026), `gpt-audio-1.5`, `gpt-realtime-1.5` / `gpt-realtime-2.1`, and `gpt-transcribe`. GPT-6.3 Astra defaults to 872,000 context tokens for both API key and ChatGPT / Codex sign-in. Saved OpenAI context windows take precedence. Chat default is `gpt-5.6-sol`. Connectivity Check uses `gpt-5.6-luna`. Pre-2026 chat/image ids (GPT-4o, GPT-5.0/5.1, DALL·E, `gpt-image-1`, Whisper) are not in the picker; a saved agent id still goes to OpenAI.
 
 **Utility exceptions** (still official APIs with no 2026 replacement): embeddings `text-embedding-3-small` (Knowledge Base default) and `text-embedding-3-large`; TTS `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`.
 
@@ -255,7 +255,7 @@ Troubleshooting:
 
 ## OpenAI-compatible (fixed GPT gateway)
 
-Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT chat catalog. The fixed chat cards are `gpt-6.3-astra`, `gpt-6.2-astra`, then `gpt-6.1-sol`. Compatible chat cards use OpenAI's official 1,050,000-token context window and 128,000 maximum output, with text and image input, function calling, structured output, and Chat Completions plus Responses support. This provider is chat-only; use [OpenAI Image](#openai-image) for managed `gpt-image-2` generation.
+Use an OpenAI-style HTTP API that can serve ChatHub's fixed compatible GPT chat catalog. The fixed chat cards are `gpt-6.3-astra`, `gpt-6.2-astra`, then `gpt-6.1-sol`. ChatHub uses an 872,000-token window for GPT-6.3 Astra and 1,050,000 tokens for the other two models. All three allow up to 128,000 output tokens, with text and image input, function calling, structured output, and Chat Completions plus Responses support. This provider is chat-only; use [OpenAI Image](#openai-image) for managed `gpt-image-2` generation.
 
 The UI does not allow adding/fetching arbitrary model IDs for this provider; configured database models are filtered to known built-in IDs. `gpt-6.1-sol` is the connection-check model. The "Use the model's built-in search engine" toggle is available in the search panel -- when OFF (default), ChatHub uses its own web-browsing tools; when ON, search params are sent to the gateway.
 
