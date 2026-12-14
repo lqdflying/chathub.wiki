@@ -959,6 +959,12 @@ These switches emit compact `request`, `usage`, `usage_missing`, and
 `[model-cache-debug:<event>]`; OpenAI-compatible keeps
 `[openai-compatible-cache-debug:<event>]` for existing Axiom queries.
 
+`DEBUG_OPENAI_CACHE=1` covers both Platform and ChatGPT / Codex OAuth chat.
+For OAuth, check `cachePolicy.promptCacheKey` and `cachePolicy.sessionAffinity`
+on the request. Match the usage event by `requestHash`. Divide
+`usage.inputCachedTokens` by `usage.totalInputTokens` for the cached share
+of that request. A missing counter is unknown.
+
 Records include trusted provider/runtime family, API and stream mode,
 server-derived cache-policy booleans, input/tool counts, deployment-keyed
 request/response/model correlations, continuation metadata, normalized cache

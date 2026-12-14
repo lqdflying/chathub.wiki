@@ -324,7 +324,7 @@ from raw `DEBUG_*_CHAT_COMPLETION` and
 
 | Provider path             | Cache switch                        | Behavior                                                                                                           |
 | ------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| OpenAI                    | `DEBUG_OPENAI_CACHE=1`              | Supported usage telemetry; eligible GPT-5.6-or-later requests receive a server-derived trusted `prompt_cache_key`. |
+| OpenAI                    | `DEBUG_OPENAI_CACHE=1`              | Platform GPT-5.6+ and ChatGPT / Codex OAuth chat use a server-derived `prompt_cache_key` when available. |
 | Azure OpenAI              | `DEBUG_AZURE_CACHE=1`               | Supported usage telemetry and the same trusted-key strategy for eligible models.                                   |
 | OpenAI-compatible         | `DEBUG_OPENAICOMPATIBLE_CACHE=1`    | Existing provider cache matrix remains authoritative.                                                              |
 | Moonshot/Kimi             | `DEBUG_MOONSHOT_CACHE=1`            | Automatic provider cache observability only.                                                                       |
