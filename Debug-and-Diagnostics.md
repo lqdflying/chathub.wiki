@@ -638,17 +638,21 @@ A `draft` selection is local until the topic is saved. Look for
 cannot prove failure if the tab closed before the queue flushed.
 
 For model requests, find `skill_context` by `topicHash`. `selectedCount`
-counts checked skills in the catalog. `loadCount` counts current-turn load
-results. A lower `loadedCount` means a load failed, the selection changed,
-or the skill version no longer matched. A lower `includedCount` means a
-resolved tool result was absent from the prepared request.
+counts checked skills in the catalog. `loadCount` includes current-turn loads
+and automatic reloads after an approved update. A lower `loadedCount` means
+a load failed, the selection changed, or the skill version no longer matched.
+A lower `includedCount` means a resolved tool result was absent from the
+prepared request.
 
 For a proposed edit or creation, match `skill_approval` events by
 `proposalHash`. Identical drafts share this fingerprint. Use `messageHash` to
 distinguish their decisions. A `pending` proposal still needs a decision.
-`approved` and `rejected` confirm the saved decision. On `conflict`, check for a newer
-version, an existing name or an earlier decision before requesting a fresh
-proposal. These events contain fingerprints and outcomes without skill names,
+`approved` and `rejected` confirm the saved decision. `shouldContinue=true`
+means the last proposal of the latest turn was decided. Look for
+`tool_loop_continue` with `reason=skill_decision` in the originating topic.
+A `skill_followup_failed` reason means the decision was saved but the reply
+failed to start. On `conflict`, check for a newer version, an existing name
+or an earlier decision before requesting a fresh proposal. These events contain fingerprints and outcomes without skill names,
 descriptions or instructions.
 
 In Axiom, use this query to see the records for all four stages.

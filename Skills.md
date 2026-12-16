@@ -100,8 +100,14 @@ and removed lines. You can return to a pending proposal after a reload.
 - **Approve creation** adds the skill to Settings. Check it in the composer
   when you want to use it. An existing name cannot be overwritten.
 - **Approve update** changes the installed skill for all topics that use it.
-  The next turn uses the saved version.
+  The follow-up reads the saved instructions automatically while the skill
+  stays checked. Later turns load the latest instructions on demand.
 - **Reject** closes the proposal without changing your skills.
+
+After approval or rejection, the assistant replies in the same conversation.
+If a turn contains several proposals, it waits for the last decision. Acting on
+an older proposal leaves a newer turn alone. You can ask about a previous
+decision without repeating the edit request.
 
 If the skill changed while you were reviewing it, request a fresh proposal.
 The model cannot approve its own changes or uninstall a skill.
