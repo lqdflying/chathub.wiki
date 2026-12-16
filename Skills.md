@@ -2,9 +2,9 @@
 
 ChatHub skills are globally installed `SKILL.md` instruction bundles. Open
 Settings -> Skills to install, edit, or remove them. On desktop, select a skill
-from the left panel to see its description and source. On mobile, open Skills
-from the Settings menu and tap an installed skill to open its details. Internal
-content hashes are not shown in either layout.
+from the list on the left. The right pane shows its full description, source
+and read-only Markdown instructions. On mobile, tap a skill to open the same
+details. Long descriptions wrap in the detail view.
 
 Skills are enabled by default. Operators can hide the Skills settings and
 ChatInput picker with:
@@ -67,10 +67,10 @@ larger than 128 KiB are also reported as actionable install errors.
 
 ## Edit a skill
 
-Select an installed skill and use the pencil button. The identifier is fixed,
-while the description and Markdown instructions can be edited. Saving validates
-the same format and size limits used during installation, preserves the original
-source information, and refreshes the installed list.
+Select an installed skill and choose **Edit skill** (the pencil on mobile).
+You can edit the description and Markdown instructions. The identifier stays
+fixed. Saving checks the same format and size limits as installation,
+preserves the original source information, and refreshes the installed list.
 
 ## Choose skills for a topic
 
@@ -81,8 +81,9 @@ selection. Before a topic is saved, the selection stays in the current tab.
 
 Every turn includes only the checked skills' names and descriptions. Write
 each description to explain when the skill applies. A model with tool support
-uses `load_skill` to read matching instructions for the current turn. Models
-without tool support see only the descriptions. Typing `/reviewer` sends
+uses `load_skill` to read matching instructions for the current turn. If it
+requests the same version again, ChatHub includes one copy of the instructions.
+Models without tool support see only the descriptions. Typing `/reviewer` sends
 ordinary text.
 
 Uncheck a skill to hide it from the model in this topic. To remove it from

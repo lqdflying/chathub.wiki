@@ -630,7 +630,8 @@ the server record.
 | --- | --- |
 | `skill_selection_save` | Server `saved` confirms persistence. `failed` means the save did not return successfully. |
 | `skill_selection` | Browser `applied` confirms that the original topic's local selection matches the requested checkbox. `visible=false` is expected after navigation. |
-| `skill_selection` | `mismatch` or `missing_topic` after `saved` points to local state. `account_changed` means the browser discarded the response to protect the new account. |
+| `skill_selection` | `applied` with `topicCached=false` means the picker used the saved selection directly because the topic list did not include that topic. |
+| `skill_selection` | `mismatch` after `saved` points to local state. `account_changed` means the browser discarded the response to protect the new account. |
 
 A `draft` selection is local until the topic is saved. Look for
 `skill_selection_save` with `operation=create_topic` and a positive
@@ -639,10 +640,13 @@ cannot prove failure if the tab closed before the queue flushed.
 
 For model requests, find `skill_context` by `topicHash`. `selectedCount`
 counts checked skills in the catalog. `loadCount` includes current-turn loads
-and automatic reloads after an approved update. A lower `loadedCount` means
-a load failed, the selection changed, or the skill version no longer matched.
-A lower `includedCount` means a resolved tool result was absent from the
-prepared request.
+and automatic reloads after an approved update. `loadedCount` counts distinct
+resolved skills. `duplicateCount` counts repeated loads of the same version
+and is omitted when zero. For example, two loads with one duplicate and
+`includedCount=1` mean the request contains one copy. If the counts still
+differ after accounting for duplicates, check for a failed load, a selection
+change or a version mismatch. An `includedCount` below `loadedCount` means a
+resolved tool result was absent from the prepared request.
 
 For a proposed edit or creation, match `skill_approval` events by
 `proposalHash`. Identical drafts share this fingerprint. Use `messageHash` to
