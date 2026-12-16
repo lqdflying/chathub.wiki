@@ -9,9 +9,8 @@ ChatHub includes a dedicated utility workspace:
   tool drawer closes after a selection.
 
 Chat conversations also expose an Agent Skills picker beside the tool picker.
-Skills are user-installed instruction bundles; the picker and hidden
-`load_skill` builtin use the same lazy-loading contract described in
-[Agent Skills](Skills).
+Use [Agent Skills](Skills) to choose which descriptions the model can see
+in a topic and review proposals to create or edit skills.
 
 ## Built-in Tools
 

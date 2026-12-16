@@ -15,7 +15,7 @@ FEATURE_FLAGS="-skills"
 
 Disabling the interface does not remove installed skills. Re-enable the flag to
 restore those controls. Hiding the Skills UI is unrelated to background
-conversation generation: activated skills still load on the server worker. See
+conversation generation: the server worker still uses saved selections. See
 [Background Conversation Generation](Background-Conversation-Generation).
 
 ## Install a skill
@@ -51,7 +51,7 @@ Instructions for the model...
 
 The installed record keeps an internal SHA-256 content hash. Reinstalling the
 same identifier replaces its metadata and body. Uninstall removes the user's
-copy and any pending composer selection for it.
+copy and its selections from all topics.
 
 If `SKILLS_INDEX_URL` is set on the server, entering at least two search
 characters also searches that JSON registry. A registry can be an array or an
@@ -72,30 +72,39 @@ while the description and Markdown instructions can be edited. Saving validates
 the same format and size limits used during installation, preserves the original
 source information, and refreshes the installed list.
 
-## Enable and activate
+## Choose skills for a topic
 
-An installed skill is not automatically active. Use the Sparkles button in the
-topic composer and check the globally installed skills that conversation should
-use. The same picker is available in desktop, mobile, single-assistant, and
-group chats.
+Open the Sparkles button in the desktop or mobile composer. Check up to 16
+installed skills. A saved topic keeps the same selection across replies,
+threads, reloads and devices. In a group chat, each member sees the same
+selection. Before a topic is saved, the selection stays in the current tab.
 
-Selections stay with that session, topic, and thread across messages and in-app
-navigation until manually unchecked. They reset after a browser reload or
-account change. Uninstalling a skill also removes it from saved in-memory
-selections.
+Every turn includes only the checked skills' names and descriptions. Write
+each description to explain when the skill applies. A model with tool support
+uses `load_skill` to read matching instructions for the current turn. Models
+without tool support see only the descriptions. Typing `/reviewer` sends
+ordinary text.
 
-Skill names are not slash commands. Input such as `/reviewer` is sent as normal
-message text and does not activate the skill. Other editor slash actions remain
-available.
+Uncheck a skill to hide it from the model in this topic. To remove it from
+your account, use **Settings → Skills → Uninstall**.
 
-ChatHub resolves at most the first 16 distinct, checked skill activations in a
-turn. Additional selections are ignored in their existing order instead of
-failing the whole message.
+## Create or update a skill in chat
 
-Only checked skills load their full body. Unchecked skills are not disclosed to
-the model and cannot be activated by a hidden loader. Older conversations may
-still display compact historical loader rows, but those rows cannot activate a
-skill.
+Ask a tool-capable model to create a skill, for example “Create a skill
+called meeting-notes that lists decisions and owners.” To change an existing
+skill, check it first and ask for a new description or revised instructions.
+
+Review the proposal in the conversation. For edits, the preview marks added
+and removed lines. You can return to a pending proposal after a reload.
+
+- **Approve creation** adds the skill to Settings. Check it in the composer
+  when you want to use it. An existing name cannot be overwritten.
+- **Approve update** changes the installed skill for all topics that use it.
+  The next turn uses the saved version.
+- **Reject** closes the proposal without changing your skills.
+
+If the skill changed while you were reviewing it, request a fresh proposal.
+The model cannot approve its own changes or uninstall a skill.
 
 ## Troubleshooting
 

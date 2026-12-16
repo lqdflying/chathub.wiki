@@ -53,7 +53,7 @@ generates in the browser like before.
 
 - Chat, continue, regenerate, and group supervisor / group agent turns
 - Web browsing, fixed Memory tools, HTTP MCP (including OAuth tokens already
-  in Postgres), and the skills loader
+  in Postgres), and skill loading and proposals
 - Artifacts (`lobe-artifacts`). This is a prompt-only builtin: the worker
   injects the Artifacts system prompt and the UI renders `<lobeArtifact>`
   tags. No browser runtime is required.
