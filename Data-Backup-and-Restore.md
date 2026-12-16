@@ -6,11 +6,21 @@ S3 is not required.
 
 ## Export one topic
 
-Open the three-dot menu on any topic and choose **Export as JSON**.
-You can export an unopened topic or the temporary **Default Topic**.
-The download contains the selected topic's title, ID and saved messages
-in chronological order, including thread messages. It excludes file
-contents, tool arguments and hidden server tool results.
+Open the three-dot menu on any topic, including an unopened topic or the
+temporary **Default Topic**.
+
+- **Export as JSON** downloads a local copy.
+- **Create JSON link** saves a snapshot in the configured file storage.
+  Use the copy button on the file card to copy the link, or the download
+  button to save the file. Create a new link to include later messages.
+
+Links follow the same access rules as sandbox files. With public storage,
+**anyone with the link can read the conversation**. With private storage,
+the owner must sign in to ChatHub.
+
+Both files contain the topic's title, ID and saved messages in chronological
+order, including thread messages. They exclude file contents, tool arguments
+and hidden server tool results.
 
 Use **Settings → Storage** for a backup you can restore. The single-topic
 file is a transcript for reading or processing outside ChatHub.
