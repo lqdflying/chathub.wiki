@@ -42,6 +42,15 @@ the browser or disconnecting SSE leaves the job running. Portal Stop stays
 scoped to that thread and does not cancel a main-topic title, translation, or
 compaction job.
 
+If a long topic ends at a tool card, reopen it to load the saved replies.
+The message count includes tool calls and results, so a topic can contain
+more than 1,000 messages even with far fewer questions. Check the latest
+reply before repeating a request that could change external data.
+
+After **Stop**, an unfinished server MCP call shows **Cancelled**. Reopening
+the topic also updates older pending cards without rerunning the tool.
+Cancellation does not undo work the external service already performed.
+
 ## What you need
 
 A **server-reachable** provider key or base URL (container env or Settings
