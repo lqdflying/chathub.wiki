@@ -41,5 +41,26 @@ In a new topic, paste the id or that URL into your message. On that reply and ev
 
 The referenced text is background for the request. It is not copied into the new topic as messages.
 
-> [!NOTE]
-> Asking in plain language to "use my chat about X" does not search your history. Paste the topic id or the topic URL.
+## Continue earlier work with Topic History
+
+Choose a model that supports tool calls. In the chat composer, open
+**Extension Tools → Built-ins** and enable **Topic History** for this assistant.
+Pasting an ID or URL still works with the tool off.
+
+With the tool on, you can ask the assistant to find a topic by title, message
+text, assistant or activity date. If you know the topic ID, paste it and ask
+for the exact messages or files you need.
+
+> Find my earlier migration topic. Search it for the network policy, then
+> read the original reference file and quote the relevant lines.
+
+The assistant can read the saved summary, search inside the topic, or page
+through the conversation including thread replies. No JSON export or upload
+is needed. A targeted search uses less context than reading a long topic.
+
+The tool reads only your account's saved topics and files linked to them.
+Retrieved content can be sent to the model you selected. Text uploads,
+supported PDF and Office documents, and sandbox outputs can be read directly.
+The file size limit defaults to 10 MiB (`SANDBOX_MAX_FILE_BYTES`). If a file
+was only mentioned in a message, or exists only in an external service,
+the assistant needs access to the original source.

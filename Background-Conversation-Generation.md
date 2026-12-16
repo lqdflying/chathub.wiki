@@ -61,7 +61,8 @@ generates in the browser like before.
 ## What continues in the background
 
 - Chat, continue, regenerate, and group supervisor / group agent turns
-- Web browsing, fixed Memory tools, HTTP MCP (including OAuth tokens already
+- [Topic History](Search#continue-earlier-work-with-topic-history), web browsing,
+  fixed Memory tools, HTTP MCP (including OAuth tokens already
   in Postgres), and skill loading and proposals
 - Artifacts (`lobe-artifacts`). This is a prompt-only builtin: the worker
   injects the Artifacts system prompt and the UI renders `<lobeArtifact>`
