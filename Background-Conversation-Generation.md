@@ -111,8 +111,9 @@ without server-reachable credentials, Kagi, non-HTTP MCP, or unknown plugins),
 that **same tab** also keeps going after you switch away — tools finish
 and the model summary starts without you coming back first. Closing the PWA
 or killing the tab still stops a browser-only turn. When you return, ChatHub
-reattaches a server job or refreshes the finished messages. You should see
-streamed text, not a stuck loading ring.
+reattaches a server job or refreshes the finished messages. If the job advanced
+to another tool step while you were away, the loading indicator follows the
+current step. The Send button returns when the reply finishes.
 
 While the next model call is running, the empty assistant shows **Planning
 next step** (then **Still working…** after about 20 seconds). That line means
