@@ -4,6 +4,17 @@ ChatHub can export core account data as a versioned JSON backup and restore it
 from **Settings → Storage**. The browser transfers backups directly to ChatHub;
 S3 is not required.
 
+## Export one topic
+
+Open the three-dot menu on any topic and choose **Export as JSON**.
+You can export an unopened topic or the temporary **Default Topic**.
+The download contains the selected topic's title, ID and saved messages
+in chronological order, including thread messages. It excludes file
+contents, tool arguments and hidden server tool results.
+
+Use **Settings → Storage** for a backup you can restore. The single-topic
+file is a transcript for reading or processing outside ChatHub.
+
 ## What is included
 
 - Preferences, application settings, and installed plugins
