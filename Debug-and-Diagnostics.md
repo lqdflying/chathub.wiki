@@ -16,6 +16,7 @@ ChatHub provides several ways to enable diagnostic logging. This page explains e
 | **Tool + MCP lifecycle**           | `CHATHUB_TOOLS_DEBUG=1` / `=verbose`          | Structured batch/call outcomes for HTTP MCP, delegated, and server tools   | Yes                  |
 | **Image generation lifecycle**     | `CHATHUB_IMAGE_DEBUG=1` / `=verbose`          | Structured `/image` workspace submission, dispatch, provider, upload, and task state. Chat Image tool tiles use `CHATHUB_GENERATION_DEBUG`. | Yes                  |
 | **Knowledge Base lifecycle**       | `CHATHUB_KNOWLEDGE_DEBUG=1` / `=verbose`      | Structured upload, chunk/embed, retrieval, and prompt-injection outcomes   | Yes                  |
+| **Agent Skills** | `CHATHUB_GENERATION_DEBUG=1` | Selection, persistence, loading and approval outcomes | Yes |
 | **Durable generation send path**   | `CHATHUB_GENERATION_DEBUG=1`                  | Structured client send/attach/sync + server enqueue/worker events for background conversation generation, including chat Image tool tile create/persist/attach | Yes |
 | **Topic compaction / memory dream** | `CHATHUB_COMPACTION_DEBUG=1` / `=verbose` | Why topic compaction ran or skipped, estimated token parts, the context-window number used, and why the scheduled memory dream ran or skipped (`dream_scheduler_tick` / `dream_scheduler_settled`) | Yes |
 | **ChatGPT / Codex OAuth + chat** | `CHATHUB_OPENAI_CODEX_DEBUG=1` | Device login, refresh, credential overlay, HTTP and stream outcomes, request size, first text timing, native search actions and reasoning token counts. Excludes credentials, device codes, emails and prompts. | Yes |
@@ -614,6 +615,54 @@ Notes:
   remount without creating a new paid task.
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
+
+### Diagnose a skill selection
+
+Enable `CHATHUB_GENERATION_DEBUG=1`, recreate the container and reload the
+browser. Toggle a skill on an existing topic. To check navigation, switch
+topics before the save finishes and then return.
+
+Find `skill_selection` with `outcome=requested` and match its `spanId` across
+the following records. Browser logs arrive in batches and can arrive after
+the server record.
+
+| Event | What to check |
+| --- | --- |
+| `skill_selection_save` | Server `saved` confirms persistence. `failed` means the save did not return successfully. |
+| `skill_selection` | Browser `applied` confirms that the original topic's local selection matches the requested checkbox. `visible=false` is expected after navigation. |
+| `skill_selection` | `mismatch` or `missing_topic` after `saved` points to local state. `account_changed` means the browser discarded the response to protect the new account. |
+
+A `draft` selection is local until the topic is saved. Look for
+`skill_selection_save` with `operation=create_topic` and a positive
+`selectedCount` when the topic is created. A missing browser event alone
+cannot prove failure if the tab closed before the queue flushed.
+
+For model requests, find `skill_context` by `topicHash`. `selectedCount`
+counts checked skills in the catalog. `loadCount` counts current-turn load
+results. A lower `loadedCount` means a load failed, the selection changed,
+or the skill version no longer matched. A lower `includedCount` means a
+resolved tool result was absent from the prepared request.
+
+For a proposed edit or creation, match `skill_approval` events by
+`proposalHash`. Identical drafts share this fingerprint. Use `messageHash` to
+distinguish their decisions. A `pending` proposal still needs a decision.
+`approved` and `rejected` confirm the saved decision. On `conflict`, check for a newer
+version, an existing name or an earlier decision before requesting a fresh
+proposal. These events contain fingerprints and outcomes without skill names,
+descriptions or instructions.
+
+In Axiom, use this query to see the records for all four stages.
+
+```apl
+['chathub']
+| where ['debug_namespace'] == 'chathub-generation-debug'
+| where ['debug_event'] in ('skill_selection', 'skill_selection_save', 'skill_context', 'skill_approval')
+| extend payload=parse_json(extract("(\\{.*\\})$", 1, ['message']))
+| extend spanId=tostring(payload.spanId), topicHash=tostring(payload.topicHash),
+  outcome=tostring(payload.outcome), side=tostring(payload.side)
+| project _time, debug_event, side, spanId, topicHash, outcome, payload
+| sort by _time asc
+```
 
 ### Privacy
 
