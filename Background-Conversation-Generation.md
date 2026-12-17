@@ -51,6 +51,30 @@ After **Stop**, an unfinished server MCP call shows **Cancelled**. Reopening
 the topic also updates older pending cards without rerunning the tool.
 Cancellation does not undo work the external service already performed.
 
+## Checklists, questions and role changes
+
+Models that support tools can use these features automatically. You can
+leave **Extension Tools** unchanged.
+
+- **Todo** shows the steps of a longer task in the conversation. The
+  assistant posts progress as it works. Each checklist shows the status
+  at that point in the topic.
+- **Ask User** opens a question form. Choose one or more options as indicated,
+  or type your own answer. A recommendation is only a suggestion. Select
+  **Submit answers** to send your answers or **Skip** to continue without
+  answering. Closing the popup keeps the questions pending. Use **Answer
+  questions** in the conversation to reopen it.
+- **Update Assistant Role** lets you ask for a change to the assistant's
+  saved instructions. Check the assistant name and the highlighted changes.
+  **Approve update** applies the new instructions to future replies across
+  all of that assistant's topics. **Reject** keeps the existing instructions.
+  If someone edited them since the proposal, ask for a fresh proposal.
+
+Questions and approvals pause the reply. You can return to the topic after
+a refresh to answer them. Once you handle all pending requests for the
+latest turn, the assistant continues. Submitted answers and decisions stay
+in the conversation.
+
 ## What you need
 
 A **server-reachable** provider key or base URL (container env or Settings
