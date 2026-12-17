@@ -58,6 +58,11 @@ The assistant can read the saved summary, search inside the topic, or page
 through the conversation including thread replies. No JSON export or upload
 is needed. A targeted search uses less context than reading a long topic.
 
+If a browser-run reply pauses for skill approval, you can switch topics and
+return to the same tab to continue. The tab keeps up to 64 pending Topic
+History results. Reloading or closing it clears those results. Ask the
+assistant to read the source topic again if needed.
+
 The tool reads only your account's saved topics and files linked to them.
 Retrieved content can be sent to the model you selected. Text uploads,
 supported PDF and Office documents, and sandbox outputs can be read directly.
