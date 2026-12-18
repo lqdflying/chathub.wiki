@@ -64,12 +64,18 @@ leave **Extension Tools** unchanged.
   **Submit answers** to send your answers or **Skip** to continue without
   answering. Closing the popup keeps the questions pending. Use **Answer
   questions** in the conversation to reopen it.
+- **Read Assistant Role** lets the assistant check its saved instructions
+  before proposing a change or after you approve one. You can ask “Check
+  whether my new instructions were saved.” Reading needs no approval and
+  changes nothing. The tool card shows a receipt. The assistant receives
+  only its own editable role text, without shared instructions or memory.
 - **Update Assistant Role** lets you ask for a change to the assistant's
   saved instructions. Check the assistant name and the highlighted changes.
   **Approve update** applies the new instructions to future replies across
   all of that assistant's topics. **Reject** keeps the existing instructions.
   After either decision, the assistant can propose another change only
-  after you send a new message. In a group, each assistant has its own decision.
+  after you send a new message. It can still read the role immediately.
+  In a group, each assistant has its own decision.
   ChatHub hides the draft in the assistant's history. Empty arguments
   (`{}`) in a later reply do not mean the saved instructions were blank.
   If someone edited them since the proposal, ask for a fresh proposal.
