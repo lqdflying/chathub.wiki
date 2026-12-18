@@ -68,6 +68,10 @@ leave **Extension Tools** unchanged.
   saved instructions. Check the assistant name and the highlighted changes.
   **Approve update** applies the new instructions to future replies across
   all of that assistant's topics. **Reject** keeps the existing instructions.
+  After either decision, the assistant can propose another change only
+  after you send a new message. In a group, each assistant has its own decision.
+  ChatHub hides the draft in the assistant's history. Empty arguments
+  (`{}`) in a later reply do not mean the saved instructions were blank.
   If someone edited them since the proposal, ask for a fresh proposal.
 
 Questions and approvals pause the reply. You can return to the topic after

@@ -616,6 +616,23 @@ Notes:
 - Large `queueAgeMs` on `job_received`/`execute_started` with a healthy
   `worker_started` means queue backlog, not a stuck job.
 
+### Verify an assistant role update
+
+With `CHATHUB_GENERATION_DEBUG=1`, match the following server events by
+`messageHash` for the same approval.
+
+| Event | What to check |
+| --- | --- |
+| `role_approval` | The transaction committed. Compare `approvedRoleHash` with `savedRoleHash` to verify the stored instructions match the approved draft. |
+| `role_context` | Compare `loadedRoleHash` with `savedRoleHash`. The worker sets `roleIncluded=true` if the literal instructions appear in the outgoing system messages. Expect `roleToolEnabled=false`. |
+
+The fingerprints require the same `KEY_VAULTS_SECRET` or `NEXT_AUTH_SECRET`
+on both processes. They apply only to that decision. The events omit the
+instructions. Placeholder expansion can change the literal text. A browser
+fallback, a cancelled reply or an outstanding question can leave an approval
+without a worker event. These events verify request preparation. Check the
+provider response separately to confirm delivery.
+
 ### Diagnose a skill selection
 
 Enable `CHATHUB_GENERATION_DEBUG=1`, recreate the container and reload the
