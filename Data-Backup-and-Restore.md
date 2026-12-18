@@ -4,6 +4,9 @@ ChatHub can export core account data as a versioned JSON backup and restore it
 from **Settings → Storage**. The browser transfers backups directly to ChatHub;
 S3 is not required.
 
+To back up the database for all accounts, see the
+[PostgreSQL backup script](Database#back-up-postgresql-with-docker).
+
 ## Export one topic
 
 Open the three-dot menu on any topic, including an unopened topic or the

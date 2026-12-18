@@ -370,6 +370,9 @@ stateless. Relational data such as conversations, settings, file records, and
 OAuth tokens lives in PostgreSQL; uploaded binary objects live in the configured
 S3-compatible storage.
 
+To save a database dump while ChatHub is running, use the
+[PostgreSQL backup script](Database#back-up-postgresql-with-docker).
+
 ChatHub also provides a user-level JSON backup under **Settings → Storage**.
 That workflow covers core settings and conversations but intentionally excludes
 binary/object-storage and authentication data. It is not a replacement for a

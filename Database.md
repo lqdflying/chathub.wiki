@@ -25,6 +25,59 @@ available during the build, but writes to `embeddings` are blocked until it
 finishes. Schedule a maintenance window before upgrading a deployment with a
 large embedding table.
 
+## Back up PostgreSQL with Docker
+
+Run this script on the Docker host while ChatHub is online. It uses the
+PostgreSQL tools inside the running database container and reads its
+`POSTGRES_USER` and `POSTGRES_DB` settings. Check that they point to
+ChatHub's database and that the role can connect locally without a password
+prompt.
+
+Save the following script as `backup-db.sh` in your deployment directory,
+outside the source checkout. It is ready to use if your container is named
+`lobe-db`. Otherwise, replace both occurrences of `lobe-db` with the container
+name shown by `docker compose ps`.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+dir="$(cd -- "$(dirname -- "$0")" && pwd)/backups"
+mkdir -p -- "$dir"
+tmp=$(mktemp "$dir/chathub_backup_$(date +%Y%m%d_%H%M%S)_XXXXXX.part")
+trap 'rm -f -- "$tmp"' EXIT
+file="${tmp%.part}.dump"
+
+docker exec lobe-db sh -eu -c '
+    user=${POSTGRES_USER:-postgres}
+    db=${POSTGRES_DB:-$user}
+
+    # Reject an empty or unrelated database before creating a backup.
+    psql -X -w -U "$user" -d "$db" -c "SELECT 1 FROM public.messages LIMIT 0" >/dev/null
+    exec pg_dump -w -U "$user" -d "$db" -Fc
+' > "$tmp"
+
+# Read the archive without executing any SQL against the live database.
+docker exec -i lobe-db pg_restore --file=/dev/null < "$tmp"
+mv -- "$tmp" "$file"
+printf 'Backup saved to %s\n' "$file"
+```
+
+From the deployment directory, run this command whenever you need a backup.
+
+```bash
+bash ./backup-db.sh
+```
+
+The script prints the path to a compressed `.dump` file in `backups/` beside
+the script. It keeps previous backups. The [archive check](https://www.postgresql.org/docs/18/app-pgrestore.html)
+reads the dump without restoring it. Test recovery in a separate database.
+
+Keep a protected copy off the host. The [database dump](https://www.postgresql.org/docs/18/app-pgdump.html)
+covers one database. Back up PostgreSQL roles, object storage and deployment
+secrets, including `KEY_VAULTS_SECRET`, separately.
+
 ## Migration System
 
 - Migrations live in `packages/database/migrations/` and are baked into the Docker image
