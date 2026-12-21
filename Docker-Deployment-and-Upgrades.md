@@ -368,7 +368,10 @@ volumes:
 Back up this directory before major upgrades. The application image is
 stateless. Relational data such as conversations, settings, file records, and
 OAuth tokens lives in PostgreSQL; uploaded binary objects live in the configured
-S3-compatible storage.
+S3-compatible storage. Knowledge notebooks and revisions live in PostgreSQL.
+Keep a ChatHub worker running against the same database for page indexing.
+The server applies the notebook migration on startup. Existing uploaded files
+remain in place. See [Knowledge Base and RAG](Knowledge-Base-and-RAG).
 
 To save a database dump while ChatHub is running, use the
 [PostgreSQL backup script](Database#back-up-postgresql-with-docker).

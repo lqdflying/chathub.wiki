@@ -25,30 +25,45 @@ bubble. Stop and account switch still cancel it.
 - On mobile, select **More** in the bottom navigation, then select
   **Knowledge Base**.
 
-On a compact screen, Knowledge opens directly to the **All Files** workspace
-filtered by the active category. The header shows the active category (or the
-named Knowledge Base you opened), a menu button on the left, and the upload
-action on the right. Tap the menu button to open a left navigation drawer with
-**All Files** categories and the list of named Knowledge Bases. Selecting a
-category closes the drawer and shows the home workspace filtered by that
-category (categories always return you to All Files, even if you opened the
-drawer from inside a named Knowledge Base). Selecting a named Knowledge Base
-closes the drawer and opens that base's workspace. Browser or hardware Back
-returns to the previous workspace because each selection updates the real URL.
+Each assistant has a notebook. Open the menu on a compact screen to browse
+the tree. **Shared Library** holds pages you want to use across assistants
+in your account. Removing an assistant keeps its pages in this library.
+**Sources and existing collections** opens the original document manager.
+Existing collection and file links still open their original records.
 
-The bottom navigation stays visible the whole time — Knowledge no longer hides
-it to show the file workspace. The compact search field and file rows are
-touch-friendly: date and size columns collapse under the filename and the chunk
-drawer opens at full screen width. Direct links to `/knowledge/bases/:id` or
-`/knowledge?file=<id>` open the matching workspace or file preview modal; deep
-links to `/knowledge/bases` canonicalize to `/knowledge` and open the drawer so
-you can pick a Knowledge Base.
+## Write and organize pages
+
+1. Choose **New page** next to an assistant. Enter a title and write Markdown.
+2. Type `/` for formatting or `[[` and select a page to insert a stable link.
+   Follow the links below a page to see where other pages mention it.
+3. Switch between **Live preview**, **Source** and **Read**. In Live preview,
+   move the cursor into formatted text to see its Markdown markers.
+4. Use **New subpage** to nest a page. Drag a page onto a parent or notebook,
+   or use **More → Move**. Moving a page to a different notebook leaves its
+   children in the original notebook. Moving it to Trash also keeps its children.
+5. Wait for **Saved** before closing the tab. **More → Version history**
+   restores earlier content as a new revision. If another edit wins, export
+   your draft before discarding it and reloading the saved version.
+
+Paste or drop images and PDFs, or use the paperclip. Images appear inline.
+Open or download PDFs from the attachment list. To reuse an upload, choose
+**More → Attach an existing source**. The original bytes stay in S3.
+Image captions and alt text contribute to the page index. A picture can
+display without text extraction. Scanned PDFs may require OCR before upload.
+
+Use **Export Markdown** for a plain file. Links to attachments in that file
+require access to this ChatHub account. **Export with attachments** packages
+the page and its files in a ZIP with relative attachment paths. Use the import
+button next to a notebook to import a Markdown file or a single-page ZIP.
 
 ## Requirements
 
 - PostgreSQL with the `vector` extension. The recommended Compose image is
   `pgvector/pgvector:pg16`.
-- A complete OpenAI, Cohere, or Voyage embedding configuration.
+- An OpenAI, Cohere, or Voyage embedding configuration for semantic search
+  and automatic retrieval. Editing and literal text search work without it.
+- S3-compatible storage for uploaded attachments.
+- A running ChatHub worker for background indexing.
 - A stable `KEY_VAULTS_SECRET` when account-level provider settings are used.
 
 The database stores 1,024-dimensional vectors and uses an HNSW cosine index.
@@ -115,13 +130,13 @@ Knowledge Base. Files pasted or attached in a chat remain with that
 conversation and do not appear in Knowledge merely because their format can be
 parsed.
 
-Knowledge accepts only formats handled by its document loaders:
+The source document manager accepts formats handled by its document loaders.
 
 - PDF, DOCX, PPTX, EPUB, and CSV
 - Markdown, HTML, and LaTeX
 - plain text and supported text/source-code files
 
-Images, audio, video, legacy DOC, XLS/XLSX spreadsheets, SQLite/database files,
+Without a converter, images in the source manager, audio, video, legacy DOC, XLS/XLSX spreadsheets, SQLite/database files,
 unknown binary files, and archives do not appear. This includes database files
 mislabeled as plain text. ZIP may be selected as an upload container, but
 ChatHub stores only supported documents extracted from it; the ZIP itself and
@@ -190,6 +205,11 @@ remain available from **Image** and the durable **Artifacts** gallery.
 
 ## Indexing and reindexing
 
+Saving a page schedules indexing after a short pause. A page becomes eligible
+when its latest revision finishes indexing with your current provider.
+Choose **More → Reindex** to retry one page. The provider settings also let
+you reindex pages and source documents together.
+
 Parsing and embedding are separate tasks. A document is ready for RAG only
 when every current chunk has a vector from the active provider identity and the
 embedding task completed successfully. Old vectors from another provider,
@@ -212,7 +232,8 @@ than once for the same file, only the newest task is allowed to keep writing.
 ## Reviewing retrieved chunks and source documents
 
 When an assistant message cites retrieved Knowledge chunks, expand the
-**Reference Chunks** card under the message and click any chunk to open the
+**Reference Chunks** card under the message. A page citation opens the
+Markdown editor at the matching passage. A file citation opens the
 **File Preview** popup. The popup has two tabs when opened from a chat
 citation:
 
@@ -247,10 +268,27 @@ duplicated HTML are not sent to the browser.
 
 ## How Knowledge is used in chat
 
-Knowledge retrieval and query rewriting are automatic when the active assistant
-has Knowledge enabled. ChatHub searches by cosine similarity (up to 24 nearest
-candidates, minimum similarity 0.2, at most 8 selected chunks) and does not use a
-reranker in this path.
+The **Knowledge Base** button in the composer selects notebooks for this
+topic. The current assistant starts selected. Choose more assistants or the
+Shared Library to expand the scope. Clear every selection to block knowledge
+access. Threads share their topic's selection. Existing enabled file and
+collection assignments contribute sources through the corresponding assistant.
+
+**Extension Tools → Knowledge Base** enables a single tool group for that
+assistant. It starts off. The **Automatic RAG** switch belongs to the topic.
+The two controls work independently.
+
+| Automatic RAG | Knowledge Base tools | What the assistant can do |
+| --- | --- | --- |
+| Off | Off | Chat without notebook access |
+| On | Off | Receive matching passages automatically |
+| Off | On | Browse, search and read on demand, and propose changes |
+| On | On | Use both automatic retrieval and on-demand tools |
+
+A tool-capable model can list, search and read selected knowledge. It can
+propose creating, editing, moving or trashing pages and attaching an existing
+file. Review the proposed change in chat. Only **Approve** saves it. Rejection
+leaves the page unchanged. A stale proposal requires a new preview.
 
 Selected chunks are wrapped with the Knowledge instructions and metadata only
 for the active initial model request. This does consume that request's context
@@ -362,8 +400,8 @@ migration as complete.
 
 ### A picture or spreadsheet disappeared from Knowledge
 
-Expected without a MarkItDown sidecar: Knowledge is a document-chunking surface,
-and its loaders cannot read those formats. The original file is not deleted
+The source manager filters out formats the configured loaders cannot read.
+You can still insert pictures directly into Markdown pages. The original file is not deleted
 merely because it is filtered from Knowledge. Topic screenshots remain in their
 topic; generated images remain in Image and Artifacts.
 

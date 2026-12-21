@@ -42,7 +42,7 @@ if any included table fails to export.
 ## What is excluded
 
 - Uploaded files, generated media, object-storage content, knowledge-base
-  documents, chunks, and embeddings
+  documents, notebook pages, revisions, page links, chunks, and embeddings
 - Derived message chunks, query caches, TTS data, and asynchronous tasks
 - Background conversation jobs (`conversation_generation_*` tables) and
   Graphile’s `graphile_worker` schema. Restored chats do not resume in-flight
@@ -135,5 +135,7 @@ version to create one before moving to the current server deployment.
 | Import failed and was rolled back | Check container/database logs for the first insert error. Existing data was not partially replaced. |
 | HTTP 413 or transfer error | Increase the request-body limit on every reverse proxy/CDN hop. JSON backup transfer does not use S3. |
 
-For full disaster recovery, continue taking PostgreSQL volume backups in
-addition to this user-level JSON workflow.
+For full recovery, back up PostgreSQL and the S3 bucket together. PostgreSQL
+contains the Markdown and revision history. S3 contains the attachment bytes.
+For a portable copy of a single page, use **Export with attachments** in
+[Knowledge Base](Knowledge-Base-and-RAG).
