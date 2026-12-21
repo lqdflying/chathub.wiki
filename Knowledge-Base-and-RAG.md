@@ -389,7 +389,9 @@ For tool authors, `kb_attach` takes three fields. Pass the page's `id` as
 For a Sandbox export, use `files[].fileId` from the successful `exportFile`
 result. A sandbox path, filename or S3 URL cannot identify the attachment.
 If the revision is stale, read the page again. If the file is unavailable,
-check the topic and selected sources. Repeating the same failed call stops
+check that it came from this topic or a selected notebook. You can upload
+the file directly to the topic. Re-exporting unchanged content can give it
+a new ID, but repeated attachment failures for the same page revision stop
 automatic retries for that turn.
 
 ## Knowledge Base diagnostics
