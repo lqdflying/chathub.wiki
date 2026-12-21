@@ -67,7 +67,8 @@ characters in total. The tool group can read longer pages in segments.
 2. Type `/` for formatting or `[[` and select a page to insert a stable link.
    Follow the links below a page to see where other pages mention it.
 3. In **Live preview**, click a formatted block or select its pencil to edit
-   the Markdown in place. Move the cursor outside the block to render it again.
+   the Markdown in place. For a Mermaid diagram, click its heading to edit
+   or the diagram itself to zoom. Move the cursor outside the block to render it again.
    **Source** shows the full Markdown. **Read** hides editing controls.
 4. Use **New subpage** to nest a page. Drag a page onto a parent or notebook,
    or use **More → Move**. Moving a page to a different notebook leaves its
@@ -118,6 +119,8 @@ Markdown exports keep the source markers. Other readers may display
 
 Paste or drop images and PDFs, or use the paperclip. Images appear inline.
 Select a file's name to preview it or use the download icon on its card.
+If an attached document has no inline card, its card appears below the page.
+A link inside a code example does not hide that card.
 **Source** keeps the attachment list below the editor. To reuse an upload, choose
 **More → Attach an existing source**. The original bytes stay in S3.
 Image captions and alt text contribute to the page index. A picture can
