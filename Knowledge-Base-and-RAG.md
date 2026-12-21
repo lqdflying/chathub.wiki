@@ -31,6 +31,26 @@ in your account. Removing an assistant keeps its pages in this library.
 **Sources and existing collections** opens the original document manager.
 Existing collection and file links still open their original records.
 
+## Reference a page directly in a topic
+
+Select the relevant notebook in the composer's **Knowledge Base** menu.
+The arrow beside each notebook opens it without changing the selection.
+
+- Type `@` and part of the page title, then choose a result. Group members
+  remain available in the same menu.
+- Alternatively, open **More** beside a page or notebook and choose **Copy
+  link** or **Copy ID**. Paste the result into a user message. A page ID
+  starts with `kb:`. A notebook ID starts with `kb-notebook:`.
+- A page supplies saved Markdown. A notebook supplies its title and an index
+  of up to 50 pages. Reference a specific page for its contents.
+
+Direct references work with **Automatic RAG** and the **Knowledge Base** tool
+group both off. Each request checks the topic's current selection. A link
+grants no access to another account. Deleted pages and sources outside the
+selection are unavailable. ChatHub uses up to three distinct references,
+prioritizing recent messages, with up to 6,000 characters each and 12,000
+characters in total. The tool group can read longer pages in segments.
+
 ## Write and organize pages
 
 1. Choose **New page** next to an assistant. Enter a title and write Markdown.
@@ -44,6 +64,32 @@ Existing collection and file links still open their original records.
 5. Wait for **Saved** before closing the tab. **More → Version history**
    restores earlier content as a new revision. If another edit wins, export
    your draft before discarding it and reloading the saved version.
+
+### Formatting shortcuts
+
+Use the toolbar to format a selection. The **+** menu and `/` offer blocks.
+**Live preview** expands typing shortcuts. **Source** preserves literal
+Markdown. **Read** renders the finished page.
+
+| Format | Shortcut |
+| --- | --- |
+| Headings | `#`, `##`, `###` followed by a space, or `/h1` through `/h3` |
+| Bold, italic, underline, inline code | Ctrl or Cmd with B, I, U or E |
+| Strike, highlight, inline equation | Ctrl or Cmd with Shift and S, H or E |
+| Bullets and numbers | `-`, `*`, `+`, `1.`, `a.` or `i.` followed by a space |
+| Tasks | Type `[]` or use `/todo`. Click the checkbox to update it. |
+| Nested lists | Tab indents. Shift+Tab moves out one level. |
+| Quote or toggle | Type `"` or `>` followed by a space. Enter continues the block. |
+| Callouts | `/callout`, `/tip` or `/warning` |
+| Code, equation or table | `/code`, `/math` or `/table` |
+| Divider or contents | `/divider` or `/toc` |
+
+Fold a heading or toggle using the margin in Live preview. In Read, select a
+toggle to expand it or a table-of-contents entry to jump to its heading.
+Markdown exports keep the source markers. Other readers may display
+`[TOC]` and `> [!TOGGLE]` literally.
+
+### Attachments
 
 Paste or drop images and PDFs, or use the paperclip. Images appear inline.
 Open or download PDFs from the attachment list. To reuse an upload, choose
