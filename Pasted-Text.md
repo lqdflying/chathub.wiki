@@ -29,6 +29,10 @@ Hold **Shift** while using the paste shortcut (`Ctrl+Shift+V` / `Cmd+Shift+V`) t
 
 ## Images on a phone
 
+On desktop and mobile, pasted screenshots get names like
+`image-A7m4Qz9Kv2Bx.png` so you can tell them apart. ChatHub keeps
+descriptive filenames such as `network-diagram.png`.
+
 Pasting an image into the mobile composer attaches it, the same as on desktop.
 
 On iPhone, the **Paste** menu item appears only when the clipboard holds text or a link. A copied screenshot offers nothing to tap, so read the clipboard from the attach menu:
