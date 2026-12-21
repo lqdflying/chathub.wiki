@@ -377,6 +377,21 @@ diagnostic ID when enabled. `countMode` identifies the allocation as `exact`,
 actual injected block. Group-chat orchestration does not currently add this RAG
 bucket.
 
+### Attach a file from chat
+
+Ask the assistant to attach an upload or a Sandbox export from the current
+topic to a Knowledge Base page. You can also choose a source from a selected
+notebook. Review the proposed Markdown and select **Approve update**. The
+confirmation identifies the page change. **Move to Trash** keeps the file.
+
+For tool authors, `kb_attach` takes three fields. Pass the page's `id` as
+`pageId`, the latest integer `revision` from `kb_read`, and the upload's `fileId`.
+For a Sandbox export, use `files[].fileId` from the successful `exportFile`
+result. A sandbox path, filename or S3 URL cannot identify the attachment.
+If the revision is stale, read the page again. If the file is unavailable,
+check the topic and selected sources. Repeating the same failed call stops
+automatic retries for that turn.
+
 ## Knowledge Base diagnostics
 
 Set the server/container variable below and recreate the service:
