@@ -98,8 +98,10 @@ preview** and **Source**. **Read** hides it.
 - Select text and click **Bold**, **Italic**, **Underline**, **Strikethrough**,
   **Highlight** or **Inline code**. Active styles light up. Choose **More → Clear
   formatting** to remove inline styles.
-- Choose **Link** for an HTTP, HTTPS or `mailto:` address. Put the cursor in an existing
-  link and select **Link** to edit or unlink it. For a notebook page, use
+- Choose **Link** to add an HTTP, HTTPS or `mailto:` address. To replace the
+  destination or remove a link, put the cursor anywhere inside it and choose
+  **Link**. This works for notebook links and links with titles or angle brackets.
+  **Unlink** keeps the label. To link to another notebook page, use
   **Insert → Link to page** and choose a page.
 - Use **Insert** for attachments, tables, code, equations, dividers, a table of
   contents, toggles and callouts. On narrow screens, **+** opens Insert and **…**
@@ -119,7 +121,8 @@ also work in **Read**.
 | Headings | `#`, `##`, `###` followed by a space, or `/h1` through `/h3` |
 | Bold, italic, underline, inline code | Ctrl or Cmd with B, I, U or E |
 | Add or edit a link | Ctrl or Cmd with K |
-| Undo and redo | Ctrl or Cmd with Z, or add Shift to redo |
+| Undo | Ctrl+Z on Windows and Linux, Cmd+Z on macOS |
+| Redo | Ctrl+Y on Windows and Linux, Cmd+Shift+Z on macOS. Linux also accepts Ctrl+Shift+Z. |
 | Strike, highlight, inline equation | Ctrl or Cmd with Shift and S, H or E |
 | Bullets and numbers | `-`, `*`, `+`, `1.`, `a.` or `i.` followed by a space |
 | Tasks | Type `[]` or use `/todo`. Click the checkbox to update it. |
