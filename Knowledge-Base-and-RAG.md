@@ -88,9 +88,27 @@ cannot be undone. Uploaded images, PDFs and other files stay in storage.
 Pages restored, changed or moved to Trash after you opened the confirmation
 are skipped.
 
+### Format a page
+
+The formatting toolbar stays below the page header as you scroll in **Live
+preview** and **Source**. **Read** hides it.
+
+- Use the style menu on the left to turn the current line or several selected
+  lines into headings, lists, tasks or quotes. Choose **Text** to return to a paragraph.
+- Select text and click **Bold**, **Italic**, **Underline**, **Strikethrough**,
+  **Highlight** or **Inline code**. Active styles light up. Choose **More → Clear
+  formatting** to remove inline styles.
+- Choose **Link** for an HTTP, HTTPS or `mailto:` address. Put the cursor in an existing
+  link and select **Link** to edit or unlink it. For a notebook page, use
+  **Insert → Link to page** and choose a page.
+- Use **Insert** for attachments, tables, code, equations, dividers, a table of
+  contents, toggles and callouts. On narrow screens, **+** opens Insert and **…**
+  includes the remaining text tools, indentation, Undo and Redo.
+
 ### Formatting shortcuts
 
-Use the toolbar to format a selection. The **+** menu and `/` offer blocks.
+Press Tab to reach the toolbar, then use the left and right arrow keys to
+move between controls. Enter activates a button and Down opens a menu.
 **Live preview** expands typing shortcuts. Code blocks use the same syntax
 highlighting as chat. You can wrap long lines, copy the code or download it.
 Use the table controls to copy a table as Markdown or CSV. These controls
@@ -100,6 +118,8 @@ also work in **Read**.
 | --- | --- |
 | Headings | `#`, `##`, `###` followed by a space, or `/h1` through `/h3` |
 | Bold, italic, underline, inline code | Ctrl or Cmd with B, I, U or E |
+| Add or edit a link | Ctrl or Cmd with K |
+| Undo and redo | Ctrl or Cmd with Z, or add Shift to redo |
 | Strike, highlight, inline equation | Ctrl or Cmd with Shift and S, H or E |
 | Bullets and numbers | `-`, `*`, `+`, `1.`, `a.` or `i.` followed by a space |
 | Tasks | Type `[]` or use `/todo`. Click the checkbox to update it. |
