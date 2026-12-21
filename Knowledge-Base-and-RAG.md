@@ -31,6 +31,10 @@ in your account. Removing an assistant keeps its pages in this library.
 **Sources and existing collections** opens the original document manager.
 Existing collection and file links still open their original records.
 
+On desktop, drag the right edge of the notebook panel to resize it. Use
+**Show/Hide Left Panel** above the page or notebook list to collapse or
+reopen it. ChatHub remembers the width in this browser.
+
 ## Reference a page directly in a topic
 
 Select the relevant notebook in the composer's **Knowledge Base** menu.
@@ -70,6 +74,17 @@ characters in total. The tool group can read longer pages in segments.
 5. Wait for **Saved** before closing the tab. **More → Version history**
    restores earlier content as a new revision. If another edit wins, export
    your draft before discarding it and reloading the saved version.
+
+### Restore pages or empty Trash
+
+Open **Trash** in the notebook tree, select a page and choose **Restore**
+to bring it back. Trash covers all notebooks in your account.
+
+To permanently delete the listed pages and their version history, choose
+**Empty trash** next to **Trash**, check the page count and confirm. This
+cannot be undone. Uploaded images, PDFs and other files stay in storage.
+Pages restored, changed or moved to Trash after you opened the confirmation
+are skipped.
 
 ### Formatting shortcuts
 
