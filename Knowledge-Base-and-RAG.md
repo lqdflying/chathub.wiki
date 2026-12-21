@@ -45,6 +45,11 @@ The arrow beside each notebook opens it without changing the selection.
 - A page supplies saved Markdown. A notebook supplies its title and an index
   of up to 50 pages. Reference a specific page for its contents.
 
+To show a reference as an example without loading it, put it in inline code,
+a code block or a Markdown comment. Attachment links do not load a page.
+With Knowledge Base tools enabled, the assistant can use `kb_read` to read
+extracted text from an attachment URL in the selected notebooks.
+
 Direct references work with **Automatic RAG** and the **Knowledge Base** tool
 group both off. Each request checks the topic's current selection. A link
 grants no access to another account. Deleted pages and sources outside the
