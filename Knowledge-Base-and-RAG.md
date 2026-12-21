@@ -39,7 +39,8 @@ The arrow beside each notebook opens it without changing the selection.
 - Type `@` and part of the page title, then choose a result. Group members
   remain available in the same menu.
 - Alternatively, open **More** beside a page or notebook and choose **Copy
-  link** or **Copy ID**. Paste the result into a user message. A page ID
+  link** or **Copy ID**. Copy link gives you a path relative to your ChatHub
+  site. Paste either form into a message or a Markdown page. A page ID
   starts with `kb:`. A notebook ID starts with `kb-notebook:`.
 - A page supplies saved Markdown. A notebook supplies its title and an index
   of up to 50 pages. Reference a specific page for its contents.
@@ -315,7 +316,9 @@ duplicated HTML are not sent to the browser.
 ## How Knowledge is used in chat
 
 The **Knowledge Base** button in the composer selects notebooks for this
-topic. The current assistant starts selected. Choose more assistants or the
+topic. The current assistant starts selected. In a group without a saved
+selection, each speaker uses their own notebook. An explicit selection
+applies to all members in the topic. Choose more assistants or the
 Shared Library to expand the scope. Clear every selection to block knowledge
 access. Threads share their topic's selection. Existing enabled file and
 collection assignments contribute sources through the corresponding assistant.
@@ -326,7 +329,7 @@ The two controls work independently.
 
 | Automatic RAG | Knowledge Base tools | What the assistant can do |
 | --- | --- | --- |
-| Off | Off | Chat without notebook access |
+| Off | Off | Use explicit `@` mentions, copied links and IDs only |
 | On | Off | Receive matching passages automatically |
 | Off | On | Browse, search and read on demand, and propose changes |
 | On | On | Use both automatic retrieval and on-demand tools |
