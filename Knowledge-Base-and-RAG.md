@@ -66,8 +66,9 @@ characters in total. The tool group can read longer pages in segments.
 1. Choose **New page** next to an assistant. Enter a title and write Markdown.
 2. Type `/` for formatting or `[[` and select a page to insert a stable link.
    Follow the links below a page to see where other pages mention it.
-3. Switch between **Live preview**, **Source** and **Read**. In Live preview,
-   move the cursor into formatted text to see its Markdown markers.
+3. In **Live preview**, click a formatted block or select its pencil to edit
+   the Markdown in place. Move the cursor outside the block to render it again.
+   **Source** shows the full Markdown. **Read** hides editing controls.
 4. Use **New subpage** to nest a page. Drag a page onto a parent or notebook,
    or use **More → Move**. Moving a page to a different notebook leaves its
    children in the original notebook. Moving it to Trash also keeps its children.
@@ -89,8 +90,10 @@ are skipped.
 ### Formatting shortcuts
 
 Use the toolbar to format a selection. The **+** menu and `/` offer blocks.
-**Live preview** expands typing shortcuts. **Source** preserves literal
-Markdown. **Read** renders the finished page.
+**Live preview** expands typing shortcuts. Code blocks use the same syntax
+highlighting as chat. You can wrap long lines, copy the code or download it.
+Use the table controls to copy a table as Markdown or CSV. These controls
+also work in **Read**.
 
 | Format | Shortcut |
 | --- | --- |
@@ -105,15 +108,17 @@ Markdown. **Read** renders the finished page.
 | Code, equation or table | `/code`, `/math` or `/table` |
 | Divider or contents | `/divider` or `/toc` |
 
-Fold a heading or toggle using the margin in Live preview. In Read, select a
-toggle to expand it or a table-of-contents entry to jump to its heading.
+Fold a heading using the margin in **Live preview**. Select a toggle's title
+to expand it in either preview. In **Read**, select a table-of-contents entry
+to jump to its heading.
 Markdown exports keep the source markers. Other readers may display
 `[TOC]` and `> [!TOGGLE]` literally.
 
 ### Attachments
 
 Paste or drop images and PDFs, or use the paperclip. Images appear inline.
-Open or download PDFs from the attachment list. To reuse an upload, choose
+Select a file's name to preview it or use the download icon on its card.
+**Source** keeps the attachment list below the editor. To reuse an upload, choose
 **More → Attach an existing source**. The original bytes stay in S3.
 Image captions and alt text contribute to the page index. A picture can
 display without text extraction. Scanned PDFs may require OCR before upload.
