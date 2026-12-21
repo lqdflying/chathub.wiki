@@ -7,6 +7,12 @@ The first message on a new topic shows the user bubble and assistant
 placeholder immediately, on a stable topic, without rebuilding the thread
 after the send is saved.
 
+When your browser or installed app reconnects, ChatHub keeps the current
+page and unsent draft open while it refreshes the conversation and topic
+list. If the first account settings request failed while offline, ChatHub
+retries it on reconnect. Check the conversation before resending a message
+that was in progress when the connection dropped.
+
 If that first answer still looks idle after the server has finished (later
 questions on the same topic stream normally), turn on
 `CHATHUB_GENERATION_DEBUG=1` and send one new topic. Look for
