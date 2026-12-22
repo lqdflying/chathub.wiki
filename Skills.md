@@ -72,28 +72,48 @@ You can edit the description and Markdown instructions. The identifier stays
 fixed. Saving checks the same format and size limits as installation,
 preserves the original source information, and refreshes the installed list.
 
+## Link a skill to tools
+
+1. Open **Settings → Skills** and select an installed skill.
+2. Choose **Link tools** (the chain icon on mobile).
+3. Check one or more built-ins or installed MCP servers and choose **Save**.
+
+The skill shows a **Linked** badge and disappears from the topic skill menu.
+The link applies across your account. It never turns on a tool. In a group
+chat, each assistant uses its own enabled tools.
+
+For example, link a research skill to JINA and tavily. Enabling either server
+makes the skill available. Enabling both still includes it once. Turning both
+off disables it. If a tool becomes unavailable, ChatHub remembers the link
+and ignores it until the tool is available and enabled again.
+
+To return to manual selection, open **Link tools**, clear all checkboxes and
+save. Topics where you previously checked the skill keep that choice.
+
 ## Choose skills for a topic
 
-Open the Sparkles button in the desktop or mobile composer. Check up to 16
-installed skills. A saved topic keeps the same selection across replies,
-threads, reloads and devices. In a group chat, each member sees the same
-selection. Before a topic is saved, the selection stays in the current tab.
+Open the Sparkles button in the desktop or mobile composer to check manual
+skills. The button is hidden if all installed skills are linked. A saved topic
+keeps its manual selection across replies, threads, reloads and devices. Group
+members share this selection. Before a topic is saved, it stays in the current tab.
 
-Every turn includes only the checked skills' names and descriptions. Write
+Manual and linked skills have no count limit. Every enabled skill adds its
+name and description to each turn and uses part of the model's context window. Write
 each description to explain when the skill applies. A model with tool support
 uses `load_skill` to read matching instructions for the current turn. If it
 requests the same version again, ChatHub includes one copy of the instructions.
 Models without tool support see only the descriptions. Typing `/reviewer` sends
 ordinary text.
 
-Uncheck a skill to hide it from the model in this topic. To remove it from
+Uncheck a manual skill to hide it from the model in this topic. To remove it from
 your account, use **Settings → Skills → Uninstall**.
 
 ## Create or update a skill in chat
 
 Ask a tool-capable model to create a skill, for example “Create a skill
 called meeting-notes that lists decisions and owners.” To change an existing
-skill, check it first and ask for a new description or revised instructions.
+skill, check it or enable a linked tool, then ask for a new description or
+revised instructions.
 
 Review the proposal in the conversation. For edits, the preview marks added
 and removed lines. You can return to a pending proposal after a reload.
@@ -102,7 +122,7 @@ and removed lines. You can return to a pending proposal after a reload.
   when you want to use it. An existing name cannot be overwritten.
 - **Approve update** changes the installed skill for all topics that use it.
   The follow-up reads the saved instructions automatically while the skill
-  stays checked. Later turns load the latest instructions on demand.
+  stays enabled. Later turns load the latest instructions on demand.
 - **Reject** closes the proposal without changing your skills.
 
 After approval or rejection, the assistant replies in the same conversation.
