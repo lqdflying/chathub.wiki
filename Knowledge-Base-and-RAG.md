@@ -349,6 +349,10 @@ applies to all members in the topic. Choose more assistants or the
 Shared Library to expand the scope. Clear every selection to block knowledge
 access. Threads share their topic's selection.
 
+Switching topics or assistants closes the composer menus. On mobile, swiping
+back to the assistant list also closes the Knowledge Base menu. Reopen the
+topic to check its saved notebook selections.
+
 **Extension Tools → Knowledge Base** enables a single tool group for that
 assistant. It starts off. The **Automatic RAG** switch belongs to the topic.
 The two controls work independently.
