@@ -43,7 +43,7 @@ environment:
   - FEATURE_FLAGS=-durable_conversation_generation
 ```
 
-Only **Stop**, retry, rewind, delete, and clear cancel matching work. Closing
+**Stop**, **Send now**, retry, rewind, delete, and clear cancel matching work. Closing
 the browser or disconnecting SSE leaves the job running. Portal Stop stays
 scoped to that thread and does not cancel a main-topic title, translation, or
 compaction job.
@@ -56,6 +56,26 @@ reply before repeating a request that could change external data.
 After **Stop**, an unfinished server MCP call shows **Cancelled**. Reopening
 the topic also updates older pending cards without rerunning the tool.
 Cancellation does not undo work the external service already performed.
+
+## Queue a follow-up
+
+While a server reply is running in a one-on-one topic, type your next message
+and select **Queue** beside **Stop**. Your usual send shortcut also queues it.
+Pending messages appear above the input on desktop and mobile. They run in
+order, one per completed answer, even if you leave the topic or close the tab.
+
+- **Edit** holds the message in place. **Save** uses the new text. **Cancel**
+  keeps the original. Later messages wait if the first message is being edited.
+- **Send now** stops the current reply and starts the selected message.
+  The remaining messages keep their order.
+- **Delete** removes just that pending message.
+
+If you stop a reply, it fails, or the assistant needs your answer or approval,
+the queue waits. It resumes after the next completed answer. You can also
+select **Send now** to resume with a particular message.
+
+The queue uses server background generation. Group chats and turns that
+require an open browser tab do not show the Queue button.
 
 ## Checklists, questions and role changes
 
