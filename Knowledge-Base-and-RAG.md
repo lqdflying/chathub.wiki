@@ -353,10 +353,14 @@ Switching topics or assistants closes the composer menus. On mobile, swiping
 back to the assistant list also closes the Knowledge Base menu. Reopen the
 topic to check its saved notebook selections.
 
-**Automatic RAG** starts on. ChatHub saves your choice in PostgreSQL for each
-saved topic. Turning it off keeps your notebooks selected. It stays off when
-you send a message, return to that topic or upgrade using the same database.
-Before the topic is saved, reloading the tab can reset the choice.
+**Automatic RAG** starts on. Change it in an assistant's **Default Topic** to
+set the starting choice for fresh chats with that assistant. This also works
+in **Just Chat**. ChatHub saves the choice in PostgreSQL, so it survives
+closing and reopening the app.
+
+A saved topic keeps its own setting. Changing it there affects only that
+topic. Turning off Automatic RAG keeps the selected notebooks available
+for explicit references.
 
 **Extension Tools → Knowledge Base** controls the assistant's tools separately
 and starts off.
