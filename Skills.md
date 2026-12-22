@@ -76,7 +76,9 @@ preserves the original source information, and refreshes the installed list.
 
 1. Open **Settings → Skills** and select an installed skill.
 2. Choose **Link tools** (the chain icon on mobile).
-3. Check one or more built-ins or installed MCP servers and choose **Save**.
+3. Open **Select tools** and check the built-ins or installed MCP servers
+   you want to link. The menu stays open while you select multiple tools.
+4. Close the menu, review the linked tools below it and choose **Save**.
 
 The skill shows a **Linked** badge and disappears from the topic skill menu.
 The link applies across your account. It never turns on a tool. In a group
@@ -87,8 +89,10 @@ makes the skill available. Enabling both still includes it once. Turning both
 off disables it. If a tool becomes unavailable, ChatHub remembers the link
 and ignores it until the tool is available and enabled again.
 
-To return to manual selection, open **Link tools**, clear all checkboxes and
-save. Topics where you previously checked the skill keep that choice.
+To remove one link, choose **Unlink** beside the tool. **Unlink all** clears
+every link for this skill, including unavailable tools. Choose **Save** to
+apply the changes or **Cancel** to discard them. Removing the last link
+restores manual selection and your previous topic choices.
 
 ## Choose skills for a topic
 
