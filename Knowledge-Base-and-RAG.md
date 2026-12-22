@@ -353,9 +353,13 @@ Switching topics or assistants closes the composer menus. On mobile, swiping
 back to the assistant list also closes the Knowledge Base menu. Reopen the
 topic to check its saved notebook selections.
 
-**Extension Tools → Knowledge Base** enables a single tool group for that
-assistant. It starts off. The **Automatic RAG** switch belongs to the topic.
-The two controls work independently.
+**Automatic RAG** starts on. ChatHub saves your choice in PostgreSQL for each
+saved topic. Turning it off keeps your notebooks selected. It stays off when
+you send a message, return to that topic or upgrade using the same database.
+Before the topic is saved, reloading the tab can reset the choice.
+
+**Extension Tools → Knowledge Base** controls the assistant's tools separately
+and starts off.
 
 | Automatic RAG | Knowledge Base tools | What the assistant can do |
 | --- | --- | --- |
