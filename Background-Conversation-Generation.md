@@ -63,6 +63,9 @@ While a server reply is running in a one-on-one topic, type your next message
 and select **Queue** beside **Stop**. Your usual send shortcut also queues it.
 Pending messages appear above the input on desktop and mobile. They run in
 order, one per completed answer, even if you leave the topic or close the tab.
+**Save Topic** moves the running reply and its queue into the saved topic.
+In an untitled chat, a queued message keeps the notebook selection you made
+when you queued it.
 
 - **Edit** holds the message in place. **Save** uses the new text. **Cancel**
   keeps the original. Later messages wait if the first message is being edited.
@@ -70,9 +73,15 @@ order, one per completed answer, even if you leave the topic or close the tab.
   The remaining messages keep their order.
 - **Delete** removes just that pending message.
 
+A completed tool step that ends the turn or a reasoning-only reply can
+start the next message. You can also queue messages during an image retry.
+They wait for the retry to succeed.
+
 If you stop a reply, it fails, or the assistant needs your answer or approval,
-the queue waits. It resumes after the next completed answer. You can also
-select **Send now** to resume with a particular message.
+the queue waits. If you send a new message while paused, it goes first.
+The queue resumes after the next completed answer. You can also select
+**Send now** to resume with a particular message. Retrying an earlier turn
+removes drafts tied to the messages that the retry discards.
 
 The queue uses server background generation. Group chats and turns that
 require an open browser tab do not show the Queue button.
