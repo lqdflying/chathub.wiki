@@ -31,6 +31,13 @@ in your account. Removing an assistant keeps its pages in this library.
 **Sources and existing collections** opens the original document manager.
 Existing collection and file links still open their original records.
 
+If a notebook page uses a file you try to delete, **No files were deleted**
+lists the files in use and links to each page. The entire selection stays
+intact. Deselect the files in use to delete the others. To delete an attached
+file, open each linked page, remove its attachment link and wait for the page
+to save. Restore any page marked **Trash** before editing it. Then retry the
+deletion in Sources.
+
 On desktop, drag the right edge of the notebook panel to resize it. Use
 **Show/Hide Left Panel** above the page or notebook list to collapse or
 reopen it. ChatHub remembers the width in this browser.
