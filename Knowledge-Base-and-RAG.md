@@ -157,6 +157,11 @@ page's notebook until you restore it.
 Image captions and alt text contribute to the page index. A picture can
 display without text extraction. Scanned PDFs may require OCR before upload.
 
+If **No files were deleted** appears when removing a chat upload, the
+file stays in the composer. Open each listed page, remove its attachment
+link and wait for **Saved**. Restore any page in Trash before editing it.
+Then retry the removal.
+
 Use **Export Markdown** for a plain file. Links to attachments in that file
 require access to this ChatHub account. **Export with attachments** packages
 the page and its files in a ZIP with relative attachment paths. Use the import
@@ -288,8 +293,9 @@ document with a different converter.
 Saving a page schedules indexing after a short pause. A page becomes eligible
 when its latest revision finishes indexing with your current provider.
 Choose **More → Reindex** on the page to rebuild its Markdown index and
-retry incomplete attachments. ChatHub extracts text when chunks are missing
-or parsing failed. If the text is available, it can retry just the embeddings.
+retry incomplete attachments. You can keep editing while the request is queued.
+ChatHub extracts text when chunks are missing or parsing failed. If the text is
+available, it can retry just the embeddings.
 It skips healthy attachments and work already in progress. Reindexing a shared
 attachment updates its index for every page that uses it.
 
