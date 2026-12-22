@@ -358,9 +358,10 @@ set the starting choice for fresh chats with that assistant. This also works
 in **Just Chat**. ChatHub saves the choice in PostgreSQL, so it survives
 closing and reopening the app.
 
-A saved topic keeps its own setting. Changing it there affects only that
-topic. Turning off Automatic RAG keeps the selected notebooks available
-for explicit references.
+A new topic keeps the choice in effect when you send the first message or
+save the topic. Changing it there affects only that topic. Older topics
+without a saved choice follow the assistant's default. Turning off Automatic
+RAG keeps the selected notebooks available for explicit references.
 
 **Extension Tools → Knowledge Base** controls the assistant's tools separately
 and starts off.
