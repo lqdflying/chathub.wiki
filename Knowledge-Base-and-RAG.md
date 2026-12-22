@@ -28,15 +28,8 @@ bubble. Stop and account switch still cancel it.
 Each assistant has a notebook. Open the menu on a compact screen to browse
 the tree. **Shared Library** holds pages you want to use across assistants
 in your account. Removing an assistant keeps its pages in this library.
-**Sources and existing collections** opens the original document manager.
-Existing collection and file links still open their original records.
-
-If a notebook page uses a file you try to delete, **No files were deleted**
-lists the files in use and links to each page. The entire selection stays
-intact. Deselect the files in use to delete the others. To delete an attached
-file, open each linked page, remove its attachment link and wait for the page
-to save. Restore any page marked **Trash** before editing it. Then retry the
-deletion in Sources.
+Open a page to manage its attachments. Older links to the file manager
+or a collection open the notebook home. Existing files remain stored.
 
 On desktop, drag the right edge of the notebook panel to resize it. Use
 **Show/Hide Left Panel** above the page or notebook list to collapse or
@@ -152,7 +145,15 @@ Select a file's name to preview it or use the download icon on its card.
 If an attached document has no inline card, its card appears below the page.
 A link inside a code example does not hide that card.
 **Source** keeps the attachment list below the editor. To reuse an upload, choose
-**More → Attach an existing source**. The original bytes stay in S3.
+**More → Reuse a notebook attachment**. Choose a file attached to an
+active page. Pages share the same file and index.
+
+To detach a file, remove its Markdown link from the page and wait for **Saved**.
+Other pages that reference the file keep it. Detaching the last link removes
+the file from notebook retrieval and the reuse list. It leaves the uploaded
+bytes in storage. Moving a page to Trash excludes its attachments from that
+page's notebook until you restore it.
+
 Image captions and alt text contribute to the page index. A picture can
 display without text extraction. Scanned PDFs may require OCR before upload.
 
@@ -228,24 +229,19 @@ blocked in this state so other provider credentials are not overwritten.
 
 ## What appears in Knowledge
 
-Knowledge is an explicit document collection, not a list of every compatible
-file in the account. A file appears only after you upload it from the Knowledge
-workspace, upload it into a named Knowledge Base, or explicitly add it to a
-Knowledge Base. Files pasted or attached in a chat remain with that
-conversation and do not appear in Knowledge merely because their format can be
-parsed.
+Knowledge searches pages and attachments in your selected notebooks.
+Shared Library follows the same rule. A previous upload, chat attachment,
+or collection assignment alone does not make a file searchable.
 
-The source document manager accepts formats handled by its document loaders.
+Attach these formats to a page to extract their text automatically.
 
 - PDF, DOCX, PPTX, EPUB, and CSV
 - Markdown, HTML, and LaTeX
 - plain text and supported text/source-code files
 
-Without a converter, images in the source manager, audio, video, legacy DOC, XLS/XLSX spreadsheets, SQLite/database files,
-unknown binary files, and archives do not appear. This includes database files
-mislabeled as plain text. ZIP may be selected as an upload container, but
-ChatHub stores only supported documents extracted from it; the ZIP itself and
-unsupported entries are discarded from that Knowledge upload.
+Pictures display inline without a converter. Text extraction for images,
+audio and spreadsheets depends on the configured converter. Database files
+remain unsupported even when their MIME type says plain text.
 
 Deploying a [MarkItDown sidecar](#converting-any-document-to-markdown) widens
 this list considerably, and converts everything to Markdown before chunking.
@@ -283,49 +279,30 @@ extension or the MIME subtype:
 FILE_TYPE_CHUNKING_RULES="xlsx=markitdown;pdf=unstructured,default"
 ```
 
-Existing documents keep the chunks they were parsed with. Reindex a document to
-re-chunk it through MarkItDown. In particular, re-parse an older document if a
-stored table displays literal pipes or has a separator row detached from its
-header: the current Markdown splitting path repairs only positively identified
-merged separators, keeps small tables intact, and splits oversized tables into
-valid Markdown pages no longer than the normal 1,000-character chunk target.
-Each large-table page repeats its header and delimiter; an individual giant
-cell uses bounded, column-labeled continuation content without prose overlap.
-These rules apply when the file is parsed again and cannot repair already-stored
-chunks.
-
-**All Files** shows documents uploaded through Knowledge and supported
-documents already associated with a Knowledge Base. Older documents that were
-manually parsed through Knowledge before explicit upload tracking was added
-also remain visible. Turn off **Show content in Knowledge Base** to hide every
-KB-member file from the combined **All Files** list, regardless of its format.
-This does not delete the files or remove their Knowledge Base associations:
-each file remains visible and manageable inside the Knowledge Base to which it
-belongs. Other account files that were uploaded only for chat or another
-workflow are excluded from **All Files**.
-
-This filtering does not delete unrelated media. A screenshot sent in a chat
-topic remains attached to that topic. Images created in the Image workspace
-remain available from **Image** and the durable **Artifacts** gallery.
+Converter settings apply when ChatHub parses a file. Changing the converter
+leaves healthy attachment indexes intact. Attach a new copy to process a
+document with a different converter.
 
 ## Indexing and reindexing
 
 Saving a page schedules indexing after a short pause. A page becomes eligible
 when its latest revision finishes indexing with your current provider.
-Choose **More → Reindex** to retry one page. The provider settings also let
-you reindex pages and source documents together.
+Choose **More → Reindex** on the page to rebuild its Markdown index and
+retry incomplete attachments. ChatHub extracts text when chunks are missing
+or parsing failed. If the text is available, it can retry just the embeddings.
+It skips healthy attachments and work already in progress. Reindexing a shared
+attachment updates its index for every page that uses it.
 
 Parsing and embedding are separate tasks. A document is ready for RAG only
 when every current chunk has a vector from the active provider identity and the
 embedding task completed successfully. Old vectors from another provider,
 endpoint, or model are not searched.
 
-Successful parsing starts embedding automatically by default. There is no
-per-document UI toggle; a deployment can set `CHUNKS_AUTO_EMBEDDING=0` to stop
-the automatic handoff and use the explicit reindex action later.
+Successful parsing normally starts embedding. With `CHUNKS_AUTO_EMBEDDING=0`,
+choose **More → Reindex** to request embedding explicitly.
 
-Changing provider, endpoint, or model prompts you to **Reindex all documents**
-when existing vectors are present. Rotating only the API key does not change
+Changing provider, endpoint, or model can prompt you to **Reindex all notebooks**.
+This covers active pages and their supported attachments. Rotating only the API key does not change
 vector identity and does not require reindexing. Returning from an account
 override to a different environment provider can also require reindexing.
 
@@ -350,26 +327,12 @@ citation:
   starting from the first chunk. PDF and image files keep their native
   renderers (PDF.js paginates by PDF page; images render directly).
 
-Clicking any filename or masonry card in the Knowledge file manager opens the
-chunk drawer, regardless of extension. HTML, text, Markdown, Office, and other
-Knowledge files therefore share the same local one-chunk-per-page Markdown
-viewer instead of opening a format-specific fullscreen preview. The drawer's
-compact **Basic Information** section stays at the top above search, chunk
-pages, and similarity results. It shows file size and format, created and
-updated times, chunk count, embedding status, and a download action.
-
-The drawer's provenance header and detail action follow the selected page. A
-file with no chunks shows a **Parse** action only when the current deployment
-can parse that file. DOCX/PPTX are supported by the built-in loaders, XLS/XLSX
-are supported when the MarkItDown sidecar is configured, and unsupported
-legacy Office formats or sidecar-dependent spreadsheets without the sidecar
-show an explanation without an action. The drawer refreshes after parsing
-finishes rather than opening a blank or unsupported external preview.
-
-The drawer requests all chunk text in one query for numbered navigation. It
-returns only the provenance fields used by the header and detail dialog:
-`converted_by`, `source_file_type`, and `source_title`; converter geometry and
-duplicated HTML are not sent to the browser.
+On a notebook page, select the **View chunks and index status** icon on a
+supported attachment. The drawer shows how many chunks were extracted and
+whether their embeddings are ready. Use the pager to browse them. The
+information icon opens the current chunk’s text and converter details.
+If indexing is incomplete, close the drawer and choose **More → Reindex**
+on the page. The file name still opens the original document.
 
 ## How Knowledge is used in chat
 
@@ -378,8 +341,7 @@ topic. The current assistant starts selected. In a group without a saved
 selection, each speaker uses their own notebook. An explicit selection
 applies to all members in the topic. Choose more assistants or the
 Shared Library to expand the scope. Clear every selection to block knowledge
-access. Threads share their topic's selection. Existing enabled file and
-collection assignments contribute sources through the corresponding assistant.
+access. Threads share their topic's selection.
 
 **Extension Tools → Knowledge Base** enables a single tool group for that
 assistant. It starts off. The **Automatic RAG** switch belongs to the topic.
@@ -509,11 +471,8 @@ which also reports as `NoChunkError`.
 
 ### A document reports that its source file is missing
 
-The database record and Knowledge Base association remain visible so the
-failure can be recovered. Upload the same file again. ChatHub detects that the
-hash record points to a missing object, uploads a fresh copy, and repairs the
-stored reference before parsing resumes. If the document was removed by an
-older ChatHub version, upload it again and add it back to the Knowledge Base.
+Attach the file again. ChatHub checks the stored object before reusing its
+hash and repairs a missing object when you upload the same bytes.
 
 ### Migration reports that `vector` is unavailable
 
@@ -522,11 +481,10 @@ The PostgreSQL server does not have pgvector installed. Use
 restart ChatHub so normal migrations retry. Do not manually mark the failed
 migration as complete.
 
-### A picture or spreadsheet disappeared from Knowledge
+### An attachment has no chunk viewer
 
-The source manager filters out formats the configured loaders cannot read.
-You can still insert pictures directly into Markdown pages. The original file is not deleted
-merely because it is filtered from Knowledge. Topic screenshots remain in their
-topic; generated images remain in Image and Artifacts.
+The chunk viewer appears only for file types the configured loaders can
+parse. Pictures can still display inline. Check that the sidecar is available
+if you expect to extract text from an image or spreadsheet.
 
 Set `MARKITDOWN_SERVICE_URL` to ingest spreadsheets and images too.

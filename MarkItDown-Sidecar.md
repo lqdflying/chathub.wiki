@@ -608,52 +608,20 @@ curl -s http://127.0.0.1:5000/health # should print "version":"0.1.7"
 curl -s -F file=@some.xlsx http://127.0.0.1:5000/convert | head -c 400
 ```
 
-Then in ChatHub, upload a `.xlsx` / `.msg` / `.ipynb` into a Knowledge Base
-file. The picker now accepts formats the built-in loaders rejected.
+In ChatHub, open a notebook page, attach a spreadsheet and wait for **Saved**.
 
 ### Viewing the converted content
 
-The Knowledge Base shows **what the LLM actually sees** — the converted/chunked
-content — not the original document:
+Select **View chunks and index status** on the attachment. The drawer
+shows one Markdown chunk at a time. Each chunk identifies its converter.
+Choose the information icon to inspect the extracted text and metadata.
+For sidecar output, expect `converted_by` to be `markitdown` and the chunk
+type to be `MarkItDownElement`.
 
-- **MarkItDown icon** (a document glyph, shown on any MarkItDown-convertible
-  file when the sidecar is configured): re-parses the file through MarkItDown
-  and opens the converted content. Use it to (re)convert a specific file via
-  MarkItDown.
-- **Filename or card** in the Knowledge file manager: opens the chunk drawer
-  for every file, including HTML, text, Markdown, and Office files. The drawer
-  keeps a compact **Basic Information** section above search
-  and chunk pages, with file dates, format, size, chunk count, embedding status,
-  and a download action. The **Chunks tag** opens the same drawer.
-- The drawer displays one Markdown-rendered chunk per page, with a compact
-  numbered pager and first/last jumpers. Headings, emphasis, lists, and
-  well-formed GFM tables render as document content instead of literal Markdown
-  punctuation. Each page has a
-  stable size target: a large spreadsheet table is split into multiple valid
-  Markdown pages, each no longer than 1,000 characters, with its header and
-  delimiter repeated. A single giant cell becomes bounded, column-labeled
-  continuation content so embedding limits are not exceeded. Each page has a
-  provenance badge (`MarkItDown` when it came from the sidecar, `LangChain` for
-  the built-in loader), and its detail button opens the full chunk text plus
-  metadata — `converted_by` reads `markitdown` and `type` is
-  `MarkItDownElement`.
-- The chunk drawer is a **content-only viewer** — it shows chunked / converted
-  text, not the original file. This shared local path also avoids Microsoft
-  Office Online, which needs a publicly reachable file URL and fails on a
-  private host. If a file has not been parsed yet, the viewer presents a
-  **Parse** action only when the current deployment supports that format.
-  DOCX/PPTX work without the sidecar; XLS/XLSX need the sidecar; legacy
-  DOC/ODT/PPT and sidecar-dependent files without the sidecar show an
-  explanatory state instead of a failing action.
-
-Existing documents do not auto-migrate. To re-chunk an already-uploaded file
-through MarkItDown, click its **MarkItDown icon**, or open the file row's
-actions menu (**⋯**) and choose **Re-parse chunks** — the file is re-parsed via
-the configured routing (MarkItDown first, with the built-in loaders as
-fallback) and its existing chunks are replaced. Re-parse files whose stored
-tables show literal pipes or a detached separator row: the table-preserving
-split and bounded page rules apply to newly parsed Markdown and cannot repair
-already-stored chunks.
+Large spreadsheet tables split into Markdown chunks with repeated headers.
+If an older attachment needs fresh text extraction under new converter
+settings, attach a new copy. **More → Reindex** retries failed or missing
+work and leaves healthy chunks alone.
 
 ---
 
